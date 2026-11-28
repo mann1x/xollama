@@ -414,7 +414,12 @@ func DrafterStateText(d *api.DrafterState) string {
 	why := d.Reason
 	switch d.Reason {
 	case "fit_shortfall":
-		why = "it would keep the KV window from being resident"
+		// opencoti sends fit_shortfall for two decisions: the KV window short
+		// of resident (with figures), and the fit choosing the placement
+		// without an auto-selected draft context because it puts fewer
+		// weights in RAM (no figures, c14 r21). Without figures, say only
+		// what is true of both.
+		why = "the engine's fit loaded the model without it"
 		if d.ShortfallMiB != nil {
 			why = fmt.Sprintf("the KV window was %d MiB short of resident with it", *d.ShortfallMiB)
 		}

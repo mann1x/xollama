@@ -1,4 +1,4 @@
-# govulncheck go1.26.11, tree efd6e47c0, 2026-11-24
+# govulncheck go1.26.11, tree f795312a1, 2026-11-28
 === Symbol Results ===
 === Package Results ===
 === Module Results ===
