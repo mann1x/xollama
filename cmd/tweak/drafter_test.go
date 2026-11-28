@@ -305,6 +305,9 @@ func TestShowSaysADrafterTheEngineDroppedIsNotDrafting(t *testing.T) {
 			t.Fatalf("%s: %q, want %q", state, got, want)
 		}
 	}
+	if got := DrafterStateText(&api.DrafterState{State: "dropped", Kind: "nextn", Reason: "fit_shortfall"}); got != "dropped by the engine at load: the engine's fit loaded the model without it" {
+		t.Errorf("a fit_shortfall without figures claims a cause it does not know: %q", got)
+	}
 	if got := DrafterStateText(&api.DrafterState{State: "dropped", Reason: "kv_spilled"}); got != "dropped by the engine at load: it would have spilled the KV to host memory" {
 		t.Fatalf("kv_spilled: %q", got)
 	}
