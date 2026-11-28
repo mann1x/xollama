@@ -743,6 +743,17 @@ paths:
   `TestAMembersToolStepsAreBounded`,
   `TestAnEmptyPlanIsAskedAgainWithoutThinking`,
   `TestAnEmptyReportIsAskedAgainWithoutThinking`.
+- **Every planner call that does not parse is asked again once** (`askPlan`,
+  `internal/council/steps.go`, for `MakePlan`, `Replan` and `ReplanAgain`):
+  without thinking and on the next seed, since the same seed samples the same
+  loop. Not only a thinking planner's: on the v0.40.19-rc.1 council gate
+  (xo-55) a planner without thinking wrote a right plan for the follow-up,
+  then repeated "/ " inside a brief to its 16384-token cap; the fallback
+  briefs sent the researchers to the earlier question and the turn answered
+  it again. A reply that never parses reaches the members cut to
+  `maxRawPlan` (4000). The re-ask is logged at Info ("the plan did not
+  parse"). Guards: `TestABrokenPlanIsAskedAgainOnTheNextSeed`,
+  `TestAnUnreadablePlanIsBounded` (both fail with the fix removed).
 - **Every member call is retried in one place** (11.29,
   `server/council_retry.go`, wrapped around `councilMembers.StreamTools`):
   - a stream with no line for `councilIdleTimeout` (5 min) is closed with

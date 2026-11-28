@@ -353,17 +353,27 @@ func planMsg(cfg Config) api.Message {
 
 // MakePlan writes the plan and one brief per researcher.
 func MakePlan(ctx context.Context, m Model, cfg Config, d Draws, conv []api.Message, emit Emit) (Plan, error) {
-	req := Request{
+	return askPlan(ctx, m, cfg, emit, Request{
 		Role: Planner, Model: cfg.Models[Planner], Host: cfg.Hosts[Planner], NumCtx: numCtx(cfg, Planner), Messages: append(append(clone(conv), tasksMsg(cfg.carried)...), planMsg(cfg)),
 		Seed: d.Plan.Seed, Temperature: d.Plan.Temperature, MaxTokens: maxTok(cfg, Planner, cfg.Models[Planner], cfg.Hosts[Planner]), Think: cfg.Think[Planner],
 		Format: planSchema(cfg.Researchers),
-	}
+	})
+}
+
+// askPlan makes a planner's call, and asks once more when the reply is not a
+// plan: without thinking, and on the next seed. On 20260930-085958 the
+// planner's reasoning took the whole reply, and both researchers got the same
+// fallback brief. On the v0.40.19-rc.1 council gate (xo-55) a planner that
+// did not think wrote a plan for the follow-up, then fell into repeating
+// "/ " inside a brief until its 16384-token cap: the reply did not parse, the
+// researchers got the fallback briefs, and the turn answered the earlier
+// question again. The same seed would sample the same loop.
+func askPlan(ctx context.Context, m Model, cfg Config, emit Emit, req Request) (Plan, error) {
 	out, err := call(ctx, m, cfg, emit, req, Thinking)
-	if err == nil && !validPlan(out) && req.Think != "" {
-		// An empty or unreadable plan is asked for once more without
-		// thinking: on 20260930-085958 the planner's reasoning took the whole
-		// reply, and both researchers got the same fallback brief.
+	if err == nil && !validPlan(out) {
+		slog.Info("council: the plan did not parse; asking again", "round", req.Round, "chars", len(out), "think", req.Think)
 		req.Think = ""
+		req.Seed++
 		out, err = call(ctx, m, cfg, emit, req, Thinking)
 	}
 	if err != nil {
@@ -378,11 +388,16 @@ func validPlan(out string) bool {
 	return json.Unmarshal([]byte(strings.TrimSpace(out)), &p) == nil && p.Plan != ""
 }
 
+// maxRawPlan bounds the text of a planner's reply that did not parse.
+const maxRawPlan = 4000
+
 // parsePlan reads a planner's reply, filling any brief it left out.
 func parsePlan(cfg Config, out string) Plan {
 	var p Plan
 	if json.Unmarshal([]byte(strings.TrimSpace(out)), &p) != nil || p.Plan == "" {
-		p = Plan{Plan: strings.TrimSpace(out)}
+		// A reply that is not a plan goes to every member as its text:
+		// bounded, so a degenerate reply does not fill their prompts.
+		p = Plan{Plan: truncate(strings.TrimSpace(out), maxRawPlan)}
 	}
 	// A brief the planner left out is numbered, so no two researchers get
 	// the same one and repeat each other's work.
@@ -430,30 +445,22 @@ func replanRequest(cfg Config, conv []api.Message) []api.Message {
 // Replan is the planner's plan for the next test cycle, from the failed
 // checks in cfg.
 func Replan(ctx context.Context, m Model, cfg Config, d Draws, conv []api.Message, emit Emit) (Plan, error) {
-	out, err := call(ctx, m, cfg, emit, Request{
+	return askPlan(ctx, m, cfg, emit, Request{
 		Role: Planner, Round: len(cfg.tests), Model: cfg.Models[Planner], Host: cfg.Hosts[Planner], NumCtx: numCtx(cfg, Planner), Messages: replanRequest(cfg, conv),
 		Seed: d.Plan.Seed, Temperature: d.Plan.Temperature, MaxTokens: maxTok(cfg, Planner, cfg.Models[Planner], cfg.Hosts[Planner]), Think: cfg.Think[Planner],
 		Format: planSchema(cfg.Researchers),
-	}, Thinking)
-	if err != nil {
-		return Plan{}, err
-	}
-	return parsePlan(cfg, out), nil
+	})
 }
 
 // ReplanAgain is the planner's re-plan asked once more: its plan first, then
 // note, which says what the plan left undone.
 func ReplanAgain(ctx context.Context, m Model, cfg Config, d Draws, conv []api.Message, first Plan, note string, emit Emit) (Plan, error) {
-	out, err := call(ctx, m, cfg, emit, Request{
+	return askPlan(ctx, m, cfg, emit, Request{
 		Role: Planner, Round: len(cfg.tests), Model: cfg.Models[Planner], Host: cfg.Hosts[Planner], NumCtx: numCtx(cfg, Planner),
 		Messages: append(replanRequest(cfg, conv), planReply(first), user(note)),
 		Seed:     d.Plan.Seed, Temperature: d.Plan.Temperature, MaxTokens: maxTok(cfg, Planner, cfg.Models[Planner], cfg.Hosts[Planner]), Think: cfg.Think[Planner],
 		Format: planSchema(cfg.Researchers),
-	}, Thinking)
-	if err != nil {
-		return Plan{}, err
-	}
-	return parsePlan(cfg, out), nil
+	})
 }
 
 // Retest is what the synthesizer ends with when a check of the council's
