@@ -52,6 +52,40 @@ func specKey(name string, layers, experts, elements uint64) string {
 // The file the r19 release engine wrote for Qwen3.6 27B A3B Coder on solidPC
 // (2026-11-27): general.name, 41 blocks (a NextN layer among them), 184
 // experts, 26213016704 elements.
+// specBenchKey is opencoti's MoE bench record key (c14 r20, mail #2423):
+// general.name, then the tensor count, the tensors' bytes and the file size.
+func specBenchKey(name string, tensors, bytes, size uint64) string {
+	h := uint64(1469598103934665603)
+	mix := func(b []byte) {
+		for _, c := range b {
+			h = (h ^ uint64(c)) * 1099511628211
+		}
+	}
+	mix([]byte(name))
+	var b [24]byte
+	binary.LittleEndian.PutUint64(b[0:], tensors)
+	binary.LittleEndian.PutUint64(b[8:], bytes)
+	binary.LittleEndian.PutUint64(b[16:], size)
+	mix(b[:])
+	return fmt.Sprintf("%016x", h)
+}
+
+func TestTheBenchKeyIsTheEnginesHash(t *testing.T) {
+	path, _ := moeTestBlob(t, "Test MoE", 8)
+	st, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, err := moeBenchKey(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Two F32 tensors of 6 and 4 elements: 40 bytes.
+	if want := specBenchKey("Test MoE", 2, 40, uint64(st.Size())); key != want {
+		t.Fatalf("bench key %s, want %s", key, want)
+	}
+}
+
 func TestTheProfileKeyMatchesTheFileTheEngineWrote(t *testing.T) {
 	if got := specKey("Qwen3.6 27B A3B Coder", 41, 184, 26213016704); got != "f335783fc163c1be" {
 		t.Fatalf("key %s, the engine wrote f335783fc163c1be.mcp", got)
@@ -83,7 +117,7 @@ func TestForgettingTheProfileRemovesTheModelsFileOnly(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	t.Setenv("OLLAMA_MODELS", t.TempDir())
 	t.Setenv("OPENCOTI_MOE_CACHE_PROFILE", "")
-	_, digest := moeTestBlob(t, "Test MoE", 8)
+	blob, digest := moeTestBlob(t, "Test MoE", 8)
 	var s Server
 	if w := createRequest(t, s.CreateHandler, api.CreateRequest{Model: "moe", Files: map[string]string{"m.gguf": digest}, Stream: &stream}); w.Code != http.StatusOK {
 		t.Fatalf("create: %d %s", w.Code, w.Body.String())
@@ -93,9 +127,16 @@ func TestForgettingTheProfileRemovesTheModelsFileOnly(t *testing.T) {
 	moeProfileDirs = func() []string { return dirs }
 	t.Cleanup(func() { moeProfileDirs = old })
 	key := specKey("Test MoE", 3, 8, 10)
+	bench, err := moeBenchKey(blob)
+	if err != nil {
+		t.Fatal(err)
+	}
 	mine := filepath.Join(dirs[1], key+".mcp")
+	// One bench record per engine build and device.
+	records := []string{filepath.Join(dirs[0], bench+"-1111111111111111.mcb"), filepath.Join(dirs[1], bench+"-2222222222222222.mcb")}
 	other := filepath.Join(dirs[1], "0123456789abcdef.mcp")
-	for _, p := range []string{mine, other} {
+	otherRecord := filepath.Join(dirs[1], "0123456789abcdef-1111111111111111.mcb")
+	for _, p := range append([]string{mine, other, otherRecord}, records...) {
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -112,14 +153,18 @@ func TestForgettingTheProfileRemovesTheModelsFileOnly(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
 		t.Fatal(err)
 	}
-	if resp.Key != key || len(resp.Removed) != 1 || resp.Removed[0] != mine {
+	if resp.Key != key || resp.BenchKey != bench || len(resp.Removed) != 3 {
 		t.Fatalf("response %+v", resp)
 	}
-	if _, err := os.Stat(mine); !os.IsNotExist(err) {
-		t.Fatal("the model's profile is still there")
+	for _, p := range append([]string{mine}, records...) {
+		if _, err := os.Stat(p); !os.IsNotExist(err) {
+			t.Fatalf("%s is still there", p)
+		}
 	}
-	if _, err := os.Stat(other); err != nil {
-		t.Fatal("another model's profile went too")
+	for _, p := range []string{other, otherRecord} {
+		if _, err := os.Stat(p); err != nil {
+			t.Fatalf("another model's %s went too", p)
+		}
 	}
 	// Again: nothing left, still a 200.
 	if w := createRequest(t, s.MoECacheForgetHandler, api.MoECacheForgetRequest{Model: "moe"}); w.Code != http.StatusOK {

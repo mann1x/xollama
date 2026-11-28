@@ -15,8 +15,9 @@ again and again, so a cache of a fraction of the RAM experts catches most of
 them. Only the misses are uploaded, or computed on the CPU when uploading would
 cost more.
 
-It needs the opencoti engine of c14 r19 or later; stock llama.cpp has no such
-cache, and a model pinned to it refuses these settings.
+It needs the opencoti engine of c14 r19 or later (the automatic decision as
+described here is c14 r20's); stock llama.cpp has no such cache, and a model
+pinned to it refuses these settings.
 
 ## What happens without any setting
 
@@ -24,28 +25,48 @@ Nothing to do for most people. With one GPU, the engine decides on its own at
 every load:
 
 1. Its fit places what it can on the GPU, as before.
-2. If expert layers are left in RAM, it measures on your GPU how long an expert
-   takes to upload and how long it takes on the CPU.
-3. Only if the cache comes out faster does it move more expert layers to RAM,
-   give the VRAM they free to the cache, and load. Otherwise it keeps the fit's
-   placement and makes no cache.
+2. If expert layers are left in RAM, the **first load** of that model with that
+   engine build on that GPU runs a short bench: it times a few dozen tokens
+   with the fit's placement and no cache, reloads the model with the cache
+   (recording which experts the tokens use), times it again, and keeps the
+   faster of the two.
+3. Every later load decides at once from that record: it replays the recorded
+   expert use at the cache size this load would get, and takes the cache only
+   when it clearly saves work (by 10 % or more).
+
+**The first load is slower, once.** It loads the model two or three times plus
+10 to 20 seconds of decoding, so expect it to take a minute or more for a large
+model. That happens once per model, per engine version, per GPU: an xOllama
+update that brings a new engine benches each model again on its first load.
+`xollama ps` says `deciding` meanwhile.
 
 A model that fits the GPU whole never gets a cache: there is nothing to cache.
 With two or more GPUs the engine does not size a cache by itself; set a size
 (below) to have one.
 
-opencoti measured, decode tok/s with the automatic cache and without it,
-Gemma 4 26B-A4B Q4_K_M:
+opencoti measured with the release engine (c14 r21), decode tok/s with the
+automatic cache / with it off, RTX 3090 on Windows, `-c 32768` with 4 slots
+(xOllama's launch), 512 tokens, at each VRAM target (MiB):
 
-| GPU | automatic | off |
-|---|---|---|
-| RTX 5080 (CUDA) | 155.7 | about 110 |
-| RTX 3090 (CUDA, 15 GiB cap) | 72.5 to 75.2 | 66.3 |
-| RX 9070 XT (Vulkan, 15 GiB cap) | 83 to 87 | 74.7 |
-| RTX 3090 (Vulkan, PCIe x4 slot, fast CPU) | declined: 76.6 | 76.4 to 77.5 |
+| Model | 7000 | 9000 | 11000 | 13000 | 15000 |
+|---|---|---|---|---|---|
+| Qwen3.6 27B-A3B Q4_K_M, MTP drafter | 73.3 / 53.5 | 89.4 / 61.8 | 105.2 / 79.1 | 119.7 / 95.6 | 127.8 / 112.9 |
+| Qwen3.6 27B-A3B Q4_K_M, no drafter | 59.6 / 42.1 | 69.5 / 56.5 | 76.1 / 70.8 | 93.0 / 87.8 | 109.7 / 111.2 |
+| Gemma 4 26B-A4B Q4_K_M, assistant drafter | no cache: 49.2 / 49.1 | 94.6 / 59.8 | 114.7 / 66.4 | | |
+| Gemma 4 26B-A4B Q4_K_M, no drafter | 37.9 / 37.2 | 73.4 / 46.1 | 85.0 / 61.3 | 107.4 / 78.6 | 121.2 / 100.6 |
 
-On the last host the engine measured that the cache would not pay and kept the
-CPU layers; by design the automatic cache is never slower than no cache.
+The bench runs the drafter's round on both of its arms, so a model with a
+drafter is timed as it will be served. Where the cache would not pay, the
+engine keeps the CPU layers: in these runs the automatic choice was never more
+than 1.5 % behind no cache (Qwen without a drafter at 15000, 109.7 against
+111.2). Gemma 4 without a drafter at 7000 sits on the bench's margin, so two
+first loads there can decide differently.
+
+The answer depends on the machine, not only on the model. On a Linux RTX 3090
+whose CPU was busy with other work, the same Qwen model at 9000 MiB measured
+the cache slower (26.6 against 22.3 ms per token) and kept the CPU layers; it
+then decoded as fast as with the cache off, and a fixed 2048 MiB cache was
+slower than either.
 
 ## See what the engine decided
 
@@ -62,6 +83,8 @@ The possible answers:
 |---|---|
 | `on (automatic: measured to pay)` | The engine made a cache because it measured it faster. |
 | `on (fixed size)` | You set a size with `--moe-cache`. |
+| `deciding (the first load ...)` | The first load with this engine: the bench is about to run. |
+| `measuring (the bench's run with the cache)` | The bench's second load, with the cache. |
 | `off (automatic: measured not to pay)` | It measured; the CPU layers were faster on this machine. |
 | `off (automatic: the measurement could not run)` | No cache; the fit's placement was kept. |
 | `off (automatic sizing is for one GPU ...)` | Two or more GPUs: set a size to have a cache. |
@@ -146,15 +169,16 @@ xollama tweak model <model> --forget-moe-profile
 ```
 
 The server unloads the model first (the engine writes the profile as it
-unloads), then deletes that model's profile. A model serving a request is
+unloads), then deletes that model's profile and its bench records (one per
+engine version and GPU), so the next load benches again. A model serving a request is
 refused; try again when it is idle. To never keep one:
 
 ```shell
 xollama tweak model <model> --moe-cache-warm-start=off
 ```
 
-An engine update starts every model from no profile: the engine's directory
-is cleared when a different engine arrives.
+An engine update starts every model from no profile and no bench record: the
+engine's directory is cleared when a different engine arrives.
 
 ## Limits
 

@@ -42,8 +42,24 @@ paths:
   sum of every tensor's elements as three LE u64 — **with the engine's offset
   basis `1469598103934665603`**, the standard one missing its last digit.
   `hash/fnv` gives another key (`moeKeyOffset`; checked against the file r19
-  wrote: Qwen3.6 27B A3B Coder → `f335783fc163c1be`). An engine update purges
-  the whole `.llamafile` tree, profiles included.
+  wrote: Qwen3.6 27B A3B Coder → `f335783fc163c1be`). It also deletes the
+  model's **bench records** (c14 r20, mail #2423), `<bench key>-*.mcb` (one per
+  engine build and device), whose key is another hash (`moeBenchKey`): the same
+  FNV-1a over `general.name`, then the tensor count, the tensors' bytes and the
+  file size as three LE u64. An engine update purges the whole `.llamafile`
+  tree, profiles and records included.
+- **c14 r20 decides by a bench, not a model**: the first load of a model per
+  engine build and GPU keeps the fit's placement (`bench_pending`), times it,
+  reloads with the cache (`bench`), times that, and keeps the faster; later
+  loads decide from the record. That first load is 2–3 loads plus 10–20 s of
+  decode, inside `WaitUntilRunning`'s stall window (activity resets it).
+  `OPENCOTI_MOE_BENCH=0|force` and `_MARGIN` / `_FILE` are the engine's own;
+  xOllama sets none of them. Pinned since c14 r21 (2026-11-28, mail #2444):
+  the bench also runs the drafter's round on both arms (0879, 0885). The docs
+  table is opencoti's r21 run (Windows 3090, our launch line); xOllama's own
+  quiet rows (solidPC 3090, `/srv/ml/xo-r21/`) are in STATE_SUMMARY. At a
+  9000 MiB target Qwen3.6 27B A3B's NextN drafter is dropped by the fit
+  (`fit_shortfall`, as on r20) and the bench measured the cache not to pay.
 - **The profile is only written on a clean exit**, so `stopProcess` asks an
   opencoti engine to `POST /shutdown` first and waits up to 10 s
   (`engine-graceful-stop`, `graceful_shutdown_v1`; planned since 2026-10-04,
@@ -53,14 +69,16 @@ paths:
   (dense qwen3.5:2b too, every KV type; r18 passes); and the automatic cache
   said "pays" yet halved decode on Qwen3.6 27B A3B under a 9000 MiB target
   (17 vs 34 tok/s; a fixed 2048 MiB 35.6). Engine fixes, never a workaround
-  here; re-check the docs' "never slower" line on the fixed engine. Crash
+  here. Crash
   cause (opencoti bug-4394, #2421): the warm-up thread built `/props`, whose
   per-device block calls CUDA from a non-main thread (glibc TLS fault, Linux +
-  CUDA only). Both are fixed in the engine-only re-cut c14 r20.
+  CUDA only). Both are fixed in the engine-only re-cut c14 r20; on Linux
+  r20 names a GPU library entered off the main thread (`OPENCOTI_GPU_THREAD_CHECK`,
+  0877): send such a line to opencoti.
 
 ```sh
 go test ./llm/ -run 'MoECache|ShutDown|DoesNotExit|PCIAddress'
-go test ./server/ -run 'ProfileKey|ForgettingTheProfile'
+go test ./server/ -run 'ProfileKey|BenchKey|ForgettingTheProfile'
 go test ./types/xollama/ -run MoECache
 go test ./cmd/tweak/ -run MoECache
 ```

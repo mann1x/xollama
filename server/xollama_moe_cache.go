@@ -26,7 +26,8 @@ import (
 //
 // The MoE expert cache (opencoti c14 r19): `ps` lists the engine's record of
 // it (moe_cache_state_v1), and POST /api/xollama/moe-cache/forget deletes a
-// model's warm-start profile. See docs/xollama/moe-cache.mdx.
+// model's warm-start profile and its bench records (c14 r20). See
+// docs/xollama/moe-cache.mdx.
 
 // moeCacheReporter is a runner whose engine keeps a MoE cache record.
 type moeCacheReporter interface {
@@ -79,6 +80,45 @@ func moeProfileKey(path string) (key string, ok bool, err error) {
 	binary.LittleEndian.PutUint64(dims[16:], elements)
 	h.Write(dims[:])
 	return fmt.Sprintf("%016x", h.h), true, nil
+}
+
+// moeBenchKey is the model half of the engine's MoE bench record name,
+// <key>-<engine|device key>.mcb (opencoti c14 r20, mail #2423): FNV-1a 64
+// with the same offset basis over general.name ("n/a" when absent), then the
+// tensor count, the sum of the tensors' sizes in bytes and the file's size
+// as three little-endian u64. Not the profile key: the record is per engine
+// build and device, so one model has one file for each.
+func moeBenchKey(path string) (string, error) {
+	f, err := gguf.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	name := f.KeyValue("general.name").String()
+	if name == "" {
+		name = "n/a"
+	}
+	var count, size uint64
+	for _, t := range f.TensorInfos() {
+		n := t.NumBytes()
+		if n < 0 {
+			return "", fmt.Errorf("tensor %s: size overflows", t.Name)
+		}
+		count++
+		size += uint64(n)
+	}
+	st, err := os.Stat(path)
+	if err != nil {
+		return "", err
+	}
+	h := moeKeyHash{h: moeKeyOffset}
+	h.Write([]byte(name))
+	var dims [24]byte
+	binary.LittleEndian.PutUint64(dims[0:], count)
+	binary.LittleEndian.PutUint64(dims[8:], size)
+	binary.LittleEndian.PutUint64(dims[16:], uint64(st.Size()))
+	h.Write(dims[:])
+	return fmt.Sprintf("%016x", h.h), nil
 }
 
 // moeKeyOffset is the engine's FNV-1a offset basis as written in its source,
@@ -143,7 +183,12 @@ func (s *Server) MoECacheForgetHandler(c *gin.Context) {
 		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("%s is not a mixture-of-experts model, so it has no MoE cache", req.Model)})
 		return
 	}
-	resp := api.MoECacheForgetResponse{Key: key}
+	bench, err := moeBenchKey(m.ModelPath)
+	if err != nil {
+		c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("reading %s: %v", req.Model, err)})
+		return
+	}
+	resp := api.MoECacheForgetResponse{Key: key, BenchKey: bench}
 	if v, set := envconfig.LookupEnv("OPENCOTI_MOE_CACHE_PROFILE"); set && v != "" && v != "0" {
 		resp.Note = fmt.Sprintf("OPENCOTI_MOE_CACHE_PROFILE names a profile file of its own (%s), shared by every model; it was left alone", v)
 	}
@@ -154,16 +199,24 @@ func (s *Server) MoECacheForgetHandler(c *gin.Context) {
 	}
 	resp.Unloaded = unloaded
 	for _, dir := range moeProfileDirs() {
-		p := filepath.Join(dir, key+".mcp")
-		switch err := os.Remove(p); {
-		case err == nil:
-			resp.Removed = append(resp.Removed, p)
-		case !errors.Is(err, os.ErrNotExist):
-			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("removing %s: %v", p, err)})
+		// The profile, then the bench record of every engine build and device.
+		paths := []string{filepath.Join(dir, key+".mcp")}
+		records, err := filepath.Glob(filepath.Join(dir, bench+"-*.mcb"))
+		if err != nil {
+			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
+		for _, p := range append(paths, records...) {
+			switch err := os.Remove(p); {
+			case err == nil:
+				resp.Removed = append(resp.Removed, p)
+			case !errors.Is(err, os.ErrNotExist):
+				c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("removing %s: %v", p, err)})
+				return
+			}
+		}
 	}
-	slog.Info("forgot the MoE cache warm-start profile", "model", name.String(), "key", key, "removed", resp.Removed, "unloaded", unloaded)
+	slog.Info("forgot the MoE cache profile and bench records", "model", name.String(), "key", key, "bench_key", bench, "removed", resp.Removed, "unloaded", unloaded)
 	c.JSON(http.StatusOK, resp)
 }
 

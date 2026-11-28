@@ -22,9 +22,9 @@ func forgetMoEProfile(cmd *cobra.Command, client *api.Client, name string) error
 		fmt.Fprintf(out, "unloaded %s first\n", name)
 	}
 	if len(resp.Removed) == 0 {
-		fmt.Fprintf(out, "%s has no MoE cache warm-start profile (key %s); nothing to forget\n", name, resp.Key)
+		fmt.Fprintf(out, "%s has no MoE cache warm-start profile or bench record (keys %s, %s); nothing to forget\n", name, resp.Key, resp.BenchKey)
 	} else {
-		fmt.Fprintf(out, "forgot the MoE cache warm-start profile of %s: %s\n", name, strings.Join(resp.Removed, ", "))
+		fmt.Fprintf(out, "forgot the MoE cache records of %s: %s\n", name, strings.Join(resp.Removed, ", "))
 	}
 	if resp.Note != "" {
 		fmt.Fprintf(out, "note: %s\n", resp.Note)
@@ -61,6 +61,10 @@ func MoECacheText(d api.MoECacheDevice) string {
 		b.WriteString("off (automatic: measured not to pay)")
 	case "probe_failed":
 		b.WriteString("off (automatic: the measurement could not run)")
+	case "bench_pending":
+		b.WriteString("deciding (the first load of this model on this engine measures the cache)")
+	case "bench":
+		b.WriteString("measuring (the bench's run with the cache)")
 	case "multi_gpu":
 		b.WriteString("off (automatic sizing is for one GPU; set a size with tweak model --moe-cache)")
 	case "off":

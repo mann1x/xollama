@@ -67,6 +67,9 @@ func TestTheMoECacheLineSaysWhatTheEngineDid(t *testing.T) {
 		},
 		{api.MoECacheDevice{Verdict: "off", Reason: &reason}, ""},
 		{api.MoECacheDevice{Verdict: "multi_gpu"}, "off (automatic sizing is for one GPU"},
+		// c14 r20: the first load of a model on an engine build benches.
+		{api.MoECacheDevice{Verdict: "bench_pending"}, "deciding (the first load"},
+		{api.MoECacheDevice{Verdict: "bench"}, "measuring (the bench's run with the cache)"},
 	} {
 		if got := MoECacheText(tc.d); !strings.HasPrefix(got, tc.want) || (tc.want == "" && got != "") {
 			t.Errorf("%s: %q, want %q", tc.d.Verdict, got, tc.want)

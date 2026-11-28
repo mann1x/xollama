@@ -59,11 +59,14 @@ type MoECacheForgetRequest struct {
 	Model string `json:"model"`
 }
 
-// MoECacheForgetResponse says what was removed. Removed is empty when the
-// model had no profile; Unloaded when the model was loaded and had to be
-// unloaded first (the engine writes the profile as it unloads).
+// MoECacheForgetResponse says what was removed: the warm-start profile
+// (Key.mcp) and the engine's bench records (BenchKey-*.mcb, one per engine
+// build and device, opencoti c14 r20). Removed is empty when the model had
+// neither; Unloaded when the model was loaded and had to be unloaded first
+// (the engine writes the profile as it unloads).
 type MoECacheForgetResponse struct {
 	Key      string   `json:"key"`
+	BenchKey string   `json:"bench_key,omitempty"`
 	Removed  []string `json:"removed,omitempty"`
 	Unloaded bool     `json:"unloaded,omitempty"`
 	// Note is set when the operator's OPENCOTI_MOE_CACHE_PROFILE names a
