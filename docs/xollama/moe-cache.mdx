@@ -35,7 +35,9 @@ Nothing to do for most people. The engine decides on its own at every load:
    when it clearly saves work (by 10 % or more).
 
 `xollama ps` says `on (first load with this engine ...)` during that first
-load. An xOllama update that brings a new engine starts each model over: its
+load. With the c14 r22 engine it says `on (fixed size)` instead, a reporting
+fault of that engine (fixed in the next): nobody set a size, and the decision
+is still the automatic one. An xOllama update that brings a new engine starts each model over: its
 first load measures again.
 
 A model that fits the GPU whole never gets a cache: there is nothing to cache.
@@ -165,8 +167,8 @@ xollama tweak model <model> --forget-moe-profile
 
 The server unloads the model first (the engine writes the profile as it
 unloads), then deletes that model's profile and the engine's records for it: the MoE
-measurements (one per engine version and GPU), and the drafter's speed record
-and auto-MTP verdicts. The next load measures again. A model serving a request is
+measurements (one per engine version and GPU), the drafter's speed record and
+auto-MTP verdicts, and the engine's saved memory probes for it. The next load measures again. A model serving a request is
 refused; try again when it is idle. To never keep one:
 
 ```shell

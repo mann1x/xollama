@@ -6,7 +6,9 @@ package api
 // placement put more weights in RAM than the placement without it.
 type DrafterBench struct {
 	// Decided is "bench" (measured by this load), "record" (a saved
-	// measurement) or "rule" (no measurement; the figures are absent).
+	// measurement), "prior" (kept by default on a first load, which
+	// measures it for the next; no figures) or "rule" (no measurement; the
+	// figures are absent).
 	Decided string `json:"decided"`
 	// Kept says whether the drafter was kept.
 	Kept bool `json:"kept"`

@@ -45,8 +45,9 @@ paths:
   wrote: Qwen3.6 27B A3B Coder → `f335783fc163c1be`). It also deletes the
   model's **bench records** (c14 r20, mail #2423), `<bench key>-*.mcb` (one per
   engine build and device), and since c14 r22 the drafter's speed records
-  `<bench key>-*.dcb` and auto-MTP verdicts `<bench key>-*.amr`
-  (`moeRecordExts`), whose key is another hash (`moeBenchKey`): the same
+  `<bench key>-*.dcb`, auto-MTP verdicts `<bench key>-*.amr` and fit-probe
+  memos `<bench key>-*.fpm` (`moeRecordExts`; the memo feeds the cache layout,
+  so a forget keeping it is not a true first load, opencoti #2472), whose key is another hash (`moeBenchKey`): the same
   FNV-1a over `general.name`, then the tensor count, the tensors' bytes and the
   file size as three LE u64. An engine update purges the whole `.llamafile`
   tree, profiles and records included.
@@ -68,7 +69,12 @@ paths:
   auto cache now runs on a layer split across GPUs, one budget per device;
   the `multi_gpu` verdict is gone (its `ps` text stays for older engines).
   The auto drafter is kept or dropped by measured speed (`fit_slower`,
-  `/props` `drafter_bench`, `drafter_bench_v1`; `api.DrafterBench`).
+  `/props` `drafter_bench`, `drafter_bench_v1`; `api.DrafterBench`;
+  `decided` is bench, record, prior (a first load keeps it by default and
+  measures it) or rule). **Known in r22 (mail #2471, fixed for r23):** the
+  first load's cache is reported as verdict `explicit` / `--moe-cache-mib`
+  instead of `live_pending`, so `ps` says "on (fixed size)"; not worked
+  around here.
 - **The profile is only written on a clean exit**, so `stopProcess` asks an
   opencoti engine to `POST /shutdown` first and waits up to 10 s
   (`engine-graceful-stop`, `graceful_shutdown_v1`; planned since 2026-10-04,

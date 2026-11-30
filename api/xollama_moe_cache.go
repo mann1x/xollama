@@ -62,8 +62,8 @@ type MoECacheForgetRequest struct {
 // MoECacheForgetResponse says what was removed: the warm-start profile
 // (Key.mcp) and the engine's records keyed on BenchKey: the MoE bench
 // (BenchKey-*.mcb, one per engine build and device, opencoti c14 r20), the
-// auto drafter's speed record (BenchKey-*.dcb) and its auto-MTP verdicts
-// (BenchKey-*.amr, both c14 r22). Removed is empty when the model had
+// auto drafter's speed record (BenchKey-*.dcb), its auto-MTP verdicts
+// (BenchKey-*.amr) and the fit-probe memo (BenchKey-*.fpm, all c14 r22). Removed is empty when the model had
 // neither; Unloaded when the model was loaded and had to be unloaded first
 // (the engine writes the profile as it unloads).
 type MoECacheForgetResponse struct {

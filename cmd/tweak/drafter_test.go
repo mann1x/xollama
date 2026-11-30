@@ -331,6 +331,13 @@ func TestADrafterDecidedBySpeedSaysItsFigures(t *testing.T) {
 		t.Fatalf("kept:\n got %q\nwant %q", got, want)
 	}
 
+	// c14 r22's first load of a model keeps its drafter by the engine's
+	// prior and measures it while serving (decided "prior", no figures).
+	prior := &api.DrafterState{State: "attached", Kind: "nextn", Bench: &api.DrafterBench{Decided: "prior", Kept: true}}
+	if got, want := DrafterStateText(prior), "drafting; kept by the engine's default until measured (this load measures it for the next)"; got != want {
+		t.Fatalf("prior:\n got %q\nwant %q", got, want)
+	}
+
 	rule := &api.DrafterState{State: "dropped", Reason: "fit_slower", Bench: &api.DrafterBench{Decided: "rule"}}
 	if got, want := DrafterStateText(rule), "dropped by the engine at load: the model decodes faster without it (by the engine's rule, unmeasured)"; got != want {
 		t.Fatalf("rule:\n got %q\nwant %q", got, want)

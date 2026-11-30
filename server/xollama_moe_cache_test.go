@@ -137,6 +137,7 @@ func TestForgettingTheProfileRemovesTheModelsFileOnly(t *testing.T) {
 	records := []string{
 		filepath.Join(dirs[0], bench+"-1111111111111111.mcb"), filepath.Join(dirs[1], bench+"-2222222222222222.mcb"),
 		filepath.Join(dirs[0], bench+"-3333333333333333.dcb"), filepath.Join(dirs[0], bench+"-3333333333333333-4444444444444444.amr"),
+		filepath.Join(dirs[1], bench+"-93c34a01d2e70176.fpm"),
 	}
 	other := filepath.Join(dirs[1], "0123456789abcdef.mcp")
 	otherRecord := filepath.Join(dirs[1], "0123456789abcdef-1111111111111111.dcb")
@@ -157,7 +158,7 @@ func TestForgettingTheProfileRemovesTheModelsFileOnly(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
 		t.Fatal(err)
 	}
-	if resp.Key != key || resp.BenchKey != bench || len(resp.Removed) != 5 {
+	if resp.Key != key || resp.BenchKey != bench || len(resp.Removed) != 6 {
 		t.Fatalf("response %+v", resp)
 	}
 	for _, p := range append([]string{mine}, records...) {

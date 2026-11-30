@@ -457,7 +457,12 @@ func benchText(b *api.DrafterBench) string {
 	if b == nil {
 		return ""
 	}
-	how := map[string]string{"bench": "measured at load", "record": "by a saved measurement", "rule": "by the engine's rule, unmeasured"}[b.Decided]
+	how := map[string]string{
+		"bench":  "measured at load",
+		"record": "by a saved measurement",
+		"prior":  "by the engine's default until measured (this load measures it for the next)",
+		"rule":   "by the engine's rule, unmeasured",
+	}[b.Decided]
 	if how == "" {
 		how = "by " + b.Decided
 	}
