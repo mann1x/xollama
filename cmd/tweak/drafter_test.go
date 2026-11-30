@@ -312,3 +312,34 @@ func TestShowSaysADrafterTheEngineDroppedIsNotDrafting(t *testing.T) {
 		t.Fatalf("kv_spilled: %q", got)
 	}
 }
+
+func TestADrafterDecidedBySpeedSaysItsFigures(t *testing.T) {
+	short, freed := int64(1138), int64(512)
+	with, without, acc := 61.2, 69.5, 0.412
+	slower := &api.DrafterState{
+		State: "dropped", Kind: "nextn", Reason: "fit_slower", ShortfallMiB: &short, FreedMiB: &freed,
+		Bench: &api.DrafterBench{Decided: "bench", TPSWith: &with, TPSWithout: &without, Accept: &acc},
+	}
+	want := "dropped by the engine at load: the model decodes faster without it, which would have put 1138 MiB more weights in RAM (measured at load: 61.2 tok/s with it, 69.5 without, 41% of drafted tokens accepted) (512 MiB freed)"
+	if got := DrafterStateText(slower); got != want {
+		t.Fatalf("fit_slower:\n got %q\nwant %q", got, want)
+	}
+
+	w2, wo2 := 90.4, 67.3
+	kept := &api.DrafterState{State: "attached", Kind: "nextn", Bench: &api.DrafterBench{Decided: "record", Kept: true, TPSWith: &w2, TPSWithout: &wo2}}
+	if got, want := DrafterStateText(kept), "drafting; kept by a saved measurement: 90.4 tok/s with it, 67.3 without"; got != want {
+		t.Fatalf("kept:\n got %q\nwant %q", got, want)
+	}
+
+	// c14 r22's first load of a model keeps its drafter by the engine's
+	// prior and measures it while serving (decided "prior", no figures).
+	prior := &api.DrafterState{State: "attached", Kind: "nextn", Bench: &api.DrafterBench{Decided: "prior", Kept: true}}
+	if got, want := DrafterStateText(prior), "drafting; kept by the engine's default until measured (this load measures it for the next)"; got != want {
+		t.Fatalf("prior:\n got %q\nwant %q", got, want)
+	}
+
+	rule := &api.DrafterState{State: "dropped", Reason: "fit_slower", Bench: &api.DrafterBench{Decided: "rule"}}
+	if got, want := DrafterStateText(rule), "dropped by the engine at load: the model decodes faster without it (by the engine's rule, unmeasured)"; got != want {
+		t.Fatalf("rule:\n got %q\nwant %q", got, want)
+	}
+}

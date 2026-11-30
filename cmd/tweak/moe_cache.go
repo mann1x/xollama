@@ -61,6 +61,10 @@ func MoECacheText(d api.MoECacheDevice) string {
 		b.WriteString("off (automatic: measured not to pay)")
 	case "probe_failed":
 		b.WriteString("off (automatic: the measurement could not run)")
+	case "live_pending":
+		// c14 r22: no bench at load; the first load serves the cache and
+		// times the steps it serves, and the record decides the next load.
+		b.WriteString("on (first load with this engine: measured while it serves; the next load decides)")
 	case "bench_pending":
 		b.WriteString("deciding (the first load of this model on this engine measures the cache)")
 	case "bench":

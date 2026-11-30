@@ -14,6 +14,10 @@ import (
 // record of the drafter each load ended with (c11 r3, patch 0618).
 const drafterStateFeature = "drafter_state_v1"
 
+// drafterBenchFeature is the /props feature under which opencoti says what
+// decided an auto-selected drafter by speed (c14 r22, patch 0887).
+const drafterBenchFeature = "drafter_bench_v1"
+
 // drafterStateTimeout bounds the read: `ps` and `show` wait on it, and the
 // engine answers it from a record, never from the context.
 const drafterStateTimeout = 2 * time.Second
@@ -44,7 +48,8 @@ func parseDrafterState(props []byte) *api.DrafterState {
 		Features []string `json:"features"`
 		Opencoti struct {
 			Speculative struct {
-				Drafter *api.DrafterState `json:"drafter"`
+				Drafter      *api.DrafterState `json:"drafter"`
+				DrafterBench *api.DrafterBench `json:"drafter_bench"`
 			} `json:"speculative"`
 		} `json:"opencoti"`
 	}
@@ -59,6 +64,9 @@ func parseDrafterState(props []byte) *api.DrafterState {
 	case "attached", "dropped", "none":
 	default:
 		d.State = "dropped"
+	}
+	if b := p.Opencoti.Speculative.DrafterBench; b != nil && b.Decided != "" && slices.Contains(p.Features, drafterBenchFeature) {
+		d.Bench = b
 	}
 	return d
 }

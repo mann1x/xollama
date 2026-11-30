@@ -404,10 +404,14 @@ func DrafterRows(d *api.DrafterInfo) (out [][]string) {
 func DrafterStateText(d *api.DrafterState) string {
 	switch d.State {
 	case "attached":
+		text := "drafting"
 		if d.HeadMiB != nil {
-			return fmt.Sprintf("drafting (the head took %d MiB)", *d.HeadMiB)
+			text += fmt.Sprintf(" (the head took %d MiB)", *d.HeadMiB)
 		}
-		return "drafting"
+		if b := benchText(d.Bench); b != "" {
+			text += "; kept " + b
+		}
+		return text
 	case "none":
 		return "not drafting"
 	}
@@ -427,6 +431,14 @@ func DrafterStateText(d *api.DrafterState) string {
 		why = "no device memory was left for it"
 	case "kv_spilled":
 		why = "it would have spilled the KV to host memory"
+	case "fit_slower":
+		why = "the model decodes faster without it"
+		if d.ShortfallMiB != nil {
+			why += fmt.Sprintf(", which would have put %d MiB more weights in RAM", *d.ShortfallMiB)
+		}
+		if b := benchText(d.Bench); b != "" {
+			why += " (" + b + ")"
+		}
 	}
 	text := "dropped by the engine at load"
 	if why != "" {
@@ -434,6 +446,32 @@ func DrafterStateText(d *api.DrafterState) string {
 	}
 	if d.FreedMiB != nil {
 		text += fmt.Sprintf(" (%d MiB freed)", *d.FreedMiB)
+	}
+	return text
+}
+
+// benchText says what decided an auto drafter by speed (opencoti
+// drafter_bench_v1): "<how>: <with> tok/s with it, <without> without", or ""
+// when the engine compared nothing.
+func benchText(b *api.DrafterBench) string {
+	if b == nil {
+		return ""
+	}
+	how := map[string]string{
+		"bench":  "measured at load",
+		"record": "by a saved measurement",
+		"prior":  "by the engine's default until measured (this load measures it for the next)",
+		"rule":   "by the engine's rule, unmeasured",
+	}[b.Decided]
+	if how == "" {
+		how = "by " + b.Decided
+	}
+	if b.TPSWith == nil || b.TPSWithout == nil {
+		return how
+	}
+	text := fmt.Sprintf("%s: %.1f tok/s with it, %.1f without", how, *b.TPSWith, *b.TPSWithout)
+	if b.Accept != nil {
+		text += fmt.Sprintf(", %.0f%% of drafted tokens accepted", *b.Accept*100)
 	}
 	return text
 }
