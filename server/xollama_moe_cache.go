@@ -147,6 +147,11 @@ var moeProfileDirs = func() []string {
 	return dirs
 }
 
+// moeRecordExts are the engine's record files named <model key>-<...><ext>
+// in the profile directory (opencoti oc-moe-bench.cpp): the MoE bench (c14
+// r20), the drafter's speed record and its auto-MTP verdicts (c14 r22).
+var moeRecordExts = []string{".mcb", ".dcb", ".amr"}
+
 // moeUnloadWait bounds the wait for a loaded model to unload before its
 // profile is deleted: the engine writes the profile as it exits.
 var moeUnloadWait = 30 * time.Second
@@ -199,14 +204,19 @@ func (s *Server) MoECacheForgetHandler(c *gin.Context) {
 	}
 	resp.Unloaded = unloaded
 	for _, dir := range moeProfileDirs() {
-		// The profile, then the bench record of every engine build and device.
+		// The profile, then the records keyed on the model: the MoE bench of
+		// every engine build and device (.mcb), and since c14 r22 the auto
+		// drafter's speed records (.dcb) and its auto-MTP verdicts (.amr).
 		paths := []string{filepath.Join(dir, key+".mcp")}
-		records, err := filepath.Glob(filepath.Join(dir, bench+"-*.mcb"))
-		if err != nil {
-			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-			return
+		for _, ext := range moeRecordExts {
+			records, err := filepath.Glob(filepath.Join(dir, bench+"-*"+ext))
+			if err != nil {
+				c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+				return
+			}
+			paths = append(paths, records...)
 		}
-		for _, p := range append(paths, records...) {
+		for _, p := range paths {
 			switch err := os.Remove(p); {
 			case err == nil:
 				resp.Removed = append(resp.Removed, p)

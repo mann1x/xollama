@@ -1229,7 +1229,9 @@ type DrafterState struct {
 	// Kind is "assistant", "nextn" or "model", empty for none.
 	Kind string `json:"kind,omitempty"`
 	// Reason says why a drafter was dropped: "fit_shortfall",
-	// "no_device_memory", "kv_spilled", or a value newer than this build.
+	// "no_device_memory", "kv_spilled", "fit_slower" (opencoti c14 r22: the
+	// auto drafter's placement decodes slower), or a value newer than this
+	// build.
 	Reason string `json:"reason,omitempty"`
 	// ShortfallMiB is how far the window was from resident with the head,
 	// HeadMiB what the head took, FreedMiB what the drop gave back. Each is
@@ -1237,6 +1239,9 @@ type DrafterState struct {
 	ShortfallMiB *int64 `json:"shortfall_mib,omitempty"`
 	HeadMiB      *int64 `json:"head_mib,omitempty"`
 	FreedMiB     *int64 `json:"freed_mib,omitempty"`
+	// Bench is what decided an auto-selected drafter by speed (opencoti
+	// drafter_bench_v1), when the engine compared the two placements.
+	Bench *DrafterBench `json:"bench,omitempty"`
 }
 
 // DrafterSourceNone is DrafterInfo.Source for a model with no drafter that

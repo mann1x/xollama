@@ -44,7 +44,9 @@ paths:
   `hash/fnv` gives another key (`moeKeyOffset`; checked against the file r19
   wrote: Qwen3.6 27B A3B Coder → `f335783fc163c1be`). It also deletes the
   model's **bench records** (c14 r20, mail #2423), `<bench key>-*.mcb` (one per
-  engine build and device), whose key is another hash (`moeBenchKey`): the same
+  engine build and device), and since c14 r22 the drafter's speed records
+  `<bench key>-*.dcb` and auto-MTP verdicts `<bench key>-*.amr`
+  (`moeRecordExts`), whose key is another hash (`moeBenchKey`): the same
   FNV-1a over `general.name`, then the tensor count, the tensors' bytes and the
   file size as three LE u64. An engine update purges the whole `.llamafile`
   tree, profiles and records included.
@@ -60,6 +62,13 @@ paths:
   quiet rows (solidPC 3090, `/srv/ml/xo-r21/`) are in STATE_SUMMARY. At a
   9000 MiB target Qwen3.6 27B A3B's NextN drafter is dropped by the fit
   (`fit_shortfall`, as on r20) and the bench measured the cache not to pay.
+- **c14 r22 (2026-11-30, mail #2460) has no bench at load**: a first load
+  serves the cache layout (verdict `live_pending`) and the served steps write
+  the record the next load decides from (+2.4 / +2.9 s over a plain boot). The
+  auto cache now runs on a layer split across GPUs, one budget per device;
+  the `multi_gpu` verdict is gone (its `ps` text stays for older engines).
+  The auto drafter is kept or dropped by measured speed (`fit_slower`,
+  `/props` `drafter_bench`, `drafter_bench_v1`; `api.DrafterBench`).
 - **The profile is only written on a clean exit**, so `stopProcess` asks an
   opencoti engine to `POST /shutdown` first and waits up to 10 s
   (`engine-graceful-stop`, `graceful_shutdown_v1`; planned since 2026-10-04,

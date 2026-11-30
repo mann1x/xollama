@@ -134,6 +134,17 @@ measured, and `xollama show` of a loaded model adds a `loaded` row (`drafting`,
 `drafter` on `/api/ps` and `drafter.loaded` on `/api/show`. A model that is not
 loaded, or runs on stock llama.cpp, has no such row: nothing has decided yet.
 
+Since c14 r22 (`v0.40.19-xollama.1`) a drafter the engine selects by itself
+(no `--spec-type`, which is xOllama's launch) is kept or dropped by measured
+decode speed when its placement puts more weights in RAM: dropped only below
+0.95 of the speed without it (`OPENCOTI_DRAFT_KEEP_MARGIN`). Such a drop has its
+own reason, `fit_slower` ("the model decodes faster without it"), and the
+engine says what decided it (`drafter_bench_v1`): measured at load, a saved
+measurement, or its rule, with both rates and the share of drafted tokens
+accepted. `ps` and `show` add them to the line; the JSON carries them as
+`drafter.bench` (`api.DrafterBench`). `--forget-moe-profile` deletes the saved
+measurements with the model's MoE records.
+
 ## Turning a drafter off
 
 `draft.tokens` 0 (or `PARAMETER draft_num_predict 0`) is the model's "do not

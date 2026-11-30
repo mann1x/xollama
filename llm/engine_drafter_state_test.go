@@ -38,3 +38,27 @@ func TestNoRecordWithoutTheFeature(t *testing.T) {
 		}
 	}
 }
+
+// The body as opencoti c14 r22 writes it (0887): a fit-time drop of the auto
+// drafter by speed, and what decided it.
+const slowerProps = `{"features":["drafter_state_v1","drafter_bench_v1"],"opencoti":{"speculative":{"drafter":{"state":"dropped","kind":"nextn","reason":"fit_slower","shortfall_mib":1138,"head_mib":null,"freed_mib":512},"drafter_bench":{"decided":"bench","kept":false,"tps_with":61.2,"tps_without":69.5,"accept":0.412}}}}`
+
+func TestTheDrafterBenchIsRead(t *testing.T) {
+	d := parseDrafterState([]byte(slowerProps))
+	if d == nil || d.Reason != "fit_slower" || d.Bench == nil {
+		t.Fatalf("record = %+v", d)
+	}
+	b := d.Bench
+	if b.Decided != "bench" || b.Kept || b.TPSWith == nil || *b.TPSWith != 61.2 || b.TPSWithout == nil || *b.TPSWithout != 69.5 || b.Accept == nil || *b.Accept != 0.412 {
+		t.Fatalf("bench = %+v", b)
+	}
+
+	// No comparison made: drafter_bench is null.
+	if d := parseDrafterState([]byte(`{"features":["drafter_state_v1","drafter_bench_v1"],"opencoti":{"speculative":{"drafter":{"state":"attached","kind":"nextn"},"drafter_bench":null}}}`)); d == nil || d.Bench != nil {
+		t.Fatalf("a null bench = %+v", d)
+	}
+	// An engine without the feature row: not read.
+	if d := parseDrafterState([]byte(`{"features":["drafter_state_v1"],"opencoti":{"speculative":{"drafter":{"state":"attached"},"drafter_bench":{"decided":"bench","kept":true}}}}`)); d == nil || d.Bench != nil {
+		t.Fatalf("a bench without drafter_bench_v1 = %+v", d)
+	}
+}

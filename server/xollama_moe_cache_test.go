@@ -133,9 +133,13 @@ func TestForgettingTheProfileRemovesTheModelsFileOnly(t *testing.T) {
 	}
 	mine := filepath.Join(dirs[1], key+".mcp")
 	// One bench record per engine build and device.
-	records := []string{filepath.Join(dirs[0], bench+"-1111111111111111.mcb"), filepath.Join(dirs[1], bench+"-2222222222222222.mcb")}
+	// Since c14 r22 also the drafter's speed record and its auto-MTP verdict.
+	records := []string{
+		filepath.Join(dirs[0], bench+"-1111111111111111.mcb"), filepath.Join(dirs[1], bench+"-2222222222222222.mcb"),
+		filepath.Join(dirs[0], bench+"-3333333333333333.dcb"), filepath.Join(dirs[0], bench+"-3333333333333333-4444444444444444.amr"),
+	}
 	other := filepath.Join(dirs[1], "0123456789abcdef.mcp")
-	otherRecord := filepath.Join(dirs[1], "0123456789abcdef-1111111111111111.mcb")
+	otherRecord := filepath.Join(dirs[1], "0123456789abcdef-1111111111111111.dcb")
 	for _, p := range append([]string{mine, other, otherRecord}, records...) {
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 			t.Fatal(err)
@@ -153,7 +157,7 @@ func TestForgettingTheProfileRemovesTheModelsFileOnly(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
 		t.Fatal(err)
 	}
-	if resp.Key != key || resp.BenchKey != bench || len(resp.Removed) != 3 {
+	if resp.Key != key || resp.BenchKey != bench || len(resp.Removed) != 5 {
 		t.Fatalf("response %+v", resp)
 	}
 	for _, p := range append([]string{mine}, records...) {

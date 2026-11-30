@@ -15,7 +15,25 @@
 # Moving a component is one line here plus its pin file, on a MEASUREMENT
 # (scripts/phase2-engine-ab.py, as the `ollama` user), never on a changelog.
 #
-# THIS PIN (2026-11-28, opencoti mail #2444; index 79a8f614, pins a2b1eb0e,
+# THIS PIN (2026-11-30, opencoti mail #2460; index 3abdc4b4, pins b0a2fff3,
+# payload 13c5932d): c14 r22, git tag llamafile-v0.10.5+opencoti.c14-r22.
+# Engine 2611300558001 (bare 2272ed8d); every GPU library rebuilt (cuda
+# 2611300732001, cuda12 ..002, sbsa ..003, vulkan ..004), macos 2611292003005,
+# media r19's file 2611012031001. No ABI header changed. r22 adds over r21
+# (0886-0893): no MoE bench at load, a first load serves and the served steps
+# write the records (+2.4 / +2.9 s over a plain boot, r21 +34..87 s); the
+# auto-selected drafter kept or dropped by measured decode speed (below 0.95x
+# without it, OPENCOTI_DRAFT_KEEP_MARGIN), reason fit_slower and /props
+# drafter_bench, new row drafter_bench_v1 (93 feature rows); records .dcb and
+# .amr beside .mcb; the micro-batch predicted per GPU from its specs;
+# qwen35 / qwen4exp merged tensors (llama.cpp b12386) load; one MoE cache
+# budget per device on a multi-GPU split; the image engine's --max-vram holds.
+# Known, for r23: decode collapse past ~168k with the MoE cache + MTP
+# (bug-4433, our #26); the NextN depth fixed at 3; window + DCA at 512k after a
+# 178k prefill (bug-4435).
+# MEASURED: see STATE_SUMMARY.md, entry of this pin.
+#
+# THE c14 r21 PIN (2026-11-28, opencoti mail #2444; index 79a8f614, pins a2b1eb0e,
 # payload 3e0dcf62): c14 r21, git tag llamafile-v0.10.5+opencoti.c14-r21.
 # Engine 2611281416001 (bare f5cacefd), an engine-only re-cut of r20; every
 # library and the media component are r19's bytes (cuda 2611270025001,
@@ -394,13 +412,14 @@
 #
 # MEASURED: see STATE_SUMMARY.md, entry of this pin.
 #
+#
 format   2
 channel  release
 tag      c14
-engine   pin/engine.txt  rev a2b1eb0e089ab83068050949485592ad1fe4abce  sha256 574c7139c7ccc14676bc0f3852dede326b77f3160175d51048aa54cad72bef1d  version 2611281416001
-cuda     pin/cuda.txt  rev a2b1eb0e089ab83068050949485592ad1fe4abce  sha256 eb21b621c070576f77e47f15eb18c891c841635e3413b0432130bddf29403679  version 2611270025001
-cuda12   pin/cuda12.txt  rev a2b1eb0e089ab83068050949485592ad1fe4abce  sha256 afe8d6d847212a02b5d07a851a5ed7166f67404beca6cfad3843dc49004feaa6  version 2611270025002
-sbsa     pin/sbsa.txt  rev a2b1eb0e089ab83068050949485592ad1fe4abce  sha256 4f28102af1b534b4d91b21e75497c66d03e71f17f92fef22fab5a911ed625015  version 2611270025003
-vulkan   pin/vulkan.txt  rev a2b1eb0e089ab83068050949485592ad1fe4abce  sha256 c595cc1f9bd9dafea506f82b37fd1af2f9a25e03f674b36c342a46b844a34354  version 2611270025004
-macos    pin/macos.txt  rev a2b1eb0e089ab83068050949485592ad1fe4abce  sha256 d2e9489262716d33868f45809a7511266c01d5c142e127427b007fea6c964ecb  version 2611270025005
-media    pin/media.txt  rev a2b1eb0e089ab83068050949485592ad1fe4abce  sha256 ff26e6d405a97afdf9b27620702efb039366e27859cf6564dd2c4264d593dd7c  version 2611012031001
+engine   pin/engine.txt  rev b0a2fff38bfb1a9f47d093db0464c44bc982d718  sha256 c68708956249ec348ab9f4ae3e60e0cf1675827d376218dadfb29f00556ad91c  version 2611300558001
+cuda     pin/cuda.txt  rev b0a2fff38bfb1a9f47d093db0464c44bc982d718  sha256 b3633df7b76ff50ae90cfd40f315263d4c9b8bb7b128549bc4bec4cda276f945  version 2611300732001
+cuda12   pin/cuda12.txt  rev b0a2fff38bfb1a9f47d093db0464c44bc982d718  sha256 6caedc09155776d5ffc3b12d852e57c5ec4f4ed5bfd1f45046b5e0ae76e35f7e  version 2611300732002
+sbsa     pin/sbsa.txt  rev b0a2fff38bfb1a9f47d093db0464c44bc982d718  sha256 2898cde581e410255593399832fad05c700814f4e4f7c7d7ad5a2ebf21c385c1  version 2611300732003
+vulkan   pin/vulkan.txt  rev b0a2fff38bfb1a9f47d093db0464c44bc982d718  sha256 3a098430c154923dc5670f6d01d27d67313866412bb304c3fe66ddcf485e55cc  version 2611300732004
+macos    pin/macos.txt  rev b0a2fff38bfb1a9f47d093db0464c44bc982d718  sha256 960fb53c394342527e8ad7d3b66ce9c7d3a5a16bf182cab7bee3a71c178e9efa  version 2611292003005
+media    pin/media.txt  rev b0a2fff38bfb1a9f47d093db0464c44bc982d718  sha256 0f171376af1b027b16d0163c2a69653614346c8fb59726ef28bb40eaf3c484db  version 2611012031001

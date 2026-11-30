@@ -1,8 +1,8 @@
 format     2
 component  engine
-version    2611281416001
+version    2611300558001
 repo       ManniX-ITA/opencoti-llamafile
-rev        3e0dcf6234608f93891eccb545eafa903be941da
+rev        13c5932d75dd64d3298b36dda8eb135a5fab509a
 abi        ggml bac5050ddc8c58c51f0b059a7f9753b33af0ed79d355090e7c9a17ffaaaf340a
 abi        media b099409b3029a6e380268e31d1caefa6706569961d32e72b3543fbc73903d95c
 abi        loader d6ff34022f1d3fb5af56ca0c80e3f4e552bf09f1bebdf0cb5f314a454bf38dbc
@@ -10,6 +10,7 @@ abi-source exported
 feature    lock_v1
 feature    slots_nonblocking_v1
 feature    drafter_state_v1
+feature    drafter_bench_v1
 feature    gpu_shared_memory_v1
 feature    kv_reservation_idle_v1
 feature    list_devices_refused_v1
@@ -99,6 +100,6 @@ feature    images_generate_v1 x86_64 win-x86_64 macos-aarch64
 feature    sdcpp_vid_gen_v1 x86_64 win-x86_64 macos-aarch64
 feature    videos_generate_v1 x86_64 win-x86_64 macos-aarch64
 feature    videos_i2v_v1 x86_64 win-x86_64 macos-aarch64
-file  any            bin        components/engine/2611281416001/opencoti-llamafile-0.10.5-c14-bare.llamafile  f5cacefd96b40e05b2715619ba2be40770362a47f2c074f3977c8e18e8401244  147725968
-file  win-x86_64     bin        components/engine/2611281416001/opencoti-llamafile-0.10.5-c14-win-x86_64.llamafile.exe  f5cacefd96b40e05b2715619ba2be40770362a47f2c074f3977c8e18e8401244  147725968
-file  any            build-info components/engine/2611281416001/BUILD_INFO.engine.md  3bffe2c8dca3adfba9a7279aa9939405f2a56595d234f64b0070d633f74e8982  26151
+file  any            bin        components/engine/2611300558001/opencoti-llamafile-0.10.5-c14-bare.llamafile  2272ed8d15bd94b227beaa47af33689b1209f270c2a146609b3cbe9f6a6b715c  147975511
+file  win-x86_64     bin        components/engine/2611300558001/opencoti-llamafile-0.10.5-c14-win-x86_64.llamafile.exe  2272ed8d15bd94b227beaa47af33689b1209f270c2a146609b3cbe9f6a6b715c  147975511
+file  any            build-info components/engine/2611300558001/BUILD_INFO.engine.md  132c71f3f551496862e31e05e61e1c11afe4c0009f09f4a3c4c5b877d1e2ec4e  30845
