@@ -33,6 +33,40 @@ var archFeatures = map[string]string{
 	// b11803, so older than this table and its sync check; every engine up to
 	// c14 r10 refused it, opencoti serves it since c14 r11.
 	"gemma-embedding2": "arch_gemma_embedding2_v1",
+	// #30928 (b11803, 2026-10-21): Recursive's Flint 40B-A2.5B coding MoE
+	// (FlintForCausalLM; ollama's library ships it as an NVFP4 GGUF). Came in
+	// with the b11803 move, before this table's sync check existed, so it got
+	// no row; c14 r22 does not have it (found 2026-12-02).
+	"flint": "arch_flint_v1",
+	// The audit that found Flint (2026-12-02): every other architecture stock
+	// llama.cpp b12734 has, opencoti's c14 tree lacks and this table had no row
+	// for. All are in llama.cpp at b11901 or earlier, before the sync check
+	// (b11963), so no move ever diffed them; c14 r22 refused each one.
+	"bailingmoe3":    "arch_bailingmoe3_v1",
+	"beam":           "arch_beam_v1",
+	"deepseek41":     "arch_deepseek41_v1",
+	"dots3note":      "arch_dots3note_v1",
+	"glm5-next":      "arch_glm5_next_v1",
+	"granite_swa":    "arch_granite_swa_v1",
+	"graniteswitch":  "arch_graniteswitch_v1",
+	"hrm_text":       "arch_hrm_text_v1",
+	"hy_v4":          "arch_hy_v4_v1",
+	"k2-horizon":     "arch_k2_horizon_v1",
+	"kimi-k3":        "arch_kimi_k3_v1",
+	"kolibri1":       "arch_kolibri1_v1",
+	"maion-coder":    "arch_maion_coder_v1",
+	"maple":          "arch_maple_v1",
+	"minimax-01":     "arch_minimax_01_v1",
+	"minimax-m3":     "arch_minimax_m3_v1",
+	"muse-glimmer":   "arch_muse_glimmer_v1",
+	"muse-spark":     "arch_muse_spark_v1",
+	"nanbeige":       "arch_nanbeige_v1",
+	"pockettts":      "arch_pockettts_v1",
+	"qwen3tts":       "arch_qwen3tts_v1",
+	"qwen4exp":       "arch_qwen4exp_v1",
+	"sensenova_u1":   "arch_sensenova_u1_v1",
+	"spark2_5":       "arch_spark2_5_v1",
+	"vllm-decision2": "arch_vllm_decision2_v1",
 	// llama.cpp b12177 (upstream v0.40.16) adds two; the c14 r15 engine had
 	// neither, opencoti serves both since c14 r16.
 	// #31692 (2026-11-05): Ripple by ricursiveai, the model upstream's MLX

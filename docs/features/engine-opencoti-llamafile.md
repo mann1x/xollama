@@ -248,6 +248,21 @@ it is step 6 of the sync workflow (`docs/protocols/UPSTREAM-SYNC.md`). Guards:
 `server/arch_engine_test.go`, `llm/engine/arch_test.go` (including that the
 script can read every row).
 
+**Older than the check: Flint.** The check came with the b11963 move, so the
+architectures earlier moves brought in were never diffed. `gemma-embedding2`
+was found that way at c14 r11, and `flint` on 2026-12-02 (llama.cpp #30928,
+b11803, 2026-10-21: Recursive's Flint, which ollama's library ships as an
+NVFP4 GGUF). c14 r22 does not know it, so until then a Flint GGUF went to
+opencoti and was refused. Its row `"flint": "arch_flint_v1"` serves it on
+stock `llama-server` until opencoti ports it (asked for the r24 plan).
+The same audit compared every architecture b12734 has with opencoti's c14
+tree and found 25 more that predate the check and had no row (`bailingmoe3`,
+`beam`, `deepseek41`, `dots3note`, `glm5-next`, `granite_swa`,
+`graniteswitch`, `hrm_text`, `hy_v4`, `k2-horizon`, `kimi-k3`, `kolibri1`,
+`maion-coder`, `maple`, `minimax-01`, `minimax-m3`, `muse-glimmer`,
+`muse-spark`, `nanbeige`, `pockettts`, `qwen3tts`, `qwen4exp`, `sensenova_u1`,
+`spark2_5`, `vllm-decision2`); each now has its `arch_<arch>_v1` row.
+
 ### The hook
 
 Exactly one surgical hook is expected, at `FindLlamaServer()` — it consults

@@ -42,3 +42,16 @@ func TestTheSyncCheckCanReadEveryRow(t *testing.T) {
 		}
 	}
 }
+
+// Flint came with the b11803 move, before the sync check, and c14 r22 does not
+// serve it: a pin without arch_flint_v1 sends it to stock llama-server.
+func TestFlintIsGatedOnItsFeature(t *testing.T) {
+	withPin(t, Pin{Tag: "c14"})
+	if ServesArch("flint") {
+		t.Fatal("flint is served by a pin that declares no arch_flint_v1")
+	}
+	withPin(t, Pin{Tag: "c14", Features: []string{"arch_flint_v1"}})
+	if !ServesArch("flint") {
+		t.Fatal("the pin declares arch_flint_v1, yet flint is not served")
+	}
+}
