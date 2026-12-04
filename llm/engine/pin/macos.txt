@@ -3,14 +3,15 @@ component  macos
 version    2611292003005
 built-from 2611300558001
 repo       ManniX-ITA/opencoti-llamafile
-rev        080a12c3125f59e60b3ff6e8410d6944de6934a0
+rev        c11bfcda3917c30f874c9c7451b3ad0ebb270776
 abi        ggml bac5050ddc8c58c51f0b059a7f9753b33af0ed79d355090e7c9a17ffaaaf340a
 abi        loader d6ff34022f1d3fb5af56ca0c80e3f4e552bf09f1bebdf0cb5f314a454bf38dbc
 abi-source exported
 engine-min 2611300558001
 gated-with 2611300558001
 gated-with 2612031740001
+gated-with 2612041620001
 requires   macos-aarch64  macos          13.0
 file  macos-aarch64  ape        components/macos/2611292003005/ape-macos-aarch64  07f550415a59415973ef877eec99a776dfa5263b06fdb1fd9cefb7b884f0f723  56896
 file  macos-aarch64  metal      components/macos/2611292003005/ggml-metal-aarch64.dylib  ff88805e459b401d98db3f907f6bf699700e5fb94ce09f3bfc98360a486b4b63  1822208
-file  any            build-info components/macos/2611292003005/BUILD_INFO.macos.md  e82a3103eb57e2d656c1cca2e81d9e1e46d3e11ec981be2a71825ac13ff4f3d3  4925
+file  any            build-info components/macos/2611292003005/BUILD_INFO.macos.md  fbfaea74b0ac1f0a2dc2c0b90194037afb076fe072aa373681a675f75be934cd  4940

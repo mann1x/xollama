@@ -3,7 +3,7 @@ component  sbsa
 version    2612040552003
 built-from 2612031740001
 repo       ManniX-ITA/opencoti-llamafile
-rev        080a12c3125f59e60b3ff6e8410d6944de6934a0
+rev        c11bfcda3917c30f874c9c7451b3ad0ebb270776
 abi        ggml bac5050ddc8c58c51f0b059a7f9753b33af0ed79d355090e7c9a17ffaaaf340a
 abi-source exported
 engine-min 2612031740001
