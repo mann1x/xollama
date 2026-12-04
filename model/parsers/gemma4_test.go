@@ -1677,7 +1677,10 @@ func TestGemma4Parser_RepairsObjectLeftOpenInArray(t *testing.T) {
 	}
 }
 
-func TestGemma4Parser_UnrepairableToolCallReturnsError(t *testing.T) {
+// An unrepairable call is returned as content, tags included, never run and
+// never dropped (fork: up-gemma4-unparsed-tool-call-content). Upstream's cases,
+// with the fork's expectation in place of upstream's error.
+func TestGemma4Parser_UnrepairableToolCallReturnsContent(t *testing.T) {
 	const args = `{questions:[{id:"source",options:[{label:Metrics (e.g., CPU, memory),description:"Metrics"},{label:Docs (e.g., guides)"}]]}`
 
 	tests := []struct {
@@ -1694,18 +1697,22 @@ func TestGemma4Parser_UnrepairableToolCallReturnsError(t *testing.T) {
 			parser := &Gemma4Parser{hasThinkingSupport: true}
 			parser.Init(nil, nil, &api.ThinkValue{Value: false})
 
-			var err error
+			var content strings.Builder
+			var calls []api.ToolCall
 			for i, chunk := range tt.chunks {
-				_, _, _, err = parser.Add(chunk, i == len(tt.chunks)-1)
+				c, _, tc, err := parser.Add(chunk, i == len(tt.chunks)-1)
 				if err != nil {
-					break
+					t.Fatalf("Add() error = %v, want the call returned as content", err)
 				}
+				content.WriteString(c)
+				calls = append(calls, tc...)
 			}
-			if err == nil {
-				t.Fatal("Add() error = nil, want an invalid tool call error")
+			if len(calls) != 0 {
+				t.Fatalf("calls = %+v, want none: an unreadable call must not run", calls)
 			}
-			if !strings.Contains(err.Error(), `invalid arguments in call to tool "request_user_input"`) {
-				t.Errorf("error = %q, want it to name the tool", err)
+			want := gemma4ToolCallOpenTag + "call:request_user_input" + args + gemma4ToolCallCloseTag
+			if !strings.Contains(content.String(), want) {
+				t.Errorf("content = %q, want it to contain %q", content.String(), want)
 			}
 		})
 	}
