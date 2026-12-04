@@ -32,9 +32,9 @@
 # v0.40.2 (2026-10-10): cut by the fork from upstream v0.40.2's
 # ollama-darwin.tgz (e888b763…); same MLX_VERSION, rebuilt bytes.
 repo      mann1x/ollama
-tag       v0.40.19-thinkbudget
+tag       v0.40.21-thinkbudget
 asset     ollama-darwin-mlx.tgz
-sha256    0ac0853959d6af41b91d7d52f29dedf83e7ecd3879f4f77e07795f23bbacc939
-upstream  v0.40.19
-mlx       fc344c986c4169d99f76b5d95ae6b4a58a359a63
+sha256    d47a51ba5935cfc1a261998614eccecc3cf23971bcbba7588af04ab546e1b37f
+upstream  v0.40.21
+mlx       6a4891e5bc7e26dbe992a552eeffc9f0e397e5e3
 mlx_c     a26f2d584a14ec619ae8db9a09be03becd47598a
