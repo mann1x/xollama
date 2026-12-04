@@ -79,7 +79,7 @@ GHSA-hj76-42vx-jwp4	high	runtime	app/ui/app/package-lock.json	seroval	< 1.4.1	1.
 GHSA-hx9m-jf43-8ffr	high	runtime	app/ui/app/package-lock.json	seroval	>= 0.2.0, <= 1.4.0	1.4.1	2026-09-18	seroval affected by Denial of Service via RegExp serialization
 GHSA-jp82-f5mq-hwhp	high	runtime	app/ui/app/package-lock.json	seroval	<= 1.6.2	1.6.3	2026-10-07	Seroval: Memory exhaustion via unchecked TypedArray length in JSON deserialization
 GHSA-mv8w-475r-vwqw	critical	runtime	app/ui/app/package-lock.json	seroval	<= 1.5.2	1.5.3	2026-09-18	seroval: `seroval.fromJSON()` Promise resolver type confusion invokes attacker-controlled methods during deserialization
-GHSA-p6vx-979v-rg4c	critical	runtime	app/ui/app/package-lock.json	seroval	>= 0.12.0, <= 1.6.0	1.6.2	2026-10-07	Seroval: `fromJSON()` Promise thenable assimilation invokes plugin-produced callables (bypass of GHSA-mv8w-475r-vwqw)
+GHSA-p6vx-979v-rg4c	critical	runtime	app/ui/app/package-lock.json	seroval	>= 0.12.0, < 1.6.2	1.6.2	2026-12-01	Seroval: `fromJSON()` Promise thenable assimilation invokes plugin-produced callables (bypass of GHSA-mv8w-475r-vwqw)
 GHSA-68fv-2mgg-jv7q	high	development	app/ui/app/package-lock.json	source-map-js	>= 1.0.0, < 1.2.2	1.2.2	2026-10-07	source-map-js allows event-loop denial of service through indexed source-map section offsets
 GHSA-8452-54wp-rmv6	high	development	app/ui/app/package-lock.json	storybook	>= 9.0.0, < 9.1.17	9.1.17	2026-09-18	Storybook manager bundle may expose environment variables during build
 GHSA-f2ph-cmg5-wxc8	critical	development	app/ui/app/package-lock.json	storybook	>= 9.0.0, < 9.1.21	9.1.21	2026-10-23	Storybook: Missing origin validation in Storybook preview allows code injection from malicious websites
@@ -89,6 +89,8 @@ GHSA-34x7-hfp2-rc4v	high	development	app/ui/app/package-lock.json	tar	< 7.5.7	7.
 GHSA-83g3-92jg-28cx	high	development	app/ui/app/package-lock.json	tar	< 7.5.8	7.5.8	2026-09-18	Arbitrary File Read/Write via Hardlink Target Escape Through Symlink Chain in node-tar Extraction
 GHSA-8qq5-rm4j-mr97	high	development	app/ui/app/package-lock.json	tar	<= 7.5.2	7.5.3	2026-09-18	node-tar is Vulnerable to Arbitrary File Overwrite and Symlink Poisoning via Insufficient Path Sanitization
 GHSA-9ppj-qmqm-q256	high	development	app/ui/app/package-lock.json	tar	<= 7.5.10	7.5.11	2026-09-18	node-tar Symlink Path Traversal via Drive-Relative Linkpath
+GHSA-p96f-8xj2-g85p	medium	development	app/ui/app/package-lock.json	tar	>= 7.0.0, < 8.0.0	8.0.0	2026-12-03	node-tar: ReadEntry pending PAX size reapplication permits metadata-body file smuggling 
+GHSA-ph3c-p786-j4rp	high	development	app/ui/app/package-lock.json	tar	>= 7.0.0, < 7.5.24	7.5.24	2026-12-03	node-tar: Non-finite PAX size (Infinity) bypasses validation, causing extraction entry loss and an uncaught exception wh
 GHSA-qffp-2rhf-9h96	high	development	app/ui/app/package-lock.json	tar	<= 7.5.9	7.5.10	2026-09-18	tar has Hardlink Path Traversal via Drive-Relative Linkpath
 GHSA-r6q2-hw4h-h46w	high	development	app/ui/app/package-lock.json	tar	<= 7.5.3	7.5.4	2026-09-18	Race Condition in node-tar Path Reservations via Unicode Ligature Collisions on macOS APFS
 GHSA-vmf3-w455-68vh	medium	development	app/ui/app/package-lock.json	tar	<= 7.5.15	7.5.16	2026-09-18	node-tar applies PAX size override to intermediary GNU long-name/long-link headers, causing tar parser interpretation di

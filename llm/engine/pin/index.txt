@@ -15,7 +15,38 @@
 # Moving a component is one line here plus its pin file, on a MEASUREMENT
 # (scripts/phase2-engine-ab.py, as the `ollama` user), never on a changelog.
 #
-# THIS PIN (2026-11-30, opencoti mail #2460; index 3abdc4b4, pins b0a2fff3,
+# THIS PIN (2026-12-04, opencoti mail #2547; index 46bb2eeb, pins 973f7826,
+# payload c11bfcda): c14 r24, git tag llamafile-v0.10.5+opencoti.c14-r24.
+# Engine-only re-cut of r23: engine 2612041620001 (bare 41d645ba); every
+# CUDA, CUDA 12, sbsa, Vulkan, Metal and media file is the r23 bytes at the
+# same versions (pin files: new rev, gated-with 2612041620001, BUILD_INFO).
+# Patch 0927: r23's prompt alignment (0903) skips projector token lists, so a
+# repeated request to a model with a vision projector no longer aborts with
+# GGML_ASSERT(!has_mtmd) (opencoti bug-4467, our #2533; r23 failed G11 on it).
+# No ABI header changed, no feature row added or removed.
+# MEASURED: see STATE_SUMMARY.md, entry of this pin.
+#
+# THE c14 r23 PIN (2026-12-04, opencoti mail #2517; index 4093305a, pins 42b63d91,
+# payload 080a12c3): c14 r23, git tag llamafile-v0.10.5+opencoti.c14-r23.
+# Engine 2612031740001 (bare 6d52b427); every CUDA and Vulkan library rebuilt
+# (cuda 2612040552001, cuda12 ..002, sbsa ..003, vulkan ..004), macos
+# 2611292003005 and media 2611012031001 the r22 bytes (their pin files carry
+# the new rev, macos a gated-with row). No ABI header changed, no feature row
+# added or removed. r23 adds over r22 (0894-0926): no decode collapse past
+# ~168k with the MoE cache + MTP (bug-4433, our #26: the drafter, MoE cache
+# and stream ring booked before the KV window); the automatic CPU pick spans
+# every last level cache and sees load; DCA to 512k with the rolling window
+# and the MoE cache; draft-side KVarN for MTP / NextN (-ctkd/-ctvd kvarn3 no
+# longer falls back silently); KVarN fast on Pascal (CUDA 12 legacy); GPU
+# settings derived from the card's specs; CUDA P2P off on consumer cards with
+# the official driver unless forced; /props keeps the first load's MoE verdict
+# and the live record; Looped-Qwen3.8-27B (--loop-* flags).
+# Known, for r24: Flint (arch_flint_v1) and the 25 older architectures stay on
+# stock llama.cpp; a Gemma-4 26B-A4B + assistant-MTP second pooled session
+# misses the needle (bug-4463, same on r22).
+# MEASURED: see STATE_SUMMARY.md, entry of this pin.
+#
+# THE c14 r22 PIN (2026-11-30, opencoti mail #2460; index 3abdc4b4, pins b0a2fff3,
 # payload 13c5932d): c14 r22, git tag llamafile-v0.10.5+opencoti.c14-r22.
 # Engine 2611300558001 (bare 2272ed8d); every GPU library rebuilt (cuda
 # 2611300732001, cuda12 ..002, sbsa ..003, vulkan ..004), macos 2611292003005,
@@ -416,10 +447,10 @@
 format   2
 channel  release
 tag      c14
-engine   pin/engine.txt  rev b0a2fff38bfb1a9f47d093db0464c44bc982d718  sha256 c68708956249ec348ab9f4ae3e60e0cf1675827d376218dadfb29f00556ad91c  version 2611300558001
-cuda     pin/cuda.txt  rev b0a2fff38bfb1a9f47d093db0464c44bc982d718  sha256 b3633df7b76ff50ae90cfd40f315263d4c9b8bb7b128549bc4bec4cda276f945  version 2611300732001
-cuda12   pin/cuda12.txt  rev b0a2fff38bfb1a9f47d093db0464c44bc982d718  sha256 6caedc09155776d5ffc3b12d852e57c5ec4f4ed5bfd1f45046b5e0ae76e35f7e  version 2611300732002
-sbsa     pin/sbsa.txt  rev b0a2fff38bfb1a9f47d093db0464c44bc982d718  sha256 2898cde581e410255593399832fad05c700814f4e4f7c7d7ad5a2ebf21c385c1  version 2611300732003
-vulkan   pin/vulkan.txt  rev b0a2fff38bfb1a9f47d093db0464c44bc982d718  sha256 3a098430c154923dc5670f6d01d27d67313866412bb304c3fe66ddcf485e55cc  version 2611300732004
-macos    pin/macos.txt  rev b0a2fff38bfb1a9f47d093db0464c44bc982d718  sha256 960fb53c394342527e8ad7d3b66ce9c7d3a5a16bf182cab7bee3a71c178e9efa  version 2611292003005
-media    pin/media.txt  rev b0a2fff38bfb1a9f47d093db0464c44bc982d718  sha256 0f171376af1b027b16d0163c2a69653614346c8fb59726ef28bb40eaf3c484db  version 2611012031001
+engine   pin/engine.txt  rev 973f78266a57213b60d33921085b07f54ebd156a  sha256 aba7747f0ba7572bd35953c1887bdb0c9f497d3c8d17beb0b61fbf10d07a1810  version 2612041620001
+cuda     pin/cuda.txt  rev 973f78266a57213b60d33921085b07f54ebd156a  sha256 bef682f9f16fd802faac0ae33c7b04008d7ad8cfe6e058643f4023ec0ccc9b29  version 2612040552001
+cuda12   pin/cuda12.txt  rev 973f78266a57213b60d33921085b07f54ebd156a  sha256 327b3b8bb49f2496578070bbc20f02b4b24bb920f321d5d4de5466215d722759  version 2612040552002
+sbsa     pin/sbsa.txt  rev 973f78266a57213b60d33921085b07f54ebd156a  sha256 03a5584bff005f3f790d87fb868368aabf21e7f5c6c0e81298255aab167ad72f  version 2612040552003
+vulkan   pin/vulkan.txt  rev 973f78266a57213b60d33921085b07f54ebd156a  sha256 79a4480e696c869c52e5678b902ee5f34892cb26af36aa29775f9beb9682c74d  version 2612040552004
+macos    pin/macos.txt  rev 973f78266a57213b60d33921085b07f54ebd156a  sha256 ece2b8e6844e164b976730b8fb11ad0c4c093aff96620007c4802ae8c2279843  version 2611292003005
+media    pin/media.txt  rev 973f78266a57213b60d33921085b07f54ebd156a  sha256 3c87eab7cac3fa3b750979e9874f42c62b55183ae801d03b5eb2ca5830d7f393  version 2611012031001

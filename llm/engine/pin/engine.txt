@@ -1,8 +1,8 @@
 format     2
 component  engine
-version    2611300558001
+version    2612041620001
 repo       ManniX-ITA/opencoti-llamafile
-rev        13c5932d75dd64d3298b36dda8eb135a5fab509a
+rev        c11bfcda3917c30f874c9c7451b3ad0ebb270776
 abi        ggml bac5050ddc8c58c51f0b059a7f9753b33af0ed79d355090e7c9a17ffaaaf340a
 abi        media b099409b3029a6e380268e31d1caefa6706569961d32e72b3543fbc73903d95c
 abi        loader d6ff34022f1d3fb5af56ca0c80e3f4e552bf09f1bebdf0cb5f314a454bf38dbc
@@ -100,6 +100,6 @@ feature    images_generate_v1 x86_64 win-x86_64 macos-aarch64
 feature    sdcpp_vid_gen_v1 x86_64 win-x86_64 macos-aarch64
 feature    videos_generate_v1 x86_64 win-x86_64 macos-aarch64
 feature    videos_i2v_v1 x86_64 win-x86_64 macos-aarch64
-file  any            bin        components/engine/2611300558001/opencoti-llamafile-0.10.5-c14-bare.llamafile  2272ed8d15bd94b227beaa47af33689b1209f270c2a146609b3cbe9f6a6b715c  147975511
-file  win-x86_64     bin        components/engine/2611300558001/opencoti-llamafile-0.10.5-c14-win-x86_64.llamafile.exe  2272ed8d15bd94b227beaa47af33689b1209f270c2a146609b3cbe9f6a6b715c  147975511
-file  any            build-info components/engine/2611300558001/BUILD_INFO.engine.md  132c71f3f551496862e31e05e61e1c11afe4c0009f09f4a3c4c5b877d1e2ec4e  30845
+file  any            bin        components/engine/2612041620001/opencoti-llamafile-0.10.5-c14-bare.llamafile  41d645ba18c5a57306e4f22e18dfa027973eb52997d5a965ea2f59fb0abf48d1  148235225
+file  win-x86_64     bin        components/engine/2612041620001/opencoti-llamafile-0.10.5-c14-win-x86_64.llamafile.exe  41d645ba18c5a57306e4f22e18dfa027973eb52997d5a965ea2f59fb0abf48d1  148235225
+file  any            build-info components/engine/2612041620001/BUILD_INFO.engine.md  65f2103b69228045372effcc15de60e217c2045b6506f0a0c014e503795c9cb2  35594
