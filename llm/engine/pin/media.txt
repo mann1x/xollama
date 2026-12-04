@@ -3,7 +3,7 @@ component  media
 version    2611012031001
 built-from 2611012008001
 repo       ManniX-ITA/opencoti-llamafile
-rev        13c5932d75dd64d3298b36dda8eb135a5fab509a
+rev        080a12c3125f59e60b3ff6e8410d6944de6934a0
 abi        media b099409b3029a6e380268e31d1caefa6706569961d32e72b3543fbc73903d95c
 abi-source exported
 engine-min 2611012008001
