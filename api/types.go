@@ -1133,6 +1133,11 @@ type ShowResponse struct {
 	ModifiedAt     time.Time          `json:"modified_at,omitempty"`
 	Requires       string             `json:"requires,omitempty"`
 
+	// ServingContextLength is the per-request local context limit when an
+	// explicit configuration makes it known without loading the model. Zero
+	// means unknown; the architecture maximum remains in ModelInfo.
+	ServingContextLength int `json:"serving_context_length,omitempty"`
+
 	// ThinkBudget is the model's own `think_budget` parameter, in the form it
 	// was written. It also appears in Parameters, but only as a line of text a
 	// caller would have to parse; naming it here matches the field on
@@ -1167,11 +1172,6 @@ type ShowResponse struct {
 	// templates it starts with and the spans a client hides. Nil while the
 	// server does not serve generation notices. See docs/xollama/notices.mdx.
 	GenerationNotice *GenerationNotice `json:"generation_notice,omitempty"`
-
-	// ServingContextLength is the per-request local context limit when an
-	// explicit configuration makes it known without loading the model. Zero
-	// means unknown; the architecture maximum remains in ModelInfo.
-	ServingContextLength int `json:"serving_context_length,omitempty"`
 }
 
 // xollama-hook: model-config — see docs/features/model-config.md
