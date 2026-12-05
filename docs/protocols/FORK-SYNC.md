@@ -180,6 +180,34 @@ the fork delivers all of the following, in this order:
    downloads it (it does not fit inside `xOllamaSetup.exe`), and `plan`
    refuses it on the same terms. The Linux one is a `gpu` row of
    `llama/runtime-pin-linux.txt`, unpacked into the image.
+6. **What upstream brings in: the intake report**, one mail of its own to
+   xollama beside the bump mail (owner, 2026-12-02 and 2026-12-04). The range
+   is always the previous fork base (the ollama version xollama is on) to the
+   new upstream tag. Every skipped tag in between is included, and llama.cpp
+   runs from the old pin to the new one across every bump. The mail states the
+   range in its first line.
+   - **MLX:** the models and features upstream added, changed or fixed in the
+     range, each by commit and PR.
+   - **llama.cpp:** whether the pin moved (`b<old> -> b<new>`), and what the new
+     build brings: architectures, model support, features and notable fixes,
+     from llama.cpp's own log.
+   - **The gaps:** what one engine supports and the other does not, and what
+     the forks lack of it.
+   - **New architectures:** every new architecture llama.cpp or MLX brings in,
+     with its engine, upstream PR, and whether it is in one engine only.
+     xollama discusses them with opencoti, which opens a task for each and
+     decides roadmap or stint, with the owner's pick for a stint. The fork does
+     not mail opencoti.
+
+   xollama decides each item: an `llm/engine/arch.go` row (stock llama.cpp
+   until the pin declares the feature, `.claude/rules/arch-engine.md`), a fall
+   back to llama.cpp or MLX, or a plan. `scripts/check-engine-archs.sh` still
+   gates the `LLAMA_CPP_VERSION` move. The fork reports and does not decide.
+
+> **Why step 6 exists.** Flint was added to upstream's MLX on 2026-10-21
+> (#19181) and went unnoticed across five syncs, until the owner asked for it
+> on 2026-12-02. First applied to v0.40.19 -> v0.40.21 (intake #2564; slots
+> agreed with opencoti in #2571 and approved by the owner).
 
 > **Why step 3 exists.** Upstream dropped safetensors-to-GGUF conversion in
 > `98acec40a` (2026-09-14, in v0.35.x): `ollama create` from safetensors now

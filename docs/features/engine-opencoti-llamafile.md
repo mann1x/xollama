@@ -263,6 +263,17 @@ tree and found 25 more that predate the check and had no row (`bailingmoe3`,
 `muse-spark`, `nanbeige`, `pockettts`, `qwen3tts`, `qwen4exp`, `sensenova_u1`,
 `spark2_5`, `vllm-decision2`); each now has its `arch_<arch>_v1` row.
 
+**From the sync intake: v0.40.21.** Since 2026-12-04 every fork sync sends an
+intake report naming each architecture llama.cpp or MLX brings in
+(`docs/protocols/FORK-SYNC.md`, R6 step 6), and xOllama agrees with opencoti
+what to build and when. llama.cpp b12973 (upstream v0.40.21) adds five that
+c14 r24 lacks, each with its row: `hy_v4_flash` (#32960), `raon1` (#32176),
+`minicpm5_moe` (#32644), `clef-omni` (#33354) and `ergo` (#33485). opencoti's
+roadmap rows 57.75 to 57.80, slots approved by the owner: `hy_v4` with
+`hy_v4_flash` and `minicpm5_moe` in the next planned stint, `clef-omni` with
+the Clef decision head, `raon1` and `ergo` on the roadmap; `qwen4exp` (Qwen4,
+llama.cpp #33626 under the existing name) is in c14 r25 after Flint.
+
 ### The hook
 
 Exactly one surgical hook is expected, at `FindLlamaServer()` — it consults

@@ -94,6 +94,20 @@ var archFeatures = map[string]string{
 	"zonos3": "arch_zonos3_v1",
 	// #32491 (2026-11-21): kyutai Hibiki full-duplex speech (mtmd).
 	"moshi": "arch_moshi_v1",
+	// llama.cpp b12973 (upstream v0.40.21) adds five; c14 r24 has none.
+	// Agreed with opencoti per the sync intake (2026-12-04, roadmap
+	// 57.75-57.80): hy_v4_flash and minicpm5_moe in the next planned stint,
+	// clef-omni with the Clef decision head, raon1 and ergo on the roadmap.
+	// #32960 (2026-11-25): Hunyuan V4 Flash on the DSA iSWA cache.
+	"hy_v4_flash": "arch_hy_v4_flash_v1",
+	// #32176 (2026-11-26): RAON-1-mini-preview.
+	"raon1": "arch_raon1_v1",
+	// #32644 (2026-11-30): MiniCPM5 MoE.
+	"minicpm5_moe": "arch_minicpm5_moe_v1",
+	// #33354 (2026-12-01): clef-omni.
+	"clef-omni": "arch_clef_omni_v1",
+	// #33485 (2026-12-02): Amazon FMR / Ergo.
+	"ergo": "arch_ergo_v1",
 }
 
 // ArchFeature is the pin feature that says the engine serves GGUF architecture

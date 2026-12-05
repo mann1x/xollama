@@ -1677,6 +1677,39 @@ func TestShow(t *testing.T) {
 	}
 }
 
+func TestShowLicenses(t *testing.T) {
+	t.Setenv("OLLAMA_MODELS", t.TempDir())
+
+	var s Server
+
+	_, digest := createBinFile(t, gguftest.KV{"general.architecture": "test"}, nil)
+
+	licenses := []string{"MIT License\nCopyright (c) base\n", "Apache License 2.0\nCopyright (c) draft\n"}
+	createRequest(t, s.CreateHandler, api.CreateRequest{
+		Name:    "show-licenses",
+		Files:   map[string]string{"model.gguf": digest},
+		License: licenses,
+	})
+
+	w := createRequest(t, s.ShowHandler, api.ShowRequest{Name: "show-licenses"})
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected status code 200, actual %d: %s", w.Code, w.Body.String())
+	}
+
+	var resp api.ShowResponse
+	if err := json.NewDecoder(w.Body).Decode(&resp); err != nil {
+		t.Fatal(err)
+	}
+
+	if diff := cmp.Diff(licenses, resp.Licenses); diff != "" {
+		t.Errorf("unexpected licenses (-want +got):\n%s", diff)
+	}
+	// License stays the layers joined with newlines for compatibility.
+	if resp.License != strings.Join(licenses, "\n") {
+		t.Fatalf("license = %q, want %q", resp.License, strings.Join(licenses, "\n"))
+	}
+}
+
 // showWithOptions creates a model with the given Modelfile parameters and asks
 // /api/show about it, optionally overriding options the way a caller does when
 // it wants the budget for the request it is about to send.

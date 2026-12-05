@@ -235,20 +235,21 @@ func effectiveContext(numCtx, trainCtx int) int {
 	return numCtx
 }
 
+func minimumRunnerContextLength(m *Model) int {
+	if m.CheckCapabilities(model.CapabilityVision) == nil || len(m.ProjectorPaths) > 0 {
+		// multimodal models require at least 2048 context
+		return 2048
+	}
+	return 4
+}
+
 func (s *Scheduler) getRunner(c context.Context, m *Model, opts api.Options, sessionDuration *api.Duration, numCtxAuto bool, numBatchAuto bool, shift *bool) (chan *runnerRef, chan error) {
 	// xollama-hook: polykv-window — a stated num_ctx 0 on a PolyKV model asks
 	// for the whole pool; see llm/engine_window.go.
 	if opts.NumCtx == 0 && m.ModelPath != "" && llm.WantsWholePool(llamaServerConfigForModel(m)) {
 		opts.NumCtx = llm.NumCtxWholePool
 	}
-	if opts.NumCtx < 4 {
-		opts.NumCtx = 4
-	}
-
-	if m.CheckCapabilities(model.CapabilityVision) == nil || len(m.ProjectorPaths) > 0 {
-		// multimodal models require at least 2048 context
-		opts.NumCtx = max(opts.NumCtx, 2048)
-	}
+	opts.NumCtx = max(opts.NumCtx, minimumRunnerContextLength(m))
 
 	req := &LlmRequest{
 		ctx:             c,

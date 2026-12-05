@@ -55,3 +55,27 @@ func TestFlintIsGatedOnItsFeature(t *testing.T) {
 		t.Fatal("the pin declares arch_flint_v1, yet flint is not served")
 	}
 }
+
+// llama.cpp b12973 (upstream v0.40.21) adds five architectures c14 r24 does
+// not serve; each goes to stock llama-server until the pin declares its own
+// feature, and only that feature claims it.
+func TestTheV0_40_21ArchitecturesAreGatedOnTheirFeatures(t *testing.T) {
+	for arch, feature := range map[string]string{
+		"hy_v4_flash":  "arch_hy_v4_flash_v1",
+		"raon1":        "arch_raon1_v1",
+		"minicpm5_moe": "arch_minicpm5_moe_v1",
+		"clef-omni":    "arch_clef_omni_v1",
+		"ergo":         "arch_ergo_v1",
+	} {
+		// arch_hy_v4_v1 is a different architecture's feature: it must not
+		// claim hy_v4_flash, nor any of the others.
+		withPin(t, Pin{Tag: "c14", Features: []string{"arch_hy_v4_v1"}})
+		if ServesArch(arch) {
+			t.Errorf("%s is served by a pin that declares no %s", arch, feature)
+		}
+		withPin(t, Pin{Tag: "c14", Features: []string{feature}})
+		if !ServesArch(arch) {
+			t.Errorf("the pin declares %s, yet %s is not served", feature, arch)
+		}
+	}
+}

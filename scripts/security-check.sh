@@ -50,7 +50,7 @@ EOF
 
 GOTOOLCHAIN=$tc govulncheck -show verbose ./... > "$VULN.full" 2>&1 || true
 { echo "# govulncheck $(GOTOOLCHAIN=$tc go version | awk '{print $3}'), tree $(git rev-parse --short HEAD), $(date -u +%F)"
-  grep -E '^=== |^Vulnerability #|^    [A-Z].*\.|^    Found in:|^    Fixed in:|^  Module:|^  Standard library|^Your code is affected|^This scan also found|^vulnerabilities in modules' "$VULN.full"; } > "$VULN"
+  grep -E '^=== |^Vulnerability #|^    [A-Z].*\.|^    Found in:|^    Fixed in:|^  Module:|^  Standard library|^Your code is affected|^This scan also found|^vulnerabilities in modules|^No vulnerabilities found' "$VULN.full" || true; } > "$VULN"
 rm -f "$VULN.full"
 
 echo "== Dependabot: $(($(wc -l < "$DEP") - 1)) open (was $(( $(wc -l < "$OLD") > 0 ? $(wc -l < "$OLD") - 1 : 0 )))"
@@ -68,7 +68,9 @@ for k in sorted(new.keys() - old.keys(), key=lambda k: (k[1], k[2])):
 for k in sorted(old.keys() - new.keys(), key=lambda k: (k[1], k[2])):
     r = old[k]; print(f"  GONE {r['severity']:8} {r['scope']:11} {r['manifest']}  {r['package']} {r['vulnerable']}")
 EOF
-echo "== govulncheck ($tc)"; grep -E '^Your code is affected|^This scan also found|^vulnerabilities in modules' "$VULN"
+# A clean scan prints "No vulnerabilities found." and none of the summary
+# lines; under set -e a grep that matches nothing would end the script there.
+echo "== govulncheck ($tc)"; grep -E '^Your code is affected|^This scan also found|^vulnerabilities in modules|^No vulnerabilities found' "$VULN" || echo "  (no summary line: read $VULN)"
 # An alert is the fork's own when its package's line in the manifest is one
 # the fork changed against the upstream release it is based on; otherwise it
 # is upstream's, inherited unchanged.

@@ -1643,6 +1643,81 @@ func TestParseGemma4ToolCall_RawQuotedStructuralString(t *testing.T) {
 	}
 }
 
+func TestGemma4Parser_RepairsObjectLeftOpenInArray(t *testing.T) {
+	parser := &Gemma4Parser{hasThinkingSupport: true}
+	parser.Init(nil, nil, &api.ThinkValue{Value: false})
+
+	input := `<|tool_call>call:request_user_input{questions:[{header:<|"|>Scope<|"|>,id:<|"|>scope<|"|>,options:[{label:<|"|>All<|"|>,description:<|"|>Every item<|"|>},{label:<|"|>Some<|"|>,description:<|"|>A subset<|"|>}],question:<|"|>Which items [A or B]?<|"|>]}<tool_call|>`
+	content, _, toolCalls, err := parser.Add(input, true)
+	if err != nil {
+		t.Fatalf("Add() error = %v", err)
+	}
+	if content != "" {
+		t.Errorf("content = %q, want empty", content)
+	}
+
+	want := []api.ToolCall{{
+		Function: api.ToolCallFunction{
+			Name: "request_user_input",
+			Arguments: testArgs(map[string]any{
+				"questions": []any{map[string]any{
+					"header": "Scope",
+					"id":     "scope",
+					"options": []any{
+						map[string]any{"label": "All", "description": "Every item"},
+						map[string]any{"label": "Some", "description": "A subset"},
+					},
+					"question": "Which items [A or B]?",
+				}},
+			}),
+		},
+	}}
+	if diff := cmp.Diff(want, toolCalls, argsComparer); diff != "" {
+		t.Errorf("tool calls mismatch (-want +got):\n%s", diff)
+	}
+}
+
+// An unrepairable call is returned as content, tags included, never run and
+// never dropped (fork: up-gemma4-unparsed-tool-call-content). Upstream's cases,
+// with the fork's expectation in place of upstream's error.
+func TestGemma4Parser_UnrepairableToolCallReturnsContent(t *testing.T) {
+	const args = `{questions:[{id:"source",options:[{label:Metrics (e.g., CPU, memory),description:"Metrics"},{label:Docs (e.g., guides)"}]]}`
+
+	tests := []struct {
+		name   string
+		chunks []string
+	}{
+		{name: "closed_call", chunks: []string{"Let me ask.<|tool_call>call:request_user_input" + args + "<tool_call|>"}},
+		{name: "unclosed_call_at_done", chunks: []string{"<|tool_call>call:request_user_input" + args}},
+		{name: "streamed_call", chunks: []string{"<|tool_call>call:request_user_input{questions:[", args[len("{questions:["):], "<tool_call|>"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			parser := &Gemma4Parser{hasThinkingSupport: true}
+			parser.Init(nil, nil, &api.ThinkValue{Value: false})
+
+			var content strings.Builder
+			var calls []api.ToolCall
+			for i, chunk := range tt.chunks {
+				c, _, tc, err := parser.Add(chunk, i == len(tt.chunks)-1)
+				if err != nil {
+					t.Fatalf("Add() error = %v, want the call returned as content", err)
+				}
+				content.WriteString(c)
+				calls = append(calls, tc...)
+			}
+			if len(calls) != 0 {
+				t.Fatalf("calls = %+v, want none: an unreadable call must not run", calls)
+			}
+			want := gemma4ToolCallOpenTag + "call:request_user_input" + args + gemma4ToolCallCloseTag
+			if !strings.Contains(content.String(), want) {
+				t.Errorf("content = %q, want it to contain %q", content.String(), want)
+			}
+		})
+	}
+}
+
 func TestGemma4ClosedToolCallMissingObjectClose(t *testing.T) {
 	tools := []api.Tool{gemma4TestStringTool("read_files", "files")}
 
@@ -1700,6 +1775,30 @@ func TestGemma4UnclosedToolCallIsStillLeftAlone(t *testing.T) {
 	got := gemma4RepairCandidates(`{n:1`, "count", []api.Tool{gemma4TestStringTool("count", "name")})
 	if len(got) != 1 || got[0] != `{n:1` {
 		t.Fatalf("candidates = %q, want the input unchanged", got)
+	}
+}
+
+func TestGemma4ParserAddRecoversOnlyAClosedCallMissingItsBrace(t *testing.T) {
+	const call = `call:read_files{files:[{path:<|"|>c:\Users\bob\assets.json<|"|>,start_line:1}]`
+	tools := []api.Tool{gemma4TestStringTool("read_files", "files")}
+
+	// the model closed the call itself: the missing brace is repaired
+	closed := &Gemma4Parser{hasThinkingSupport: true}
+	closed.Init(tools, nil, &api.ThinkValue{Value: false})
+	_, _, calls, err := closed.Add("<|tool_call>"+call+"<tool_call|>", true)
+	if err != nil {
+		t.Fatalf("closed call: Add() error = %v", err)
+	}
+	if len(calls) != 1 || calls[0].Function.Name != "read_files" {
+		t.Fatalf("closed call: calls = %+v, want one read_files call", calls)
+	}
+
+	// no closing tag (flushed at done): it may be truncated, so it is not
+	// repaired into a call
+	cut := &Gemma4Parser{hasThinkingSupport: true}
+	cut.Init(tools, nil, &api.ThinkValue{Value: false})
+	if _, _, calls, _ := cut.Add("<|tool_call>"+call, true); len(calls) != 0 {
+		t.Fatalf("unclosed call: calls = %+v, want none", calls)
 	}
 }
 
