@@ -5,6 +5,11 @@ release tags, measurements) and what is left. The fixed sections below the
 entries are rewritten in place so they always describe *now*. Plans are
 indexed in [`plans/MASTER_PLAN.md`](plans/MASTER_PLAN.md).
 
+> **2026-12-05 — `v0.40.21-xollama` released and promoted Latest (opencoti c14 r25).** rc.2 (PR #81, merge of `19428fa0b`, release run 47550271207, payload `e29938af`) passed every gate of its analysis, rows in `docs/protocols/VALIDATION.md`; the final (PR #82, empty cut commit, `tree matches`, release run 47553504775) took the short check on eleven2go (update installer over rc.2, 128.8 tok/s), the Mac mini and dietpi5, was promoted 19:56 CET, Discord posted; the image re-run on the tag moves `:latest`.
+> - The fix the owner asked for: on r25 a model without PolyKV pools gets `X-Context-Window` and its `placement` window again, measured on the 3090 (header 301, placement 8192), eleven2go's install (282, 8192) and the Mac app (295, 4096); `window-check.sh` runs with G4 from now on.
+> - Installed: solidPC's `ollama.service` on the release (r25, `mistral` 87.8 to 88.7 tok/s, backup `.bak-20261205-194941` = rc.1); eleven2go's install on the release. Results to opencoti (#2600).
+> - Claims: solidPC's quiet claim was held idle for G12 after the last perf gate (18:38) and blocked three waiters until the owner asked; I then released it before booking the 3090 (owner: "that's not what I wanted"). RomulusAI's GPU job ended early, so G12 lost nothing. Rule recorded in `.wolf/cerebrum.md`.
+
 > **2026-12-05 — `v0.40.21-rc.2.xollama`: impact analysis (written before any gate).** Owner 15:18 "fix the header first, then release", 15:54 "we need a solution now". The delta over rc.1 (`657a6df5c`): the opencoti pin c13 r24 -> c14 r25 (engine only, every platform; libraries are r24's bytes), `scripts/gates/window-check.sh` wired into G4, docs and records.
 > - Rows: always G1, G2, G12; the engine pin, engine moved: G3, G4, G5, G6, G7, G8, G10, G11 (every platform's engine file moved). Not run: G9 (no `app/` change; eleven2go's installer runs at G12).
 > - Targeted: `window-check.sh` on the draft's payload on the 3090 (with G4), and on eleven2go's install and the Mac app by hand (header on a plain model, placement).
