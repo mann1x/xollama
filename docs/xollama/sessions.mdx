@@ -99,8 +99,9 @@ enforced admission gate. It has no effect on stock llama.cpp. The engine's
 `X-KV-Pool-Saturated`, `X-Sessions-Remaining`, `X-PolyKV-Settle-Waived` and
 `X-Session-TPS` headers reach the client on `/api/chat` and `/api/generate`.
 
-On opencoti with elastic admission (its default under xollama), a session is
-booked a context window of its own, and xollama tells you what you got. Every
+On opencoti, every model, with or without PolyKV pools (since c14 r25,
+`elastic_window_unpooled_v1`; from c13 to c14 r24 only a model with pools
+booked windows), a session is booked a context window of its own, and xollama tells you what you got. Every
 admitted response on `/api/chat` and `/api/generate` carries it, streamed or
 not, and so do the OpenAI (`/v1/chat/completions`, `/v1/completions`) and
 Anthropic (`/v1/messages`) routes:
