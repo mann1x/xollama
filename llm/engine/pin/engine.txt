@@ -1,8 +1,8 @@
 format     2
 component  engine
-version    2612041620001
+version    2612051606001
 repo       ManniX-ITA/opencoti-llamafile
-rev        c11bfcda3917c30f874c9c7451b3ad0ebb270776
+rev        461574829d6ec9d8314ae918fc7591de739590a0
 abi        ggml bac5050ddc8c58c51f0b059a7f9753b33af0ed79d355090e7c9a17ffaaaf340a
 abi        media b099409b3029a6e380268e31d1caefa6706569961d32e72b3543fbc73903d95c
 abi        loader d6ff34022f1d3fb5af56ca0c80e3f4e552bf09f1bebdf0cb5f314a454bf38dbc
@@ -37,6 +37,7 @@ feature    pool_delete_alias_v1
 feature    tps_snapshot_v1
 feature    ctx_min_negotiation_v1
 feature    elastic_window_unheld_v1
+feature    elastic_window_unpooled_v1
 feature    session_pressure_v1
 feature    kv_pressure_v1
 feature    kv_resize_v1
@@ -100,6 +101,6 @@ feature    images_generate_v1 x86_64 win-x86_64 macos-aarch64
 feature    sdcpp_vid_gen_v1 x86_64 win-x86_64 macos-aarch64
 feature    videos_generate_v1 x86_64 win-x86_64 macos-aarch64
 feature    videos_i2v_v1 x86_64 win-x86_64 macos-aarch64
-file  any            bin        components/engine/2612041620001/opencoti-llamafile-0.10.5-c14-bare.llamafile  41d645ba18c5a57306e4f22e18dfa027973eb52997d5a965ea2f59fb0abf48d1  148235225
-file  win-x86_64     bin        components/engine/2612041620001/opencoti-llamafile-0.10.5-c14-win-x86_64.llamafile.exe  41d645ba18c5a57306e4f22e18dfa027973eb52997d5a965ea2f59fb0abf48d1  148235225
-file  any            build-info components/engine/2612041620001/BUILD_INFO.engine.md  65f2103b69228045372effcc15de60e217c2045b6506f0a0c014e503795c9cb2  35594
+file  any            bin        components/engine/2612051606001/opencoti-llamafile-0.10.5-c14-bare.llamafile  894479635d5aaa2ea647c41b4ef31eebb870f9adbf24689cbb9c52d3e703e071  148234850
+file  win-x86_64     bin        components/engine/2612051606001/opencoti-llamafile-0.10.5-c14-win-x86_64.llamafile.exe  894479635d5aaa2ea647c41b4ef31eebb870f9adbf24689cbb9c52d3e703e071  148234850
+file  any            build-info components/engine/2612051606001/BUILD_INFO.engine.md  c567e5d22a1102dcca16a3c671c62db7120479fab822cca0c49a87eefb5de483  36869

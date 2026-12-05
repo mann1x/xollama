@@ -20,6 +20,7 @@ echo "built $(date +%T) from $(git -C "$repo" rev-parse --short HEAD), engine $(
 want G3 && { echo "=== G3 $(date +%T)"; STORE=$STORE "$here/engine-ab.sh" > "$W/g3.log" 2>&1; tail -2 "$W/g3.log"; }
 want G4 && { echo "=== G4 decision $(date +%T)"; STORE=$STORE "$here/decision.sh"; }
 want G4 && { echo "=== G4 chat paths $(date +%T)"; STORE=$STORE "$here/chat-paths.sh"; }
+want G4 && { echo "=== G4 windows $(date +%T)"; STORE=$STORE OUT=$W/window "$here/window-check.sh" > "$W/window.log" 2>&1; tail -1 "$W/window.log"; }
 want G6 && { echo "=== G6 speech $(date +%T)"; MEDIA=$MSTORE W=$W/speech "$here/speech-linux.sh"; }
 want G6 && { echo "=== G6 video $(date +%T)"; MEDIA=$MSTORE "$here/video-linux.sh"; }
 want G5 && { echo "=== G5 council $(date +%T)"; STORE=$CSTORE "$here/council.sh" ${COUNCIL_TAGS:-gate/council-kv3-384k gate/council-kv3-384k gate/council-kv3-384k gate/council-kv3-384k gate/council-kv3-nopolykv omni-council-idle}; }

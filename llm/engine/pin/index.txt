@@ -15,7 +15,21 @@
 # Moving a component is one line here plus its pin file, on a MEASUREMENT
 # (scripts/phase2-engine-ab.py, as the `ollama` user), never on a changelog.
 #
-# THIS PIN (2026-12-04, opencoti mail #2547; index 46bb2eeb, pins 973f7826,
+# THIS PIN (2026-12-05, opencoti mail #2596; index d25978b7, pins 6364b1aa,
+# payload 46157482): c14 r25, git tag llamafile-v0.10.5+opencoti.c14-r25, the
+# bug-4471 hotfix (our #2593, owner: "we need a solution now"). Engine-only
+# re-cut of r24: engine 2612051606001 (bare 89447963); every CUDA, CUDA 12,
+# sbsa, Vulkan, Metal and media file is the r24 bytes at the same versions.
+# Patch 0928: window booking is separate from refusal. Since c13's 0718
+# (bug-4140) booking ran only with the 429 gate enforced, i.e. with PolyKV
+# pools, so a plain model booked no window, sent no X-Context-Window and
+# ignored a client's placement. Now the default books on every server; without
+# PolyKV a request that does not fit waits unbooked as upstream (no 429),
+# except a negotiating one (num_ctx_min) that gets 429 + largest_admissible.
+# New feature row elastic_window_unpooled_v1 (94 rows).
+# MEASURED: see STATE_SUMMARY.md, entry of this pin.
+#
+# THE c14 r24 PIN (2026-12-04, opencoti mail #2547; index 46bb2eeb, pins 973f7826,
 # payload c11bfcda): c14 r24, git tag llamafile-v0.10.5+opencoti.c14-r24.
 # Engine-only re-cut of r23: engine 2612041620001 (bare 41d645ba); every
 # CUDA, CUDA 12, sbsa, Vulkan, Metal and media file is the r23 bytes at the
@@ -447,10 +461,10 @@
 format   2
 channel  release
 tag      c14
-engine   pin/engine.txt  rev 973f78266a57213b60d33921085b07f54ebd156a  sha256 aba7747f0ba7572bd35953c1887bdb0c9f497d3c8d17beb0b61fbf10d07a1810  version 2612041620001
-cuda     pin/cuda.txt  rev 973f78266a57213b60d33921085b07f54ebd156a  sha256 bef682f9f16fd802faac0ae33c7b04008d7ad8cfe6e058643f4023ec0ccc9b29  version 2612040552001
-cuda12   pin/cuda12.txt  rev 973f78266a57213b60d33921085b07f54ebd156a  sha256 327b3b8bb49f2496578070bbc20f02b4b24bb920f321d5d4de5466215d722759  version 2612040552002
-sbsa     pin/sbsa.txt  rev 973f78266a57213b60d33921085b07f54ebd156a  sha256 03a5584bff005f3f790d87fb868368aabf21e7f5c6c0e81298255aab167ad72f  version 2612040552003
-vulkan   pin/vulkan.txt  rev 973f78266a57213b60d33921085b07f54ebd156a  sha256 79a4480e696c869c52e5678b902ee5f34892cb26af36aa29775f9beb9682c74d  version 2612040552004
-macos    pin/macos.txt  rev 973f78266a57213b60d33921085b07f54ebd156a  sha256 ece2b8e6844e164b976730b8fb11ad0c4c093aff96620007c4802ae8c2279843  version 2611292003005
-media    pin/media.txt  rev 973f78266a57213b60d33921085b07f54ebd156a  sha256 3c87eab7cac3fa3b750979e9874f42c62b55183ae801d03b5eb2ca5830d7f393  version 2611012031001
+engine   pin/engine.txt  rev 6364b1aaf1d16bdeaa5e938bbc56b6b74bd93a87  sha256 7f24e7e46e7c99b73ff4a29a1161247df38b88d45ce2b698c2af96224e930d06  version 2612051606001
+cuda     pin/cuda.txt  rev 6364b1aaf1d16bdeaa5e938bbc56b6b74bd93a87  sha256 1f7368b3f53a2933f8ad14fe1b1d807ee78461c26355b23b721ebd86356b9631  version 2612040552001
+cuda12   pin/cuda12.txt  rev 6364b1aaf1d16bdeaa5e938bbc56b6b74bd93a87  sha256 895912ca420b1ae63f3aba99d46b988f53cee3ea162652d877e5458d4608f50a  version 2612040552002
+sbsa     pin/sbsa.txt  rev 6364b1aaf1d16bdeaa5e938bbc56b6b74bd93a87  sha256 29bd07e503fe48adc280e6fe987ca09f5fe1ca5e57552de21fa1703f520cc294  version 2612040552003
+vulkan   pin/vulkan.txt  rev 6364b1aaf1d16bdeaa5e938bbc56b6b74bd93a87  sha256 c256fac94738fa3009fee266219fc72e19dbd738cecf86da76e32cd7a8483c22  version 2612040552004
+macos    pin/macos.txt  rev 6364b1aaf1d16bdeaa5e938bbc56b6b74bd93a87  sha256 e49fdeff9132f410f3ec659784266804f8fe0585ec250f2a49cb09866a681b1c  version 2611292003005
+media    pin/media.txt  rev 6364b1aaf1d16bdeaa5e938bbc56b6b74bd93a87  sha256 48d40f72ed84e3cc9219338ba57abde4bff558b61c9ebd1c2260035a3c0d88bd  version 2611012031001

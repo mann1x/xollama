@@ -2,7 +2,7 @@
 
 @.wolf/OPENWOLF.md
 
-Soft fork of ollama. `dev` = upstream release v0.40.21 + fork changes (`main` is v0.40.19 since `v0.40.19-xollama`), carrying the full upstream history so every `git merge upstream/main` has a real merge-base.
+Soft fork of ollama. `dev` = upstream release v0.40.21 + fork changes (`main` is v0.40.21 since `v0.40.21-rc.1.xollama`), carrying the full upstream history so every `git merge upstream/main` has a real merge-base.
 Shared agent notes: @./AGENTS.md · Upstream contribution rules: @./CONTRIBUTING.md
 
 ## Standing rules
@@ -206,7 +206,7 @@ Every GGUF load is named before the engine starts (`load-log` hook in
 `server/sched.go`, `server/load_log.go`): `loading model`, `model file` and
 `model placement`, from what the estimator already parsed, on every engine.
 **Preload and keep-alive**: `XOLLAMA_PRELOAD_MODELS` loads models at start (`preloadModels`, `server/xollama_preload.go`, `preload` hook in `Serve`); how long any model stays is its own `keep_alive` (`xollama tweak model --keep-alive`, `types/xollama/keep_alive.go`), read in `load()` after the request's (`modelKeepAlive`, `server/xollama_keep_alive.go`, `keep-alive` hook) and carried by the media twin — see `.claude/rules/preload.md` and `docs/xollama/preload.mdx`.
-**MoE expert cache** (opencoti c14 r19, pinned at r24): the engine sizes it itself, on one GPU or per device of a layer split (r22), from a record its first load writes while serving (`live_pending`, no bench at load since r22); a model's `fit.moe_cache` / `moe_cache_cpu_share` / `moe_cache_warm_start` (`types/xollama/moe_cache.go`, `xollama tweak model --moe-cache`) reach it as flags and `OPENCOTI_MOE_CACHE_*` (`llm/engine_moe_cache.go`, `moe-cache` hook); `ps` shows the engine's verdict (`moe_cache_state_v1`), and `POST /api/xollama/moe-cache/forget` (`server/xollama_moe_cache.go`, `--forget-moe-profile`) deletes a warm-start profile and the model's engine records (`.mcb`, `.dcb`, `.amr`, `.fpm`); an opencoti runner is stopped with `POST /shutdown` before the kill so the profile is written (`llm/engine_graceful_stop.go`, `engine-graceful-stop` hook) — see `.claude/rules/moe-cache.md` and `docs/xollama/moe-cache.mdx`.
+**MoE expert cache** (opencoti c14 r19, pinned at r25): the engine sizes it itself, on one GPU or per device of a layer split (r22), from a record its first load writes while serving (`live_pending`, no bench at load since r22); a model's `fit.moe_cache` / `moe_cache_cpu_share` / `moe_cache_warm_start` (`types/xollama/moe_cache.go`, `xollama tweak model --moe-cache`) reach it as flags and `OPENCOTI_MOE_CACHE_*` (`llm/engine_moe_cache.go`, `moe-cache` hook); `ps` shows the engine's verdict (`moe_cache_state_v1`), and `POST /api/xollama/moe-cache/forget` (`server/xollama_moe_cache.go`, `--forget-moe-profile`) deletes a warm-start profile and the model's engine records (`.mcb`, `.dcb`, `.amr`, `.fpm`); an opencoti runner is stopped with `POST /shutdown` before the kill so the profile is written (`llm/engine_graceful_stop.go`, `engine-graceful-stop` hook) — see `.claude/rules/moe-cache.md` and `docs/xollama/moe-cache.mdx`.
 **Internal-only packages** under `internal/`: `internal/cloud` (cloud host
 policy), `internal/modelref` (model reference parsing), `internal/onboarding`
 (first-run app state; on Windows it, the app/server logs, `ollama.pid` and the
