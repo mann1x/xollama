@@ -37,6 +37,8 @@
   Guards: `server/arch_engine_test.go` (the launch test fails with the call
   removed), `llm/engine/arch_test.go`. Live check:
   `scripts/gates/arch-stock.sh` (G4), which sets no `XOLLAMA_ENGINE` because
-  `scripts/gates/serve-side.sh` forces opencoti. Prose:
+  `scripts/gates/serve-side.sh` forces opencoti; `scripts/gates/arch-route.sh`
+  checks any one row (`ARCH=`, `GGUF=`) the same way, with an `engine=opencoti`
+  pin as the refused control. Prose:
   `docs/features/engine-opencoti-llamafile.md`, "Architectures opencoti does
   not have yet".
