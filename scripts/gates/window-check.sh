@@ -17,6 +17,7 @@
 #      Without PolyKV a request that does not fit waits, as upstream (bug-4140).
 #   4. opencoti, XOLLAMA_SESSION_POOL=1 (PolyKV pools): the header.
 #   5. stock llama.cpp (XOLLAMA_ENGINE=llamacpp): no header (off means off).
+# XENV adds server environment to every arm (CUDA_VISIBLE_DEVICES=-1: CPU only).
 # Prints WINDOW-ALL-PASS or the failing arms. Run as root under a claim of the GPU.
 set -uo pipefail
 X=${X:?an assembled xollama}; STORE=${STORE:?a store with qwen2.5:1.5b}
@@ -28,7 +29,7 @@ start() { # $1 arm name, rest: extra env
   local arm=$1; shift
   ss -ltn | grep -q "$H " && { echo "22498 busy"; exit 1; }
   (setsid nohup sudo -u ollama env HOME="$HOMEDIR" OLLAMA_MODELS="$STORE" XOLLAMA_HOST=$H OLLAMA_VULKAN=false \
-    OLLAMA_DEBUG=1 OLLAMA_KEEP_ALIVE=5m "$@" "$X" serve > "$OUT/serve-$arm.log" 2>&1 &)
+    OLLAMA_DEBUG=1 OLLAMA_KEEP_ALIVE=5m ${XENV:-} "$@" "$X" serve > "$OUT/serve-$arm.log" 2>&1 &)
   for i in $(seq 240); do curl -s --max-time 2 http://$H/api/version >/dev/null && return; sleep 0.5; done
   echo "NO SERVER"; exit 1
 }
