@@ -768,6 +768,13 @@ registries, `:dev` moved. Promoted 2026-10-08, Discord announced.
 - **Expected:** every line `PASS`, `kv-reservation refusals: 0`.
 - **Baseline:** six turns, the stream, the tool call and its result pass; 0
   refusals.
+- **Windows:** `scripts/gates/window-check.sh` (run by `linux-all.sh` with G4): on a model
+  with no PolyKV pools, opencoti sends `X-Context-Window` on `/api/chat` streamed and not and on
+  `/v1/chat/completions`, books a `placement` window (8192 asked, 4096 floor), and refuses none of four
+  requests at once; with `XOLLAMA_SESSION_POOL=1` the header too; stock llama.cpp sends none.
+  Expected `WINDOW-ALL-PASS`. Added 2026-12-05 for bug-4471: opencoti c13's patch 0718 tied window
+  booking to the 429 gate, so from c13 to c14 r24 a plain model booked nothing and a client's
+  placement was silently ignored, and no gate looked at a plain model.
 - **Decision models:** `scripts/gates/decision.sh`, on a side server whose
   `lib/ollama` is the fork's pinned stock runtime and whose engine is the pinned
   opencoti. `nimble` is listed with the single capability `decision`, and
