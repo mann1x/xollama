@@ -1,14 +1,14 @@
 format     2
 component  sbsa
-version    2612040552003
-built-from 2612031740001
+version    2612061320003
+built-from 2612061257001
 repo       ManniX-ITA/opencoti-llamafile
-rev        461574829d6ec9d8314ae918fc7591de739590a0
+rev        9b64b4c5d0ae63e8cddc15ba4adda6e86ed6cb5c
 abi        ggml bac5050ddc8c58c51f0b059a7f9753b33af0ed79d355090e7c9a17ffaaaf340a
 abi-source exported
-engine-min 2612031740001
-gated-with 2612031740001
+engine-min 2612061257001
+gated-with 2612061257001
 sass       110 121
 requires   aarch64        glibc          2.29
-file  aarch64        cuda       components/sbsa/2612040552003/ggml-cuda-sbsa-aarch64.so  a73e3f9365424d32e10a29b851c0e02f71cf770d1a25c7fc25ddd21e6704a994  401004760
-file  any            build-info components/sbsa/2612040552003/BUILD_INFO.sbsa.md  837590cca6ea9a25545414e26d57c24aaab67b6d713e0619c6444a79e188929d  3179
+file  aarch64        cuda       components/sbsa/2612061320003/ggml-cuda-sbsa-aarch64.so  654cd176ae674ae078f43c7df55de7b2e3e353424f29e6e734c9ffc381de8d88  401096880
+file  any            build-info components/sbsa/2612061320003/BUILD_INFO.sbsa.md  a42d02ef30345431716e9cfd1a79bf17e4a048d228c6d1c6573b60fab5150db4  3446
