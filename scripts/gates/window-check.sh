@@ -15,6 +15,8 @@
 #      header between 4096 and 8192.
 #   3. opencoti, four requests at once on the plain model: none refused (429).
 #      Without PolyKV a request that does not fit waits, as upstream (bug-4140).
+#  3b. opencoti, plain model, num_ctx 512 and 700 tokens asked: all 700, the
+#      context shifts (bug-4473: c14 r25 stopped the reply at its window).
 #   4. opencoti, XOLLAMA_SESSION_POOL=1 (PolyKV pools): the header.
 #   5. stock llama.cpp (XOLLAMA_ENGINE=llamacpp): no header (off means off).
 # XENV adds server environment to every arm (CUDA_VISIBLE_DEVICES=-1: CPU only).
@@ -62,6 +64,15 @@ done; wait
 codes=$(cat "$OUT"/c[1-4].txt | sort | uniq -c | tr -s ' ' | tr '\n' ' '); echo "  4 at once: $codes"
 grep -q -v '^200$' "$OUT"/c[1-4].txt && fail "4 at once (want every one 200, no 429)"
 grep -a -o -E -- "--admission-poolless [a-z]+|--polykv-max-pools [0-9]+|--kv-unified" "$OUT/serve-oc.log" | sort -u | sed 's/^/  args: /'
+# 3b. Past the window: num_ctx 512, 700 tokens asked. xollama always passes
+# --context-shift, so the reply shifts and runs to 700. r25 stopped it at its
+# booked window (~500 tokens in all, "session allocation ... full"; bug-4473).
+cq='"messages":[{"role":"user","content":"Count from 1 to 2000, one number per line, no other text."}]'
+curl -s -m 900 -o "$OUT/b.txt" http://$H/api/chat -d "{\"model\":\"$M\",\"stream\":false,$cq,\"options\":{\"num_ctx\":512,\"num_predict\":700,\"temperature\":0}}"
+n=$(grep -o '"eval_count":[0-9]*' "$OUT/b.txt" | cut -d: -f2); dr=$(grep -o '"done_reason":"[a-z]*"' "$OUT/b.txt" | cut -d'"' -f4)
+echo "  past the window (num_ctx 512, 700 asked): ${n:-none} tokens, done_reason ${dr:-none}"
+[ "${n:-0}" -ge 700 ] 2>/dev/null || fail "past the window (want 700 tokens: --context-shift)"
+grep -a -m1 -o "session allocation '[^']*' full[^—]*" "$OUT/serve-oc.log" | sed 's/^/  engine: /'
 stop
 
 echo "== 4. opencoti, XOLLAMA_SESSION_POOL=1"

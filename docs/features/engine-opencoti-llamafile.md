@@ -254,7 +254,8 @@ was found that way at c14 r11, and `flint` on 2026-12-02 (llama.cpp #30928,
 b11803, 2026-10-21: Recursive's Flint, which ollama's library ships as an
 NVFP4 GGUF). c14 r22 does not know it, so until then a Flint GGUF went to
 opencoti and was refused. Its row `"flint": "arch_flint_v1"` serves it on
-stock `llama-server` until opencoti ports it (asked for the r24 plan).
+stock `llama-server` until opencoti ports it (asked for the r24 plan). c14 r26
+(2026-12-06) declares `arch_flint_v1`, so Flint 1.0 and 1.1 are on opencoti again.
 The same audit compared every architecture b12734 has with opencoti's c14
 tree and found 25 more that predate the check and had no row (`bailingmoe3`,
 `beam`, `deepseek41`, `dots3note`, `glm5-next`, `granite_swa`,
@@ -272,7 +273,9 @@ c14 r24 lacks, each with its row: `hy_v4_flash` (#32960), `raon1` (#32176),
 roadmap rows 57.75 to 57.80, slots approved by the owner: `hy_v4` with
 `hy_v4_flash` and `minicpm5_moe` in the next planned stint, `clef-omni` with
 the Clef decision head, `raon1` and `ergo` on the roadmap; `qwen4exp` (Qwen4,
-llama.cpp #33626 under the existing name) is in c14 r25 after Flint.
+llama.cpp #33626 under the existing name) came with c14 r26 (2026-12-06, after
+Flint), which declares `arch_qwen4exp_v1`: Qwen4 is served by opencoti, its MTP
+head included.
 
 ### The hook
 
