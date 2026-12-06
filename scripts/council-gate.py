@@ -62,6 +62,18 @@ def spent(d):
     return {r.get("role") for r in usage}, f"calls={calls} tokens={tokens} {rate}"
 
 
+def prose(text):
+    """An answer is prose: the council's own JSON (a plan, a report) is not an
+    answer, even when it holds the number (bug-376: the synthesizer answered
+    with the planner's task list; one such reply held '30' and passed)."""
+    s = text.strip().removeprefix("```json").strip().strip("`").strip()
+    try:
+        json.loads(s)
+    except ValueError:
+        return True
+    return False
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--host", default="127.0.0.1:22434")
@@ -86,8 +98,8 @@ def main():
         text = d.get("message", {}).get("content", "")
         roles, work = spent(d)
         line(f"{model} convened",
-             status == 200 and d.get("done") is True and not d.get("error") and ANSWER in text and ROLES <= roles,
-             f"http {status} {took:.0f}s {work} roles={sorted(r for r in roles if r)} answer has {ANSWER!r}: {ANSWER in text} {text[-90:]!r} {d.get('error', '')}")
+             status == 200 and d.get("done") is True and not d.get("error") and ANSWER in text and prose(text) and ROLES <= roles,
+             f"http {status} {took:.0f}s {work} roles={sorted(r for r in roles if r)} answer has {ANSWER!r}: {ANSWER in text} prose: {prose(text)} {text[-90:]!r} {d.get('error', '')}")
         if status != 200 or not d.get("message"):
             continue
 
@@ -95,8 +107,8 @@ def main():
         status, d, took = chat(args.host, model, msgs, args.timeout)
         text = d.get("message", {}).get("content", "")
         line(f"{model} second turn",
-             status == 200 and d.get("done") is True and not d.get("error") and FOLLOW_UP_ANSWER in text,
-             f"http {status} {took:.0f}s {spent(d)[1]} answer has {FOLLOW_UP_ANSWER!r}: {FOLLOW_UP_ANSWER in text} {text[-90:]!r} {d.get('error', '')}")
+             status == 200 and d.get("done") is True and not d.get("error") and FOLLOW_UP_ANSWER in text and prose(text),
+             f"http {status} {took:.0f}s {spent(d)[1]} answer has {FOLLOW_UP_ANSWER!r}: {FOLLOW_UP_ANSWER in text} prose: {prose(text)} {text[-90:]!r} {d.get('error', '')}")
 
     print("COUNCIL-GATE-PASS" if passed else "COUNCIL-GATE-FAIL")
     return 0 if passed else 1
