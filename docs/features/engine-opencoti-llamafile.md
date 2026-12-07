@@ -376,6 +376,18 @@ function and is upstream's behaviour; what it still adds is that opencoti
 gets a negative value as sent and resolves it itself. Every other value reaches either engine
 unchanged.
 
+## Tool-call arguments that are not JSON
+
+A model sometimes writes a tool call whose arguments are not valid JSON. A
+common case is a Windows path with a bad escape, such as `"e:\\Users\ nina"`.
+Upstream ends the whole turn with an error in that case, so the client gets an
+HTTP 500 and the generation is lost. On opencoti, xOllama does not make the call. It ends the
+turn normally and puts the call's raw text in the content, after a line naming
+the tool and the parse error, so an agent can see what it sent and try again.
+Calls whose arguments parse are still made. The escape is never repaired: that
+is the template's and the model's job. Stock llama.cpp keeps upstream's error.
+The `tool-args` hook, `llm/engine_tool_args.go`.
+
 ## Packaging
 
 The pin is opencoti's **pin format 2**, in `llm/engine/pin/`. The engine and

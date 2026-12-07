@@ -2985,11 +2985,15 @@ func (s *llamaServerRunner) Chat(ctx context.Context, req ChatRequest, fn func(C
 				resp.EvalDuration = time.Duration(lsResp.Timings.PredictMS * float64(time.Millisecond))
 				resp.NoticesPlanted = lsResp.Timings.NoticesPlanted // xollama-hook: notices
 				resp.Notices = lsResp.Timings.Notices               // xollama-hook: notices
-				toolCalls, err := accumulatedToolCalls(toolCalls)
+				calls, err := accumulatedToolCalls(toolCalls)
+				if err != nil && s.usedOpencoti { // xollama-hook: tool-args -- see llm/engine_tool_args.go
+					calls, resp.Message.Content = badToolCallsAsContent(toolCalls, resp.Message.Content)
+					err = nil
+				}
 				if err != nil {
 					return err
 				}
-				resp.Message.ToolCalls = toolCalls
+				resp.Message.ToolCalls = calls
 				finalResp = resp
 				hasFinalResp = true
 				break
