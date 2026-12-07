@@ -1,6 +1,7 @@
 package llm
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -70,4 +71,55 @@ func jsonString(s string) string {
 	}
 	b.WriteByte('"')
 	return b.String()
+}
+
+// 0964 (bug-4481): a call the engine re-parsed into arguments that do not
+// extend what it streamed is taken back ("replaced") and sent again whole
+// under a new id; only the new call is made.
+func TestAReplacedToolCallIsTakenAsResent(t *testing.T) {
+	runner := v3Engine(t, "/v1/chat/completions",
+		`{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"old","type":"function","function":{"name":"read_files","arguments":"{\"files\":[{\"path\": \"e:\\\\Users\n"}}]}}]}`,
+		`{"choices":[{"delta":{"x_tool_call_abandoned":{"index":0,"id":"old","name":"read_files","reason":"replaced","channel":"tool_call"}}}]}`,
+		`{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"new","type":"function","function":{"name":"read_files","arguments":"{\"files\":[{\"path\": \"e:\\\\Users\\\\nina"}}]}}]}`,
+		`{"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"\"}]}"}}]}}]}`,
+		`{"choices":[{"delta":{},"finish_reason":"tool_calls"}]}`,
+		`[DONE]`,
+	)
+	opts := api.DefaultOptions()
+	var last ChatResponse
+	if err := runner.Chat(t.Context(), ChatRequest{Messages: []api.Message{{Role: "user", Content: "hi"}}, Options: &opts}, func(r ChatResponse) { last = r }); err != nil {
+		t.Fatal(err)
+	}
+	calls := last.Message.ToolCalls
+	if len(calls) != 1 || calls[0].ID != "new" || last.Message.Content != "" {
+		t.Fatalf("calls %+v content %q, want the re-sent call alone", calls, last.Message.Content)
+	}
+	files, _ := calls[0].Function.Arguments.Get("files")
+	if b, _ := json.Marshal(files); string(b) != `[{"path":"e:\\Users\\nina"}]` {
+		t.Fatalf("arguments %s", b)
+	}
+}
+
+// tool_call_abandon_v1 (bug-3907): a call that stopped parsing comes back as
+// content on the chunk that takes it back; it is not made, and its text is
+// not added a second time.
+func TestAnUnparsableToolCallIsNotMadeOrRepeated(t *testing.T) {
+	runner := v3Engine(t, "/v1/chat/completions",
+		`{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"c1","type":"function","function":{"name":"read_files","arguments":"{\"path\": \"c:"}}]}}]}`,
+		`{"choices":[{"delta":{"content":"<tool_call>read_files c:\\Users","x_tool_call_abandoned":{"index":0,"id":"c1","name":"read_files","reason":"unparsable","channel":"content"}}}]}`,
+		`{"choices":[{"delta":{},"finish_reason":"stop"}]}`,
+		`[DONE]`,
+	)
+	opts := api.DefaultOptions()
+	var content strings.Builder
+	var last ChatResponse
+	if err := runner.Chat(t.Context(), ChatRequest{Messages: []api.Message{{Role: "user", Content: "hi"}}, Options: &opts}, func(r ChatResponse) {
+		content.WriteString(r.Message.Content)
+		last = r
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if len(last.Message.ToolCalls) != 0 || content.String() != `<tool_call>read_files c:\Users` {
+		t.Fatalf("calls %+v content %q", last.Message.ToolCalls, content.String())
+	}
 }

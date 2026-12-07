@@ -1,6 +1,7 @@
 package llm
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"log/slog"
@@ -58,4 +59,47 @@ func badToolCallsAsContent(accs map[int]*llamaServerToolCallAccumulator, content
 		})
 	}
 	return calls, b.String()
+}
+
+// opencoti marks a streamed tool call it takes back with
+// `choices[0].delta.x_tool_call_abandoned` = {index, id, name, reason,
+// channel}. Its two reasons:
+//   - "unparsable" (tool_call_abandon_v1, bug-3907): the call stopped
+//     parsing, and its text arrives as content on the same chunk;
+//   - "replaced" (tool_call_args_replace_v1, 0964, bug-4481): a bad escape
+//     re-parsed into arguments that do not extend what was streamed, and the
+//     call arrives again whole at the same index under a new id.
+//
+// Either way, the partial call held for that index is dropped. Without this,
+// a replaced call's new arguments were appended to the old ones, and an
+// unparsable call came back twice (as content, and again through
+// badToolCallsAsContent).
+type abandonedToolCall struct {
+	Index   int    `json:"index"`
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Reason  string `json:"reason"`
+	Channel string `json:"channel"`
+}
+
+var abandonedMarker = []byte(`"x_tool_call_abandoned"`)
+
+// dropAbandonedToolCall removes the call an engine event takes back from accs.
+func dropAbandonedToolCall(evt []byte, accs map[int]*llamaServerToolCallAccumulator) {
+	if !bytes.Contains(evt, abandonedMarker) {
+		return
+	}
+	var e struct {
+		Choices []struct {
+			Delta struct {
+				Abandoned *abandonedToolCall `json:"x_tool_call_abandoned"`
+			} `json:"delta"`
+		} `json:"choices"`
+	}
+	if json.Unmarshal(evt, &e) != nil || len(e.Choices) == 0 || e.Choices[0].Delta.Abandoned == nil {
+		return
+	}
+	a := e.Choices[0].Delta.Abandoned
+	slog.Warn("the engine took back a streamed tool call", "tool", a.Name, "index", a.Index, "id", a.ID, "reason", a.Reason, "channel", a.Channel)
+	delete(accs, a.Index)
 }

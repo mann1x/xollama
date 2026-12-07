@@ -2957,6 +2957,9 @@ func (s *llamaServerRunner) Chat(ctx context.Context, req ChatRequest, fn func(C
 				Notice:   lsResp.Notice, // xollama-hook: notices
 			}
 
+			if s.usedOpencoti { // xollama-hook: tool-args -- a call the engine takes back is dropped; see llm/engine_tool_args.go
+				dropAbandonedToolCall(evt, toolCalls)
+			}
 			for _, tc := range choice.Delta.ToolCalls {
 				acc := toolCalls[tc.Index]
 				if acc == nil {
