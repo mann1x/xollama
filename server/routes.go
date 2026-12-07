@@ -3398,6 +3398,9 @@ func llamaServerConfigForModel(m *Model) llm.LlamaServerConfig {
 		// xollama-hook: media -- a model's media in its LLM's process.
 		MediaArgs:     mediaArgs,
 		MediaEstimate: mediaEstimate,
+
+		// xollama-hook: loop-adapter -- a looped-core ADAPTER, by its header.
+		LoopAdapter: llm.NewLoopAdapter(m.AdapterPaths, launchXollama(m)),
 	}
 }
 

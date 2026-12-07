@@ -371,7 +371,8 @@ func CreateHandler(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	if slices.ContainsFunc(modelfile.Commands, func(c parser.Command) bool { return c.Name == "adapter" }) {
+	hasAdapter := slices.ContainsFunc(modelfile.Commands, func(c parser.Command) bool { return c.Name == "adapter" })
+	if hasAdapter && !loopAdapterLines(modelfile, filename) { // xollama-hook: loop-adapter -- a looped-core adapter is not a LoRA (cmd/xollama_loop.go)
 		return errAdaptersUnsupported
 	}
 	if slices.ContainsFunc(modelfile.Commands, func(c parser.Command) bool { return c.Name == "typical_p" }) {
@@ -383,6 +384,9 @@ func CreateHandler(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	if isSafetensorsCreate {
+		if hasAdapter { // xollama-hook: loop-adapter -- a safetensors import carries no adapter
+			return errAdaptersUnsupported
+		}
 		opts.Quantize = quantize
 		opts.DraftQuantize = draftQuantize
 		opts.Force = force
@@ -458,6 +462,9 @@ func CreateHandler(cmd *cobra.Command, args []string) error {
 
 	req.Files = files.Items()
 	req.DraftFiles = draftFiles.Items()
+	if err := uploadLoopAdapters(cmd, client, req, p, local); err != nil { // xollama-hook: loop-adapter
+		return err
+	}
 
 	bars := make(map[string]*progress.Bar)
 	fn := func(resp api.ProgressResponse) error {

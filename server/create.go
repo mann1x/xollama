@@ -113,7 +113,7 @@ func (s *Server) CreateHandler(c *gin.Context) {
 		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	if len(r.Adapters) > 0 {
+	if len(r.Adapters) > 0 && !loopAdaptersOnly(r) { // xollama-hook: loop-adapter -- a looped-core adapter is not a LoRA (server/xollama_loop.go)
 		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": errAdaptersUnsupported.Error()})
 		return
 	}
@@ -305,6 +305,12 @@ func (s *Server) CreateHandler(c *gin.Context) {
 
 		if len(draftLayers) > 0 {
 			baseLayers = append(baseLayers, draftLayers...)
+		}
+
+		// xollama-hook: loop-adapter -- the Modelfile's looped-core ADAPTER as the adapter layer.
+		if baseLayers, err = applyLoopAdapters(&r, baseLayers, remote); err != nil {
+			send(gin.H{"error": err.Error(), "status": http.StatusBadRequest})
+			return
 		}
 
 		// xollama-hook: drafter — see docs/features/gemma4-drafter.md

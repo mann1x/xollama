@@ -33,7 +33,7 @@ const MediaTypeImageJSON = "application/vnd.ollama.image.json"
 
 // SchemaVersion is the newest schema this build can read. It is NOT
 // necessarily what it writes: see requiredVersion.
-const SchemaVersion = 11
+const SchemaVersion = 12
 
 // SchemaVersionBase is the version that expresses everything except the fields
 // added in v2 (kv.unified, kv.residency_mode), v3 (devices) and v4 (council).
@@ -60,6 +60,10 @@ type Config struct {
 	// Tuning carries opencoti flags the engine's defaults cover unless a model
 	// says otherwise.
 	Tuning *Tuning `json:"tuning,omitempty"`
+
+	// Loop says how a looped-core adapter runs (the model's ADAPTER layer
+	// when its GGUF says adapter.type = looped): passes and LoopCD.
+	Loop *Loop `json:"loop,omitempty"`
 
 	// KV carries this model's KV cache types. Upstream has one setting,
 	// OLLAMA_KV_CACHE_TYPE, which is server-wide and writes the same type into
@@ -436,6 +440,9 @@ func (c *Config) Validate() error {
 	if err := c.Notices.validate(); err != nil {
 		return err
 	}
+	if err := c.validateLoop(); err != nil {
+		return err
+	}
 	// A pool is a shared prefix between requests the engine knows are
 	// different conversations, so it has nothing to key on without affinity.
 	// Refuse the combination at create time rather than serving a model whose
@@ -583,6 +590,11 @@ func (c *Config) requiredVersion() int {
 	// detector against.
 	// An older build would read sound effects as an unknown field and answer
 	// 400 for a model whose publisher attached them.
+	// An older build would drop loop and run a looped adapter at its own
+	// pass count, or as a LoRA, not as the publisher stated.
+	if !c.Loop.IsZero() {
+		return 12
+	}
 	if c.Media != nil && c.Media.SFX != nil {
 		return 11
 	}
@@ -659,6 +671,7 @@ func (c *Config) IsZero() bool {
 		(c.KV == nil || c.KV.RollingWindow == "") &&
 		c.Fit.IsZero() &&
 		c.Tuning.IsZero() &&
+		c.Loop.IsZero() &&
 		(c.KV == nil || (c.KV.K == "" && c.KV.V == "" && c.KV.KSWA == "" && c.KV.VSWA == "" &&
 			c.KV.Unified == nil && c.KV.ResidencyMode == "" && c.KV.PoolCells == 0 && c.KV.VulkanMatvecTune == nil && c.KV.AdmissionPoolless == "")) &&
 		(c.Slots == nil || (c.Slots.Dynamic == nil && c.Slots.Max == 0 && c.Slots.Live == 0 && c.Slots.TPSFloor == 0 &&

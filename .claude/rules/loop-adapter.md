@@ -1,0 +1,44 @@
+# Looped-core adapters (`loop-adapter` hook)
+
+- A looped-core adapter (opencoti row 57.68, patch 0921; Looped-Qwen3.8-27B,
+  OmnimergeLoop) is a GGUF with `general.type = adapter` and
+  `adapter.type = looped`. Its own keys (`looped.core_start`, `core_end`,
+  `default_passes`) are written **without** the architecture prefix, so
+  `gguf.File.KeyValue` (which adds the prefix) cannot read them. Iterate
+  `KeyValues()` instead, and note that `gguftest` prefixes them too, which is
+  why the tests write their own headers. It is not a LoRA. Owner go-ahead:
+  2026-12-07.
+- **Create.** Upstream refuses every adapter: the CLI before it reads the
+  Modelfile, the server on `r.Adapters`. xOllama lets an ADAPTER through only
+  when its header says looped (`loopAdapterLines`, `loopAdaptersOnly`), and
+  never on a safetensors import. It writes the adapter as upstream's
+  `application/vnd.ollama.image.adapter` layer, replacing any adapter the
+  `FROM` model carried, so `Model.AdapterPaths` holds it as on any old model.
+  A LoRA keeps upstream's 400.
+- **Launch.** `llamaServerConfigForModel` resolves `LlamaServerConfig.LoopAdapter`
+  (`NewLoopAdapter`: the model's `loop` block over the adapter's defaults).
+  The launch skips that adapter in upstream's `--lora` loop and adds
+  `--loop-adapter <blob> --loop-passes N [--loop-cd-omega] [--loop-cd-ref]`
+  after DCA. A load that cannot run it as a looped adapter is **refused, never
+  degraded**: stock llama.cpp, a pin without `loop_adapter_v1`, or a base
+  that isn't `qwen35`. `NeedsOpencoti` places it only where opencoti serves.
+- **The feature is the pin's word.** The r26 engine accepts the flags (since
+  r23) but declares no row. Never infer the feature from the cut. It goes live
+  with the first pin whose `engine.txt` lists `loop_adapter_v1` (asked for r27,
+  opencoti #2643).
+- **Price every extra pass** (`loopShare`, the `Loop` part of
+  `PredictOpencotiVRAM`): the core's full-attention layers' share of the K/V,
+  plus the core's recurrent layers' share of the state, per pass past the
+  first, plus the adapter file. The test holds it to opencoti's measured
+  1024 → 1536 MiB at 16k f16 for T = 1 → 3. The MTP draft context is assumed
+  not to grow with T; opencoti hasn't measured that yet.
+- Per-request pass counts don't exist: the engine takes T at load (each pass
+  keeps its own KV). A different T is a reload or another tag.
+- Untested combinations, per opencoti: `--mmproj` and KVarN caches with
+  T > 1. They aren't refused; get them run before tags that ship mmproj are
+  published.
+- Registry row `loop-adapter`; user docs `docs/xollama/loop-adapter.mdx`.
+
+```sh
+go test ./llm/ ./server/ ./cmd/ ./types/xollama/ -run 'Loop|Looped'
+```

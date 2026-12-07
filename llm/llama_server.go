@@ -528,6 +528,9 @@ func startLlamaServer(launch llamaServerLaunchConfig, out io.Writer) (cmd *exec.
 	params = append(params, qwenVLServerArgs(launch.modelArch)...)
 
 	for _, adapter := range launch.adapters {
+		if launch.config.isLoopAdapter(adapter) { // xollama-hook: loop-adapter -- --loop-adapter below, never --lora
+			continue
+		}
 		slog.Warn("LoRA adapters are deprecated and will be removed in a future release", "adapter", adapter)
 		params = append(params, "--lora", adapter)
 	}
@@ -672,6 +675,11 @@ func startLlamaServer(launch llamaServerLaunchConfig, out io.Writer) (cmd *exec.
 		}
 	}
 	args, err = appendDCAArgs(args, dca, launch.modelArch, launch.opts.NumCtx, launch.trainContext, launch.opts.NumBatch, usedOpencoti)
+	if err != nil {
+		return nil, 0, false, err
+	}
+	// xollama-hook: loop-adapter -- a looped-core adapter runs on opencoti or not at all (llm/engine_loop.go).
+	args, err = appendLoopAdapterArgs(args, launch.config.LoopAdapter, launch.modelArch, usedOpencoti)
 	if err != nil {
 		return nil, 0, false, err
 	}

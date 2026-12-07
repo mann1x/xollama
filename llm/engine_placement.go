@@ -7,7 +7,11 @@ package llm
 // refuses a load. The scheduler reads this before it picks a backend
 // (server/placement_opencoti.go): on a host with a second GPU only llama.cpp
 // serves, the backend with more free memory could otherwise be the one the
-// launch then refuses.
+// launch then refuses. A looped-core adapter is the same case: only opencoti
+// runs one (llm/engine_loop.go).
 func NeedsOpencoti(cfg LlamaServerConfig) string {
+	if cfg.LoopAdapter != nil {
+		return "the model's adapter is a looped-core adapter"
+	}
 	return resolveKVCacheTypesOn(cfg, "", true).requiresEngineExtension()
 }

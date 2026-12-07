@@ -116,6 +116,11 @@ type LlamaServerConfig struct {
 	// templates layer, else xollama's defaults. Empty starts the engine with
 	// its built-in ladder.
 	NoticeTemplatesPath string
+
+	// xollama-hook: loop-adapter -- the model's looped-core adapter, nil for
+	// none: launched as --loop-adapter on opencoti, never as --lora, and its
+	// extra passes priced (llm/engine_loop.go).
+	LoopAdapter *LoopAdapter
 }
 
 // enginePin returns the engine this model says it needs, or "".

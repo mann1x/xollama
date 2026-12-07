@@ -150,11 +150,12 @@ type OpencotiVRAM struct {
 	SWA     uint64 // the sliding-window cache, at the slot ceiling
 	Drafter uint64 // the NextN drafter's cache, f16
 	State   uint64 // a hybrid model's recurrent state, bf16
+	Loop    uint64 // a looped-core adapter: its file and its extra passes' cache and state
 	Reserve uint64 // compute buffers and runtime margin
 }
 
 func (v OpencotiVRAM) Total() uint64 {
-	return v.Weights + v.KV + v.SWA + v.Drafter + v.State + v.Reserve
+	return v.Weights + v.KV + v.SWA + v.Drafter + v.State + v.Loop + v.Reserve
 }
 
 // PredictOpencotiVRAM predicts what opencoti takes for this load. numCtx is
@@ -213,6 +214,12 @@ func PredictOpencotiVRAM(modelPath string, f *gguf.Model, cfg LlamaServerConfig,
 			rows *= 1 + max(draftDepth, 0)
 		}
 		out.State = bytes(uint64(layout.recurrent)*(layout.stateR+layout.stateS), 16000, rows)
+	}
+	if l := cfg.LoopAdapter; l != nil {
+		kv := f.KV()
+		layers := max(int(kv.BlockCount())-int(kv.Uint("nextn_predict_layers")), 0)
+		kvShare, stateShare := loopShare(l, int(kv.Uint("full_attention_interval")), layers)
+		out.Loop = l.Bytes + uint64(kvShare*float64(out.KV)) + uint64(stateShare*float64(out.State))
 	}
 	return out
 }

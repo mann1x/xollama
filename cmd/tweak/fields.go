@@ -270,6 +270,13 @@ func tuning(c *xollama.Config) *xollama.Tuning {
 	return c.Tuning
 }
 
+func loop(c *xollama.Config) *xollama.Loop {
+	if c.Loop == nil {
+		c.Loop = &xollama.Loop{}
+	}
+	return c.Loop
+}
+
 func draft(c *xollama.Config) *xollama.Draft {
 	if c.Draft == nil {
 		c.Draft = &xollama.Draft{}
@@ -304,6 +311,9 @@ func prune(c *xollama.Config) {
 	}
 	if c.Tuning.IsZero() {
 		c.Tuning = nil
+	}
+	if c.Loop.IsZero() {
+		c.Loop = nil
 	}
 	if c.Devices.IsZero() {
 		c.Devices = nil
@@ -1231,6 +1241,67 @@ var fields = []field{
 			return orEmpty(c.KV != nil, func() string { return tri(c.KV.VulkanMatvecTune) })
 		},
 		set: func(c *xollama.Config, v string) error { return setTri(v, &kv(c).VulkanMatvecTune) },
+	},
+	{
+		name:  "loop-passes",
+		path:  "loop.passes",
+		title: "Loop passes — how many times a looped-core adapter runs the core layers",
+		help: "Only for a model whose ADAPTER is a looped-core adapter (OmnimergeLoop,\n" +
+			"Looped-Qwen3.8); a LoRA ignores it. 1..8: 1 is the base model, bit for bit,\n" +
+			"and each pass past it costs decode speed and its own KV and recurrent state.\n" +
+			"Unset is the adapter's own default (3). Taken at load: a change reloads.",
+		kind:    kindInt,
+		unit:    "passes",
+		blocked: opencotiOnly("A looped-core adapter"),
+		get: func(c *xollama.Config) string {
+			return orEmpty(c.Loop != nil, func() string { return showInt(c.Loop.Passes) })
+		},
+		set: func(c *xollama.Config, v string) error {
+			if err := setInt(v, &loop(c).Passes); err != nil {
+				return err
+			}
+			if n := c.Loop.Passes; n < 0 || n > xollama.MaxLoopPasses {
+				return fmt.Errorf("want 1..%d, or unset for the adapter's own (got %d)", xollama.MaxLoopPasses, n)
+			}
+			return nil
+		},
+	},
+	{
+		name:  "loop-cd-omega",
+		path:  "loop.cd_omega",
+		title: "LoopCD omega — how far the last pass is pushed past its reference",
+		help: "LoopCD-Hidden for a looped-core adapter; 0 turns it off. Unset is the\n" +
+			"engine's default: 0.15 at 3 passes or more, else 0.",
+		kind:    kindFloat,
+		blocked: opencotiOnly("A looped-core adapter"),
+		get: func(c *xollama.Config) string {
+			if c.Loop == nil || c.Loop.CDOmega == nil {
+				return ""
+			}
+			return strconv.FormatFloat(*c.Loop.CDOmega, 'f', -1, 64)
+		},
+		set: func(c *xollama.Config, v string) error { return setFloatPtr(v, &loop(c).CDOmega) },
+	},
+	{
+		name:  "loop-cd-ref",
+		path:  "loop.cd_ref",
+		title: "LoopCD reference pass for a looped-core adapter",
+		help: "prev (the engine's default) compares with the pass before the last; first\n" +
+			"with pass 0.",
+		kind:    kindChoice,
+		choices: func(*xollama.Config) []string { return xollama.ValidLoopCDRefs() },
+		blocked: opencotiOnly("A looped-core adapter"),
+		get: func(c *xollama.Config) string {
+			return orEmpty(c.Loop != nil, func() string { return c.Loop.CDRef })
+		},
+		set: func(c *xollama.Config, v string) error {
+			s, err := choice(v, xollama.ValidLoopCDRefs())
+			if err != nil {
+				return err
+			}
+			loop(c).CDRef = s
+			return nil
+		},
 	},
 }
 
