@@ -388,6 +388,27 @@ Calls whose arguments parse are still made. The escape is never repaired: that
 is the template's and the model's job. Stock llama.cpp keeps upstream's error.
 The `tool-args` hook, `llm/engine_tool_args.go`.
 
+## How the prompt cache was used
+
+When the pinned engine declares `prompt_cache_reasons_v1` (opencoti c14 r27,
+patch 0969), the done chunk of `/api/generate` and `/api/chat` carries a
+`prompt_cache` object next to `prompt_eval_cached_count`:
+
+```json
+"prompt_cache": {"source": "ram", "reason": "hit", "matched": 1350, "planned": 1343, "reprocessed": 0}
+```
+
+`source` is where the reused prefix came from: `slot` (the slot's own cache),
+`ram` (the host-memory prompt cache) or `none`. `reason` is `hit`, or why
+nothing was reused: `cache_prompt_false`, `prompt_cache_off`, `no_candidate`,
+`not_restorable`, `restore_failed_target` or `restore_failed_draft`. `matched`
+is the prompt's common prefix with the cached one in tokens, `planned` how many
+of those the engine meant to reuse, and `reprocessed` how many it evaluated
+again. Stock llama.cpp, an engine without the feature, and `xollama ps` never
+show it (owner, 2026-12-07: in the response metrics, not in `ps`). The
+`prompt-cache` hook, `llm/engine_prompt_cache.go` and
+`api/xollama_prompt_cache.go`.
+
 ## Packaging
 
 The pin is opencoti's **pin format 2**, in `llm/engine/pin/`. The engine and

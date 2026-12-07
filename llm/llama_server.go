@@ -2276,6 +2276,9 @@ type llamaServerTimings struct {
 	// xollama-hook: notices -- opencoti contract v2; Notices is v3's list.
 	NoticesPlanted int          `json:"notices_planted"`
 	Notices        []api.Notice `json:"notices"`
+
+	// xollama-hook: prompt-cache -- see llm/engine_prompt_cache.go
+	llamaServerPromptCache
 }
 
 func (t llamaServerTimings) promptEvalCount() int {
@@ -2624,6 +2627,9 @@ func (s *llamaServerRunner) Completion(ctx context.Context, req CompletionReques
 					NoticesPlanted:        lsResp.Timings.NoticesPlanted, // xollama-hook: notices
 					Notice:                lsResp.Notice,                 // xollama-hook: notices
 					Notices:               lsResp.Timings.Notices,        // xollama-hook: notices
+
+					// xollama-hook: prompt-cache -- see llm/engine_prompt_cache.go
+					PromptCache: promptCache(lsResp.Timings, s.usedOpencoti),
 				}
 				hasFinalResp = true
 			}
@@ -2996,6 +3002,8 @@ func (s *llamaServerRunner) Chat(ctx context.Context, req ChatRequest, fn func(C
 				resp.EvalDuration = time.Duration(lsResp.Timings.PredictMS * float64(time.Millisecond))
 				resp.NoticesPlanted = lsResp.Timings.NoticesPlanted // xollama-hook: notices
 				resp.Notices = lsResp.Timings.Notices               // xollama-hook: notices
+				// xollama-hook: prompt-cache -- see llm/engine_prompt_cache.go
+				resp.PromptCache = promptCache(lsResp.Timings, s.usedOpencoti)
 				calls, err := accumulatedToolCalls(toolCalls)
 				if err != nil && s.usedOpencoti { // xollama-hook: tool-args -- see llm/engine_tool_args.go
 					calls, resp.Message.Content = badToolCallsAsContent(toolCalls, resp.Message.Content)

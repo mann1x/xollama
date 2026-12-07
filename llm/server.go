@@ -456,6 +456,8 @@ type ChatResponse struct {
 	NoticesPlanted int          `json:"notices_planted,omitempty"`
 	Notice         *api.Notice  `json:"notice,omitempty"`
 	Notices        []api.Notice `json:"notices,omitempty"`
+	// xollama-hook: prompt-cache -- see llm/engine_prompt_cache.go.
+	PromptCache *api.PromptCache `json:"prompt_cache,omitempty"`
 }
 
 // DoneReason represents the reason why a completion response is done
@@ -513,4 +515,6 @@ type CompletionResponse struct {
 	NoticesPlanted int          `json:"notices_planted,omitempty"`
 	Notice         *api.Notice  `json:"notice,omitempty"`
 	Notices        []api.Notice `json:"notices,omitempty"`
+	// xollama-hook: prompt-cache -- see llm/engine_prompt_cache.go.
+	PromptCache *api.PromptCache `json:"prompt_cache,omitempty"`
 }

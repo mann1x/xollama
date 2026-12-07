@@ -801,6 +801,10 @@ type Metrics struct {
 	// Notices lists them in order under contract v3; a stored message keeps
 	// it to hide the lines when history is shown again.
 	Notices []Notice `json:"notices,omitempty"`
+
+	// xollama-hook: prompt-cache — how the engine reused a cached prompt,
+	// on the done chunk (api/xollama_prompt_cache.go).
+	PromptCache *PromptCache `json:"prompt_cache,omitempty"`
 }
 
 // Options specified in [GenerateRequest].  If you add a new option here, also

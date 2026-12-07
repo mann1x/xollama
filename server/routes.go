@@ -822,6 +822,7 @@ func (s *Server) GenerateHandler(c *gin.Context) {
 					PromptEvalDuration:    cr.PromptEvalDuration,
 					EvalCount:             cr.EvalCount,
 					EvalDuration:          cr.EvalDuration,
+					PromptCache:           cr.PromptCache, // xollama-hook: prompt-cache
 				},
 				Logprobs: toAPILogprobs(cr.Logprobs),
 			}
@@ -3890,6 +3891,7 @@ func (s *Server) ChatHandler(c *gin.Context) {
 					EvalDuration:          r.EvalDuration,
 					NoticesPlanted:        r.NoticesPlanted, // xollama-hook: notices
 					Notices:               r.Notices,        // xollama-hook: notices
+					PromptCache:           r.PromptCache,    // xollama-hook: prompt-cache
 				},
 				Logprobs: toAPILogprobs(r.Logprobs),
 			}
@@ -4145,6 +4147,7 @@ func (s *Server) handleNativeChat(c *gin.Context, req api.ChatRequest, m *Model,
 					EvalDuration:          r.EvalDuration,
 					NoticesPlanted:        r.NoticesPlanted, // xollama-hook: notices
 					Notices:               r.Notices,        // xollama-hook: notices
+					PromptCache:           r.PromptCache,    // xollama-hook: prompt-cache
 				},
 				Logprobs: toAPILogprobs(r.Logprobs),
 			}

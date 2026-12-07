@@ -1,3 +1,12 @@
+---
+paths:
+  - llm/engine_loop*.go
+  - server/xollama_loop*.go
+  - cmd/xollama_loop*.go
+  - types/xollama/loop*.go
+  - docs/xollama/loop-adapter.mdx
+---
+
 # Looped-core adapters (`loop-adapter` hook)
 
 - A looped-core adapter (opencoti row 57.68, patch 0921; Looped-Qwen3.8-27B,
