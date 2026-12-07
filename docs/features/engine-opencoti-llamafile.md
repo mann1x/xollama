@@ -388,6 +388,19 @@ Calls whose arguments parse are still made. The escape is never repaired: that
 is the template's and the model's job. Stock llama.cpp keeps upstream's error.
 The `tool-args` hook, `llm/engine_tool_args.go`.
 
+## SINQ GGUFs
+
+A SINQ-conditioned GGUF (Bee's `qk_sinq`, for example the Bartowski-SINQ
+Qwen3.5-9B and Qwen3.8-27B quants) declares itself with
+`beellama.qk_sinq.version` and carries a second scale tensor for each
+conditioned weight. opencoti loads it from c14 r27 (patch 0970, feature
+`sinq_gguf_v1`). It needs no flag, works only on qwen35, and the model can't be split by row or tensor
+(layer split and partial offload work). An older engine stops at "wrong number
+of tensors", which doesn't say why. So on opencoti xOllama refuses such a load
+first, by name: when the pin lacks the feature, when the base isn't qwen35,
+or when the server's GPU policy sets `split_mode` to `row`. Stock llama.cpp
+keeps its own failure. The `sinq` hook, `llm/engine_sinq.go`.
+
 ## How the prompt cache was used
 
 When the pinned engine declares `prompt_cache_reasons_v1` (opencoti c14 r27,

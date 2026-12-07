@@ -239,6 +239,7 @@ type llamaServerLaunchConfig struct {
 	//
 	// xollama-hook: engine-session
 	recurrentState       bool
+	sinq                 bool // xollama-hook: sinq -- a SINQ GGUF (llm/engine_sinq.go)
 	draftType            string
 	projectors           []string
 	mmprojMemory         uint64
@@ -676,6 +677,10 @@ func startLlamaServer(launch llamaServerLaunchConfig, out io.Writer) (cmd *exec.
 	}
 	args, err = appendDCAArgs(args, dca, launch.modelArch, launch.opts.NumCtx, launch.trainContext, launch.opts.NumBatch, usedOpencoti)
 	if err != nil {
+		return nil, 0, false, err
+	}
+	// xollama-hook: sinq -- a SINQ GGUF is refused by name where opencoti cannot load it (llm/engine_sinq.go).
+	if err := sinqRefusal(launch.sinq, launch.modelArch, launch.extraEnvs["LLAMA_ARG_SPLIT_MODE"], usedOpencoti); err != nil {
 		return nil, 0, false, err
 	}
 	// xollama-hook: loop-adapter -- a looped-core adapter runs on opencoti or not at all (llm/engine_loop.go).
@@ -1365,6 +1370,7 @@ func NewLlamaServerRunner(
 		modelArch:      arch,
 		trainContext:   int(f.KV().ContextLength()),
 		recurrentState: modelKeepsRecurrentState(f),
+		sinq:           isSINQ(f), // xollama-hook: sinq
 		draftType:      draftType,
 		projectors:     slices.Clone(splitModel.projectors),
 		mmprojMemory:   mmprojMemory,
