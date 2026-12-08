@@ -3,6 +3,7 @@ paths:
   - app/xollama.iss
   - app/xollama-setup-pages.iss
   - app/xollama-mlx.iss
+  - app/xollama-pawnio.iss
   - llama/runtime-pin-windows-mlx.txt
   - app/xollama-stop.ps1
   - app/updater/installer_script_test.go
