@@ -54,6 +54,15 @@ paths:
   (fails without the idle stop), `TestClosingStopsTheSidecar`. Packaging (locked
   restore, partial trim, source-generated JSON, notices, release check) is in
   `docs/features/gpu-metrics-sidecar.md`.
+- **`host.mem_bw` is opencoti's RAM-bandwidth service block** (Windows,
+  opt-in with PawnIO; `internal/membw`, `memBWReader` in
+  `internal/systel/membw_windows.go`). It is opened read-only
+  (`FILE_MAP_READ|READ_CONTROL`: without `READ_CONTROL` the owner cannot be
+  read) and refused unless SYSTEM owns it. It is read through the seqlock,
+  three tries, and is `stale` after four intervals with no numbers. Rates
+  show only with status `ok`. No service is silent; a foreign mapping is
+  warned once. Guards `internal/membw/membw_test.go` (each verified by
+  mutation), `TestTheSystemRouteCarriesTheBandwidthServicesReading`.
 - **An integrated GPU's memory is its shared pool.** `isIntegratedUMA`
   (`internal/systel/integrated.go`) uses `discover/amd.go`'s thresholds, so
   `/api/xollama/system` and `/api/xollama/devices` agree. An iGPU is marked

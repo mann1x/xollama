@@ -139,8 +139,25 @@ func TestTheInstallersOfferPawnIOWithoutBlocking(t *testing.T) {
 		t.Error("CurUninstallStepChanged does not call UninstallPawnIO")
 	}
 	uninstall := regexp.MustCompile(`(?ms)^procedure UninstallPawnIO\b.*?^end;`).FindString(pawn)
-	if !strings.Contains(uninstall, "PawnIOState() <> 'installed'") {
+	if !strings.Contains(uninstall, "OursDriver := PawnIOState() = 'installed'") ||
+		!regexp.MustCompile(`(?s)if OursDriver then begin.*Params := Params \+ Command`).MatchString(uninstall) {
 		t.Error("UninstallPawnIO must leave a PawnIO xOllama did not install")
+	}
+	// The uninstall runs sc.exe inline: never a script from the per-user
+	// folder, which the user can write and the elevated step would run.
+	if strings.Contains(uninstall, "{app}") || strings.Contains(uninstall, ".ps1") {
+		t.Error("UninstallPawnIO must not run a file from the per-user install folder elevated")
+	}
+	// One elevated step, the 64-bit PowerShell, the admin-only folder named
+	// explicitly (a 32-bit PowerShell put the service under Program Files
+	// (x86), eleven2go 2026-12-08).
+	elevated := regexp.MustCompile(`(?ms)^procedure InstallPawnIO\b.*?^end;`).FindString(pawn)
+	if strings.Count(elevated, "ShellExec('runas'") != 1 || !strings.Contains(elevated, `{sysnative}\WindowsPowerShell\v1.0\powershell.exe`) ||
+		!strings.Contains(elevated, `-Dir "' + ExpandConstant('{commonpf64}\xOllama\membw')`) {
+		t.Error("InstallPawnIO must make one elevated call, to the 64-bit PowerShell, naming the 64-bit Program Files folder")
+	}
+	if !regexp.MustCompile(`(?m)^Source: "\.\\xollama-membw\.ps1"; Flags: dontcopy$`).MatchString(main) {
+		t.Error("xollama-membw.ps1 must be extracted to {tmp} only (dontcopy), never installed in the per-user folder")
 	}
 	// Declared before its caller: Pascal resolves names in order.
 	if strings.Index(main, `#include "xollama-pawnio.iss"`) > strings.Index(main, "procedure CurUninstallStepChanged") {

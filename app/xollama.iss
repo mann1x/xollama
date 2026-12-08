@@ -128,6 +128,10 @@ DialogFontSize=12
 ; [UninstallRun] (installed below) before any file is removed.
 Source: ".\xollama-stop.ps1"; Flags: dontcopy
 Source: ".\xollama-stop.ps1"; DestDir: "{app}"; Flags: ignoreversion
+; xollama-membw.ps1 is the installer's one elevated step (PawnIO and the RAM
+; bandwidth service, app/xollama-pawnio.iss). Extracted to {tmp} only, never
+; installed in the per-user folder: uninstall runs sc.exe inline instead.
+Source: ".\xollama-membw.ps1"; Flags: dontcopy
 #if FileExists("..\dist\windows-xollama-app-amd64.exe")
 Source: "..\dist\windows-xollama-app-amd64.exe"; DestDir: "{app}"; DestName: "{#MyAppExeName}" ;Check: not IsArm64();  Flags: ignoreversion 64bit; BeforeInstall: TaskKill('{#MyAppExeName}')
 Source: "..\dist\windows-amd64\xollama.exe"; DestDir: "{app}"; Check: not IsArm64(); Flags: ignoreversion 64bit; BeforeInstall: TaskKill('xollama.exe')

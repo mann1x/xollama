@@ -28,9 +28,14 @@
 // DownloadTemporaryFile refuses any other bytes. It is skipped when PawnIO
 // PawnIOMinVersion or newer is already installed (its Uninstall key). It
 // installs a kernel driver, so it needs administrator rights, which this
-// per-user installer does not have: it is started with the "runas" verb (one
-// UAC prompt). Exit 0 is done; 3010 is done with a restart pending, which is
-// logged and never forced.
+// per-user installer does not have. It runs inside app/xollama-membw.ps1,
+// started with the "runas" verb, which also installs opencoti's RAM-bandwidth
+// service (see MemBWWanted): one UAC prompt for both. Exit 0 is done; 3010 is
+// done with a restart pending, which is logged and never forced.
+//
+// Owner, 2026-12-08: the PawnIO device stays admin-only. The user-level engine
+// reads the numbers the SYSTEM service publishes (Global\opencoti-membw-v1,
+// opencoti #2685), never the driver.
 //
 // Uninstalling xOllama removes PawnIO only when xOllama installed it
 // (PawnIO=installed): other tools share the driver. The device keeps PawnIO's
@@ -47,6 +52,8 @@ const
   PawnIOAttempts = 2;
   ErrorCancelled = 1223;
   ErrorSuccessRebootRequired = 3010;
+  MemBWExe = 'oc-membw-svc.exe';
+  MemBWService = 'xOllamaMemBW';
 
 // Compares dotted versions numerically, missing parts as 0: -1, 0 or 1.
 function PawnIOCompareVersions(A, B: string): Integer;
@@ -94,11 +101,6 @@ begin
     Log('PawnIO: /PAWNIO=skip');
     exit;
   end;
-  Installed := PawnIOInstalledVersion();
-  if (Installed <> '') and (PawnIOCompareVersions(Installed, PawnIOMinVersion) >= 0) then begin
-    Log('PawnIO: ' + Installed + ' already installed');
-    exit;
-  end;
 #ifdef CORE
   if PawnIOState() <> 'installed' then begin
     Log('PawnIO: not chosen in the full installer; the update installer does not install it');
@@ -114,97 +116,196 @@ begin
     exit;
   end;
 #endif
-  if Installed <> '' then
-    Log('PawnIO: ' + Installed + ' installed, older than ' + PawnIOMinVersion + '; upgrading');
-  Result := True;
+  Installed := PawnIOInstalledVersion();
+  if (Installed <> '') and (PawnIOCompareVersions(Installed, PawnIOMinVersion) >= 0) then
+    Log('PawnIO: ' + Installed + ' already installed')
+  else begin
+    if Installed <> '' then
+      Log('PawnIO: ' + Installed + ' installed, older than ' + PawnIOMinVersion + '; upgrading');
+    Result := True;
+  end;
 end;
 
-// After the files are installed, by both installers. Nothing here can fail
-// the install: every failure is logged and the procedure returns.
+// The RAM-bandwidth service (opencoti's oc-membw-svc.exe, pin component
+// "membw"). The full installer lays it in the engine payload; the elevated
+// step copies it to %ProgramFiles%\xOllama\membw (admin-only) and runs it as
+// LocalSystem. It rides the pawnio opt-in: the service needs the driver.
+// PKG_MEMBW_SHA256 is the pinned digest, exported by scripts/build_windows.ps1
+// from the staged binary; a build without the component has none and offers
+// the driver alone.
+#if GetEnv("PKG_MEMBW_SHA256") != ""
+  #define PKG_MEMBW_SHA256 GetEnv("PKG_MEMBW_SHA256")
+#else
+  #define PKG_MEMBW_SHA256 ""
+#endif
+
+function MemBWSource(): string;
+begin
+  Result := ExpandConstant('{app}\lib\ollama\engines\') + MemBWExe;
+end;
+
+function MemBWInstalledSHA(): string;
+var
+  S: AnsiString;
+begin
+  Result := '';
+  if LoadStringFromFile(ExpandConstant('{commonpf64}\xOllama\membw\SERVICE_SHA256'), S) then
+    Result := Lowercase(Trim(String(S)));
+end;
+
+function MemBWWanted(): Boolean;
+begin
+  Result := False;
+#ifndef CORE
+  if Lowercase(ExpandConstant('{param:PAWNIO|auto}')) = 'skip' then
+    exit;
+  if not WizardIsTaskSelected('pawnio') then
+    exit;
+  if WizardSilent and (PawnIOState() = 'declined') then
+    exit;
+  if '{#PKG_MEMBW_SHA256}' = '' then begin
+    Log('membw: this installer was built without the bandwidth service; the driver alone is offered');
+    exit;
+  end;
+  if not FileExists(MemBWSource()) then begin
+    Log('membw: ' + MemBWSource() + ' is missing; not installing the service');
+    exit;
+  end;
+  if MemBWInstalledSHA() = '{#PKG_MEMBW_SHA256}' then begin
+    Log('membw: the service {#PKG_MEMBW_SHA256} is already installed');
+    exit;
+  end;
+  Result := True;
+#endif
+end;
+
+function DownloadPawnIO(): Boolean;
+var
+  Why: string;
+  Attempt: Integer;
+begin
+  Result := False;
+  Attempt := 0;
+  while not Result and (Attempt < PawnIOAttempts) do begin
+    Attempt := Attempt + 1;
+    Log(Format('PawnIO: downloading %s (attempt %d of %d)', [PawnIOURL, Attempt, PawnIOAttempts]));
+    try
+      DownloadTemporaryFile(PawnIOURL, 'PawnIO_setup.exe', PawnIOSHA256, nil);
+      Result := True;
+    except
+      Why := GetExceptionMessage;
+      Log(Format('PawnIO: attempt %d failed: %s', [Attempt, Why]));
+    end;
+  end;
+  if not Result then
+    Log('PawnIO: NOT installed: the download failed or its sha256 is not the pinned one; xOllama runs without it');
+end;
+
+// Copies the elevated step's lines into the setup log.
+procedure LogMemBWResult(ResultFile: string);
+var
+  Lines: TArrayOfString;
+  I: Integer;
+begin
+  if LoadStringsFromFile(ResultFile, Lines) then
+    for I := 0 to GetArrayLength(Lines) - 1 do
+      Log('elevated: ' + Lines[I]);
+end;
+
+// After the files are installed, by both installers. ONE elevated run of
+// xollama-membw.ps1 covers the driver and the service, so one UAC prompt at
+// most. Nothing here can fail the install: every failure is logged and the
+// procedure returns.
 procedure InstallPawnIO();
 var
-  Setup, Why: string;
-  Attempt, Code: Integer;
-  Done: Boolean;
+  WantDriver, WantService: Boolean;
+  Script, ResultFile, Params: string;
+  Code: Integer;
 begin
   try
-    if not PawnIOWanted() then
+    WantDriver := PawnIOWanted();
+    WantService := MemBWWanted();
+    if not WantDriver and not WantService then
       exit;
+    if WantDriver and not DownloadPawnIO() then begin
+      WantDriver := False;
+      if not WantService then
+        exit;
+    end;
     if not WizardSilent then
-      WizardForm.StatusLabel.Caption := 'Installing the PawnIO driver (RAM bandwidth readings)...';
-    Attempt := 0;
-    Done := False;
-    while not Done and (Attempt < PawnIOAttempts) do begin
-      Attempt := Attempt + 1;
-      Log(Format('PawnIO: downloading %s (attempt %d of %d)', [PawnIOURL, Attempt, PawnIOAttempts]));
-      try
-        DownloadTemporaryFile(PawnIOURL, 'PawnIO_setup.exe', PawnIOSHA256, nil);
-        Done := True;
-      except
-        Why := GetExceptionMessage;
-        Log(Format('PawnIO: attempt %d failed: %s', [Attempt, Why]));
-      end;
-    end;
-    if not Done then begin
-      Log('PawnIO: NOT installed: the download failed or its sha256 is not the pinned one; xOllama runs without it');
-      exit;
-    end;
-    Setup := ExpandConstant('{tmp}\PawnIO_setup.exe');
-    if not ShellExec('runas', Setup, '-install -silent', '', SW_HIDE, ewWaitUntilTerminated, Code) then begin
+      WizardForm.StatusLabel.Caption := 'Installing the PawnIO driver and the RAM bandwidth service...';
+    ExtractTemporaryFile('xollama-membw.ps1');
+    Script := ExpandConstant('{tmp}\xollama-membw.ps1');
+    ResultFile := ExpandConstant('{tmp}\membw-result.txt');
+    Params := '-NoProfile -ExecutionPolicy Bypass -File "' + Script + '" -ResultFile "' + ResultFile + '"' +
+              ' -Dir "' + ExpandConstant('{commonpf64}\xOllama\membw') + '"';
+    if WantDriver then
+      Params := Params + ' -PawnIOSetup "' + ExpandConstant('{tmp}\PawnIO_setup.exe') + '"';
+    if WantService then
+      Params := Params + ' -ServiceSource "' + MemBWSource() + '" -ServiceSHA256 {#PKG_MEMBW_SHA256}';
+    // The 64-bit PowerShell ({sysnative}): this setup is a 32-bit process, and
+    // a bare powershell.exe started the 32-bit one, which put the service under
+    // Program Files (x86) while every check here looks in {commonpf64}.
+    if not ShellExec('runas', ExpandConstant('{sysnative}\WindowsPowerShell\v1.0\powershell.exe'), Params, '', SW_HIDE, ewWaitUntilTerminated, Code) then begin
       if Code = ErrorCancelled then begin
         Log('PawnIO: NOT installed: the elevation prompt was refused (recorded; a silent run will not ask again)');
         SetPawnIOState('declined');
       end else
-        Log(Format('PawnIO: NOT installed: the setup could not be started (%d: %s)', [Code, SysErrorMessage(Code)]));
+        Log(Format('PawnIO: NOT installed: the elevated step could not be started (%d: %s)', [Code, SysErrorMessage(Code)]));
       exit;
     end;
-    if (Code = 0) or (Code = ErrorSuccessRebootRequired) then begin
+    LogMemBWResult(ResultFile);
+    if WantDriver and ((Code and 1) = 0) then
       SetPawnIOState('installed');
-      if Code = ErrorSuccessRebootRequired then
-        Log('PawnIO: ' + PawnIOVersion + ' installed; Windows needs a restart before the driver loads')
-      else
-        Log('PawnIO: ' + PawnIOVersion + ' installed');
-    end else
-      Log(Format('PawnIO: NOT installed: the setup exited %d (%s); xOllama runs without it', [Code, SysErrorMessage(Code)]));
-    DeleteFile(Setup);
+    if (Code and 4) <> 0 then
+      Log('PawnIO: ' + PawnIOVersion + ' installed; Windows needs a restart before the driver loads')
+    else if WantDriver and ((Code and 1) = 0) then
+      Log('PawnIO: ' + PawnIOVersion + ' installed');
+    if (Code and 3) <> 0 then
+      Log(Format('PawnIO: the elevated step reported failures (exit %d); xOllama runs without them', [Code]));
+    DeleteFile(ExpandConstant('{tmp}\PawnIO_setup.exe'));
   except
     Log('PawnIO: NOT installed: ' + GetExceptionMessage);
   end;
 end;
 
-// From CurUninstallStepChanged: removes PawnIO only if xOllama installed it.
+// From CurUninstallStepChanged: stops and deletes the bandwidth service if it
+// is there, and removes PawnIO only if xOllama installed it -- in one elevated
+// cmd.exe, never a script from the per-user folder (a file the user can write,
+// run elevated, would be an escalation).
 procedure UninstallPawnIO();
 var
-  Command, Exe, Params: string;
-  Code, P: Integer;
+  Command, Dir, Params: string;
+  Code: Integer;
+  OursDriver, Service: Boolean;
 begin
   try
-    if PawnIOState() <> 'installed' then begin
-      Log('PawnIO: not installed by xOllama; left in place');
-      RegDeleteValue(HKEY_CURRENT_USER, PawnIOStateKey, PawnIOStateValue);
-      exit;
-    end;
+    OursDriver := PawnIOState() = 'installed';
     RegDeleteValue(HKEY_CURRENT_USER, PawnIOStateKey, PawnIOStateValue);
-    if not RegQueryStringValue(HKLM64, PawnIOUninstallKey, 'QuietUninstallString', Command) then begin
+    Dir := ExpandConstant('{commonpf64}\xOllama\membw');
+    Service := DirExists(Dir);
+    if not OursDriver then
+      Log('PawnIO: not installed by xOllama; left in place');
+    if OursDriver and not RegQueryStringValue(HKLM64, PawnIOUninstallKey, 'QuietUninstallString', Command) then begin
       Log('PawnIO: already removed');
+      OursDriver := False;
+    end;
+    if not OursDriver and not Service then
       exit;
+    Params := '';
+    if Service then
+      Params := Params + 'sc.exe stop ' + MemBWService + ' & sc.exe delete ' + MemBWService + ' & rmdir /s /q "' + Dir + '" & rmdir "' + ExtractFileDir(Dir) + '"';
+    if OursDriver then begin
+      if Service then
+        Params := Params + ' & ';
+      Params := Params + Command;
     end;
-    // "C:\...\PawnIO_setup.exe" -uninstall -silent
-    Command := Trim(Command);
-    if Copy(Command, 1, 1) = '"' then begin
-      Delete(Command, 1, 1);
-      P := Pos('"', Command);
-      Exe := Copy(Command, 1, P - 1);
-      Params := Trim(Copy(Command, P + 1, Length(Command)));
-    end else begin
-      P := Pos(' ', Command);
-      if P = 0 then begin Exe := Command; Params := ''; end
-      else begin Exe := Copy(Command, 1, P - 1); Params := Trim(Copy(Command, P + 1, Length(Command))); end;
-    end;
-    if ShellExec('runas', Exe, Params, '', SW_HIDE, ewWaitUntilTerminated, Code) then
-      Log(Format('PawnIO: uninstalled (exit %d)', [Code]))
+    // Wrapped in one pair of quotes: cmd /c strips exactly those, keeping the
+    // quoted paths inside.
+    if ShellExec('runas', ExpandConstant('{cmd}'), '/c "' + Params + '"', '', SW_HIDE, ewWaitUntilTerminated, Code) then
+      Log(Format('PawnIO: uninstall step ran (exit %d; service removed: %d, driver removed: %d)', [Code, Ord(Service), Ord(OursDriver)]))
     else
-      Log(Format('PawnIO: left installed: the uninstall could not run (%d)', [Code]));
+      Log(Format('PawnIO: left installed: the uninstall step could not run (%d)', [Code]));
   except
     Log('PawnIO: left installed: ' + GetExceptionMessage);
   end;

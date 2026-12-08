@@ -58,8 +58,16 @@ paths:
   (remembered; `/TASKS="pawnio"` silently), skipped by `/PAWNIO=skip`; a refused UAC prompt is never asked again silently
   (`HKCU\Software\xOllama` `PawnIO=declined`, honoured by silent runs).
   Uninstall removes it only when `PawnIO=installed`. Never change the device
-  ACL. The Inno Setup on pandorum is too old (no `DownloadTemporaryFile`);
+  ACL: the engine reads opencoti's SYSTEM service instead (`oc-membw-svc.exe`,
+  `Global\opencoti-membw-v1`, owner SYSTEM via `O:SY`). The ONE elevated step
+  is `app/xollama-membw.ps1` (`dontcopy`, from `{tmp}`) through the 64-bit
+  PowerShell (`{sysnative}`; a bare `powershell.exe` from the 32-bit setup put
+  the service in Program Files (x86)) with `-Dir {commonpf64}\xOllama\membw`.
+  It copies the service there, hashes the copy against `PKG_MEMBW_SHA256`, and
+  only then installs it. Never run anything from `{app}` elevated: uninstall
+  is an inline `cmd /c "..."`. Test with `scripts/gates/membw-stub` (a stand-in
+  service) and `membw-read`. The Inno Setup on pandorum is too old (no `DownloadTemporaryFile`);
   compile checks need 6.1+ (7.1.1 was used). Guard
-  `TestTheInstallersOfferPawnIOWithoutBlocking`.
+  `TestTheInstallersOfferPawnIOWithoutBlocking`, `TestTheElevatedStepRunsOnlyTheCheckedBinary`.
 - Prose: `docs/features/windows-installer.md`; the release steps are in
   `docs/protocols/RELEASE.md`.

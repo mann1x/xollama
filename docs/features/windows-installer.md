@@ -377,11 +377,36 @@ otherwise. It never installs a driver itself; the installer does
   driver needs an administrator, so the setup runs with the `runas` verb
   (`-install -silent`): one UAC prompt. Exit 0 means installed. 3010 means
   installed with a restart pending, which is logged and never forced.
-- **Uninstall.** PawnIO is removed (its `QuietUninstallString`, elevated) only
-  when xOllama installed it (`PawnIO=installed`), because other tools share the
-  driver. The device keeps PawnIO's default ACL (administrators only). The
-  installer never widens it. A non-admin server cannot open it, and the engine
-  falls back.
+- **The bandwidth service** (owner, 2026-12-08: "build the small service,
+  more safe", instead of opening the device to the user). The device keeps
+  PawnIO's default ACL, administrators only. opencoti's `oc-membw-svc.exe`
+  (pin component `membw`, feature `membw_service_v1`, contract in opencoti
+  #2685/#2686) runs as **LocalSystem**, opens PawnIO itself, and publishes
+  only numbers in the file mapping `Global\opencoti-membw-v1`
+  (`O:SYD:P(A;;GA;;;SY)(A;;GR;;;AU)`: SYSTEM owns and writes, users read). No
+  command crosses that line. The engine and `/api/xollama/system`
+  (`internal/membw`) read it. The reader refuses a mapping SYSTEM does not own.
+  A LocalSystem process's default owner is `BUILTIN\Administrators`, which an
+  elevated process gets too, so the service names SYSTEM itself.
+- **One elevated step.** `app/xollama-membw.ps1` (extracted to `{tmp}` only,
+  `dontcopy`) is started once with `runas`, through the **64-bit** PowerShell
+  (`{sysnative}`). A bare `powershell.exe` from the 32-bit setup ran the
+  32-bit one and put the service under `Program Files (x86)`. It installs
+  PawnIO when needed. It copies the service from the payload
+  (`lib\ollama\engines\oc-membw-svc.exe`) into `%ProgramFiles%\xOllama\membw`,
+  whose inheritance is cut to SYSTEM and Administrators (full) and Users
+  (read). It hashes the copy there against `PKG_MEMBW_SHA256`
+  (`scripts/build_windows.ps1`, from the staged binary), registers it
+  (auto start, restart on failure), writes `SERVICE_SHA256` and starts it. The
+  service never runs from the per-user folder: a file its user can write, run
+  as SYSTEM, would be an escalation. An installed service with the same
+  digest is not touched, so no second prompt. A build without the component
+  offers the driver alone. The update installer does not touch the service:
+  replacing it needs elevation.
+- **Uninstall.** One elevated `cmd.exe /c "..."` built inline, never a script
+  from the per-user folder. It stops and deletes the service and removes its
+  folder. PawnIO is removed (its `QuietUninstallString`) only when xOllama
+  installed it (`PawnIO=installed`), because other tools share the driver.
 - **Checked:** the release job's install step chooses it (`/TASKS="pawnio"`),
   prints the `PawnIO:` lines and warns (it does not fail) when the hosted runner, which starts without
   PawnIO, did not get it. Guard `TestTheInstallersOfferPawnIOWithoutBlocking`.
@@ -389,7 +414,17 @@ otherwise. It never installs a driver itself; the installer does
   Inno Setup 7.1.1: both variants compile; "already installed", `/PAWNIO=skip`
   and "left in place on uninstall" all work as intended; the download,
   sha256 check and elevated start work (exit 183 on a same-version reinstall
-  was logged and the install went on).
+  was logged and the install went on). The service was then checked with a
+  stand-in (`scripts/gates/membw-stub`, a Go service writing the agreed block;
+  reader `scripts/gates/membw-read`). Through the harness and the real script:
+  installed as LocalSystem in the 64-bit Program Files, folder ACL as above.
+  A wrong sha256 leaves no service and no file. A basic (non-admin) user reads
+  the block and is denied write. A block made by an admin console is refused
+  (`owned by S-1-5-32-544`). A second install does not prompt again. Uninstall
+  removes the service and its folder and leaves a PawnIO xOllama did not
+  install. Guards `TestTheInstallersOfferPawnIOWithoutBlocking`,
+  `TestTheElevatedStepRunsOnlyTheCheckedBinary`; the reader's
+  `internal/membw/membw_test.go`.
 
 ## Still open
 
