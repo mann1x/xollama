@@ -84,12 +84,14 @@ func TestBothInstallersFetchThePinnedMLX(t *testing.T) {
 	}
 }
 
-// PawnIO is installed by default and never blocks the install (owner,
-// 2026-12-08): the setup is the pinned one, a failure is logged and nothing
-// else (no message box, no exception out of InstallPawnIO), both installers run
-// it after their files are in place, the full installer's task is checked by
-// default, and the uninstaller removes only a PawnIO xOllama installed.
-func TestTheInstallersAddPawnIOWithoutBlocking(t *testing.T) {
+// PawnIO is opt-in and never blocks the install (owner, 2026-12-08): xOllama
+// installs per user and this is its only UAC prompt, so the full installer's
+// task is unchecked by default and says so; the setup is the pinned one, a
+// failure is logged and nothing else (no message box, no exception out of
+// InstallPawnIO), both installers run it after their files are in place, the
+// update installer never installs one the user did not choose, and the
+// uninstaller removes only a PawnIO xOllama installed.
+func TestTheInstallersOfferPawnIOWithoutBlocking(t *testing.T) {
 	read := func(name string) string {
 		b, err := os.ReadFile(name)
 		if err != nil {
@@ -126,8 +128,12 @@ func TestTheInstallersAddPawnIOWithoutBlocking(t *testing.T) {
 		t.Error("the update installer's CurStepChanged does not call InstallPawnIO")
 	}
 	task := regexp.MustCompile(`(?m)^Name: "pawnio";.*$`).FindString(main)
-	if task == "" || strings.Contains(task, "unchecked") {
-		t.Errorf("the pawnio task must exist and be checked by default: %q", task)
+	if task == "" || !strings.Contains(task, "Flags: unchecked") || !strings.Contains(task, "administrator") {
+		t.Errorf("the pawnio task must be opt-in (unchecked) and warn of the administrator prompt: %q", task)
+	}
+	wanted := regexp.MustCompile(`(?ms)^function PawnIOWanted\b.*?^end;`).FindString(pawn)
+	if !regexp.MustCompile(`(?s)#ifdef CORE\s*if PawnIOState\(\) <> 'installed' then`).MatchString(wanted) {
+		t.Error("the update installer must only upgrade a PawnIO xOllama installed, never install one unasked")
 	}
 	if !strings.Contains(regexp.MustCompile(`(?ms)^procedure CurUninstallStepChanged\b.*?^end;`).FindString(main), "UninstallPawnIO()") {
 		t.Error("CurUninstallStepChanged does not call UninstallPawnIO")

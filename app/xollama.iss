@@ -211,9 +211,10 @@ Type: filesandordirs; Name: "{userstartup}\{#MyAppName}.lnk"
 
 #ifndef CORE
 [Tasks]
-; xollama-hook: pawnio — see app/xollama-pawnio.iss. Checked by default; Inno
-; remembers an unchecked box for every later install and silent update.
-Name: "pawnio"; Description: "Install the PawnIO driver, so the engine can read RAM bandwidth (needs administrator approval; xOllama works without it)"
+; xollama-hook: pawnio — see app/xollama-pawnio.iss. Opt-in (unchecked): it is
+; the only step that asks for administrator rights. Inno remembers the choice
+; for every later install and silent update.
+Name: "pawnio"; Description: "Install the PawnIO driver so the engine can read RAM bandwidth (optional; Windows will ask for administrator approval)"; Flags: unchecked
 
 #endif
 [InstallDelete]

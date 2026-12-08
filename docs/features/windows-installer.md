@@ -344,7 +344,7 @@ a GGUF variant run on opencoti regardless (`opencoti-first`).
   installer with `/MLX=always` and refuses a missing or wrong `MLX_ID`, then
   the update installer over it. Guard `TestBothInstallersFetchThePinnedMLX`.
 
-## PawnIO, installed by default
+## PawnIO, opt-in
 
 opencoti (from c14 r28, 57.105-v2) reads the system's RAM bandwidth to pick its
 CPU thread count and its MoE-cache / KV-window budgets. Windows has no
@@ -354,16 +354,20 @@ uses PawnIO whenever it is installed and openable, and runs without it
 otherwise. It never installs a driver itself; the installer does
 (`app/xollama-pawnio.iss`, `pawnio` hook, owner 2026-12-08).
 
-- **Default on, never blocking.** The full installer has a `pawnio` task,
-  checked by default. Both installers run `InstallPawnIO` after their files
-  are in place, after MLX. Every failure (download, sha256, a refused
+- **Opt-in, never blocking.** xOllama installs per user
+  (`PrivilegesRequired=lowest`) and this is its only step that needs an
+  administrator, so the full installer's `pawnio` task is **unchecked** by
+  default and its text says Windows will ask for administrator approval (owner,
+  2026-12-08; it was "default on" for one commit, `def46b11f`). Both installers
+  run `InstallPawnIO` after their files are in place, after MLX. Every failure (download, sha256, a refused
   elevation prompt, a non-zero exit) is logged as `PawnIO: NOT installed: ...`
   and the install goes on: no message box, no exception.
-- **Opting out.** Uncheck the task: Inno remembers it for every later install
-  and silent update. `/PAWNIO=skip` skips it for one run. A refused UAC prompt
-  is recorded (`HKCU\Software\xOllama`, `PawnIO=declined`), so the silent
-  updater never asks again. The update-only installer has no tasks page and
-  installs unless the user opted out.
+- **Choosing it.** Tick the task (or `/TASKS="pawnio"` silently): Inno
+  remembers the choice for every later install and silent update.
+  `/PAWNIO=skip` skips it for one run. A refused UAC prompt is recorded
+  (`HKCU\Software\xOllama`, `PawnIO=declined`), so the silent updater never
+  asks again. The update-only installer has no tasks page: it only upgrades a
+  PawnIO xOllama installed (`PawnIO=installed`), never installs one unasked.
 - **Pinned.** The official `PawnIO_setup.exe` 2.2.0 from
   `namazso/PawnIO.Setup`, by URL and sha256 (`PawnIOSHA256`, equal to GitHub's
   asset digest). `DownloadTemporaryFile` refuses other bytes. It is skipped when
@@ -378,9 +382,9 @@ otherwise. It never installs a driver itself; the installer does
   driver. The device keeps PawnIO's default ACL (administrators only). The
   installer never widens it. A non-admin server cannot open it, and the engine
   falls back.
-- **Checked:** the release job's install step prints the `PawnIO:` lines and
-  warns (it does not fail) when the hosted runner, which starts without
-  PawnIO, did not get it. Guard `TestTheInstallersAddPawnIOWithoutBlocking`.
+- **Checked:** the release job's install step chooses it (`/TASKS="pawnio"`),
+  prints the `PawnIO:` lines and warns (it does not fail) when the hosted runner, which starts without
+  PawnIO, did not get it. Guard `TestTheInstallersOfferPawnIOWithoutBlocking`.
   2026-12-08 on eleven2go, using a harness that includes the file, built with
   Inno Setup 7.1.1: both variants compile; "already installed", `/PAWNIO=skip`
   and "left in place on uninstall" all work as intended; the download,

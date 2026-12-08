@@ -49,16 +49,17 @@ paths:
   `C:/Program Files/NVIDIA/CUDNN/bin/x64` and, without it, panics on the first
   cuDNN op and hangs the request (eleven2go, 2026-10-08). The asset comes from
   the fork (`docs/protocols/FORK-SYNC.md`).
-- **PawnIO is installed by default and never blocks the install** (owner,
-  2026-12-08): `app/xollama-pawnio.iss` (`pawnio` hook) fetches the pinned
+- **PawnIO is opt-in and never blocks the install** (owner, 2026-12-08:
+  xOllama installs per user, so this is its only UAC prompt; the `pawnio` task
+  is `Flags: unchecked` and says it asks for administrator approval): `app/xollama-pawnio.iss` (`pawnio` hook) fetches the pinned
   `PawnIO_setup.exe` (2.2.0, `PawnIOSHA256`) and runs it with `runas`
   (`-install -silent`) after MLX, in both installers. Every failure is only
-  logged (no `MsgBox`, everything in `try`). Opt out with the `pawnio` task
-  (remembered), `/PAWNIO=skip`, or a refused UAC prompt
+  logged (no `MsgBox`, everything in `try`). Chosen by the `pawnio` task
+  (remembered; `/TASKS="pawnio"` silently), skipped by `/PAWNIO=skip`; a refused UAC prompt is never asked again silently
   (`HKCU\Software\xOllama` `PawnIO=declined`, honoured by silent runs).
   Uninstall removes it only when `PawnIO=installed`. Never change the device
   ACL. The Inno Setup on pandorum is too old (no `DownloadTemporaryFile`);
   compile checks need 6.1+ (7.1.1 was used). Guard
-  `TestTheInstallersAddPawnIOWithoutBlocking`.
+  `TestTheInstallersOfferPawnIOWithoutBlocking`.
 - Prose: `docs/features/windows-installer.md`; the release steps are in
   `docs/protocols/RELEASE.md`.

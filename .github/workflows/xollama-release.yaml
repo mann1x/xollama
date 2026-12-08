@@ -514,7 +514,7 @@ jobs:
           }
           # The runner has no NVIDIA GPU, so the MLX download is forced: the
           # pinned archive must arrive, pass its sha256 and unpack.
-          runInstaller (Resolve-Path dist\xOllamaSetup.exe).Path 'xOllamaSetup' @('/MLX=always')
+          runInstaller (Resolve-Path dist\xOllamaSetup.exe).Path 'xOllamaSetup' @('/MLX=always', '/TASKS="pawnio"')
           function checkMLX($when) {
             $d = "$inst\lib\ollama\mlx_cuda_v13"
             $id = if (Test-Path "$d\MLX_ID") { (Get-Content "$d\MLX_ID" -Raw).Trim() } else { '' }
@@ -523,10 +523,10 @@ jobs:
             "${when}: MLX $id, $((Get-ChildItem $d -Recurse -File | Measure-Object Length -Sum).Sum / 1MB) MB"
           }
           checkMLX 'full installer'
-          # PawnIO (app/xollama-pawnio.iss): installed by default and never
-          # failing the install. The runner starts without it, so this is a
-          # clean install of the pinned setup; a miss is a warning, not a
-          # failed release, as it is no failed install.
+          # PawnIO (app/xollama-pawnio.iss): opt-in, chosen here with
+          # /TASKS="pawnio", and never failing the install. The runner starts
+          # without it, so this is a clean install of the pinned setup; a miss
+          # is a warning, not a failed release, as it is no failed install.
           Get-Content "$env:RUNNER_TEMP\xOllamaSetup.log" | Select-String 'PawnIO:' | ForEach-Object { $_.Line }
           $pawn = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO' -ErrorAction SilentlyContinue
           if ($pawn) { "PawnIO $($pawn.DisplayVersion) installed by the full installer" }

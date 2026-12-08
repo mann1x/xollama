@@ -1,4 +1,4 @@
-// app/xollama-pawnio.iss -- the PawnIO driver, installed by default.
+// app/xollama-pawnio.iss -- the PawnIO driver, opt-in.
 //
 // Owner, 2026-12-08: opencoti (c14 r28, 57.105-v2) reads the system's RAM
 // bandwidth to pick its CPU thread count and its MoE-cache / KV-window budgets.
@@ -8,18 +8,21 @@
 // Intel. The engine uses PawnIO when it is installed and openable, and runs
 // without it otherwise. It never installs a driver itself: that is this file.
 //
-// The rules (owner): installed by DEFAULT; NEVER blocks the install -- a
-// failure is logged and the install goes on (no message box, the silent
-// updater included); the user can opt out.
-//   - Full installer: the "pawnio" task, checked by default. Inno remembers the
-//     choice (UsePreviousTasks), so an unchecked box stays unchecked on every
-//     later install and update.
+// The rules (owner): OPT-IN, because xOllama installs per user and this is
+// the only step that asks for administrator rights (owner, 2026-12-08: first
+// "default", then opt-in with a warning once it was clear the installer is not
+// elevated). It NEVER blocks the install: a failure is logged and the install
+// goes on (no message box, the silent updater included).
+//   - Full installer: the "pawnio" task, UNCHECKED by default, its text warning
+//     of the UAC prompt. Inno remembers the choice (UsePreviousTasks) for every
+//     later install and silent update.
 //   - /PAWNIO=skip never installs it; /PAWNIO=auto (default) follows the task.
 //   - A refused elevation prompt counts as opting out: it is recorded
 //     (HKCU\Software\xOllama, PawnIO=declined) and a SILENT run (the updater)
 //     never asks again. An interactive install with the task checked asks again.
-//   - The update-only installer has no tasks page: it installs unless the user
-//     opted out (the task was unchecked, or the prompt refused).
+//   - The update-only installer has no tasks page: it only upgrades a PawnIO
+//     xOllama installed (PawnIO=installed) to a newer pin; it never installs
+//     one the user did not choose.
 //
 // The setup is the official one, pinned below by version and sha256:
 // DownloadTemporaryFile refuses any other bytes. It is skipped when PawnIO
@@ -97,14 +100,13 @@ begin
     exit;
   end;
 #ifdef CORE
-  if PawnIOState() = 'declined' then begin
-    Log('PawnIO: opted out earlier; not installing');
+  if PawnIOState() <> 'installed' then begin
+    Log('PawnIO: not chosen in the full installer; the update installer does not install it');
     exit;
   end;
 #else
   if not WizardIsTaskSelected('pawnio') then begin
-    Log('PawnIO: the task is unchecked; not installing');
-    SetPawnIOState('declined');
+    Log('PawnIO: the task is unchecked (opt-in); not installing');
     exit;
   end;
   if WizardSilent and (PawnIOState() = 'declined') then begin
