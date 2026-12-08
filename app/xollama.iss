@@ -209,6 +209,13 @@ Type: filesandordirs; Name: "{%LOCALAPPDATA}\Programs\xOllama"
 Type: filesandordirs; Name: "{userstartup}\{#MyAppName}.lnk"
 ; NOTE: if the user has a custom OLLAMA_MODELS it will be preserved
 
+#ifndef CORE
+[Tasks]
+; xollama-hook: pawnio — see app/xollama-pawnio.iss. Checked by default; Inno
+; remembers an unchecked box for every later install and silent update.
+Name: "pawnio"; Description: "Install the PawnIO driver, so the engine can read RAM bandwidth (needs administrator approval; xOllama works without it)"
+
+#endif
 [InstallDelete]
 Type: filesandordirs; Name: "{%TEMP}\xollama*"
 #ifndef CORE
@@ -365,6 +372,11 @@ begin
   end;
 end;
 
+// The PawnIO driver, installed by default and never blocking the install.
+// Declared before CurUninstallStepChanged, which calls UninstallPawnIO.
+// xollama-hook: pawnio — see app/xollama-pawnio.iss
+#include "xollama-pawnio.iss"
+
 var
   DeleteModelsChecked: Boolean;
   ModelsDir: string;
@@ -467,6 +479,8 @@ end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
+  if CurUninstallStep = usPostUninstall then
+    UninstallPawnIO(); // xollama-hook: pawnio
   if CurUninstallStep = usDone then begin
     if DeleteModelsChecked then begin
       Log('user requested model cleanup');
@@ -528,8 +542,10 @@ end;
 // (xollama-setup-pages.iss); the update installer has none.
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
-  if CurStep = ssPostInstall then
+  if CurStep = ssPostInstall then begin
     InstallMLX();
+    InstallPawnIO(); // xollama-hook: pawnio
+  end;
 end;
 #endif
 

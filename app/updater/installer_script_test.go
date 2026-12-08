@@ -13,7 +13,7 @@ import (
 // update installer of v0.35.1-xollama did, on every machine.
 func TestTheInstallerNeverAsksForAppBeforeItExists(t *testing.T) {
 	early := regexp.MustCompile(`(?ms)^(?:function|procedure) (InitializeSetup|InitializeWizard)\b.*?^end;`)
-	for _, name := range []string{"../xollama.iss", "../xollama-setup-pages.iss", "../xollama-mlx.iss"} {
+	for _, name := range []string{"../xollama.iss", "../xollama-setup-pages.iss", "../xollama-mlx.iss", "../xollama-pawnio.iss"} {
 		b, err := os.ReadFile(name)
 		if err != nil {
 			t.Fatal(err)
@@ -81,5 +81,63 @@ func TestBothInstallersFetchThePinnedMLX(t *testing.T) {
 	keep, stop := strings.Index(prepare, "KeepMLX()"), strings.Index(prepare, "StopXollama(")
 	if keep < 0 || stop < 0 || keep < stop {
 		t.Errorf("PrepareToInstall must call KeepMLX after StopXollama:\n%s", prepare)
+	}
+}
+
+// PawnIO is installed by default and never blocks the install (owner,
+// 2026-12-08): the setup is the pinned one, a failure is logged and nothing
+// else (no message box, no exception out of InstallPawnIO), both installers run
+// it after their files are in place, the full installer's task is checked by
+// default, and the uninstaller removes only a PawnIO xOllama installed.
+func TestTheInstallersAddPawnIOWithoutBlocking(t *testing.T) {
+	read := func(name string) string {
+		b, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	pawn, main, pages := read("../xollama-pawnio.iss"), read("../xollama.iss"), read("../xollama-setup-pages.iss")
+	if !regexp.MustCompile(`PawnIOSHA256 = '[0-9a-f]{64}';`).MatchString(pawn) ||
+		!strings.Contains(pawn, "DownloadTemporaryFile(PawnIOURL, 'PawnIO_setup.exe', PawnIOSHA256,") {
+		t.Error("xollama-pawnio.iss: the download must be checked against the pinned PawnIOSHA256")
+	}
+	install := regexp.MustCompile(`(?ms)^procedure InstallPawnIO\b.*?^end;`).FindString(pawn)
+	if install == "" {
+		t.Fatal("xollama-pawnio.iss has no InstallPawnIO")
+	}
+	body := strings.TrimSpace(install[strings.Index(install, "\nbegin")+len("\nbegin"):])
+	if !strings.HasPrefix(body, "try") || !strings.Contains(install, "except") {
+		t.Error("InstallPawnIO must catch every exception: a PawnIO failure never fails the install")
+	}
+	for _, blocking := range []string{"MsgBox", "SuppressibleMsgBox", "RaiseException", "Abort"} {
+		if strings.Contains(pawn, blocking) {
+			t.Errorf("xollama-pawnio.iss uses %s: a PawnIO failure must only be logged", blocking)
+		}
+	}
+	if !strings.Contains(main, `#include "xollama-pawnio.iss"`) {
+		t.Error("xollama.iss does not include xollama-pawnio.iss")
+	}
+	if !strings.Contains(regexp.MustCompile(`(?ms)^procedure CurStepChanged\b.*?^end;`).FindString(pages), "InstallPawnIO()") {
+		t.Error("the full installer's CurStepChanged does not call InstallPawnIO")
+	}
+	core := regexp.MustCompile(`(?ms)^#ifdef CORE\s*\n// The full installer calls InstallMLX.*?^#endif`).FindString(main)
+	if !strings.Contains(core, "InstallPawnIO()") {
+		t.Error("the update installer's CurStepChanged does not call InstallPawnIO")
+	}
+	task := regexp.MustCompile(`(?m)^Name: "pawnio";.*$`).FindString(main)
+	if task == "" || strings.Contains(task, "unchecked") {
+		t.Errorf("the pawnio task must exist and be checked by default: %q", task)
+	}
+	if !strings.Contains(regexp.MustCompile(`(?ms)^procedure CurUninstallStepChanged\b.*?^end;`).FindString(main), "UninstallPawnIO()") {
+		t.Error("CurUninstallStepChanged does not call UninstallPawnIO")
+	}
+	uninstall := regexp.MustCompile(`(?ms)^procedure UninstallPawnIO\b.*?^end;`).FindString(pawn)
+	if !strings.Contains(uninstall, "PawnIOState() <> 'installed'") {
+		t.Error("UninstallPawnIO must leave a PawnIO xOllama did not install")
+	}
+	// Declared before its caller: Pascal resolves names in order.
+	if strings.Index(main, `#include "xollama-pawnio.iss"`) > strings.Index(main, "procedure CurUninstallStepChanged") {
+		t.Error("xollama-pawnio.iss must be included before CurUninstallStepChanged, which calls UninstallPawnIO")
 	}
 }

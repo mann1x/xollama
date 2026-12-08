@@ -523,6 +523,14 @@ jobs:
             "${when}: MLX $id, $((Get-ChildItem $d -Recurse -File | Measure-Object Length -Sum).Sum / 1MB) MB"
           }
           checkMLX 'full installer'
+          # PawnIO (app/xollama-pawnio.iss): installed by default and never
+          # failing the install. The runner starts without it, so this is a
+          # clean install of the pinned setup; a miss is a warning, not a
+          # failed release, as it is no failed install.
+          Get-Content "$env:RUNNER_TEMP\xOllamaSetup.log" | Select-String 'PawnIO:' | ForEach-Object { $_.Line }
+          $pawn = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO' -ErrorAction SilentlyContinue
+          if ($pawn) { "PawnIO $($pawn.DisplayVersion) installed by the full installer" }
+          else { "::warning::the full installer did not install PawnIO (see the PawnIO: lines above)" }
           $want = (Get-Content dist\payload-id.txt -Raw).Trim()
           $got = (Get-Content "$inst\lib\ollama\PAYLOAD_ID" -Raw).Trim()
           if ($got -cne $want) { throw "installed PAYLOAD_ID [$got] is not payload-id.txt [$want]" }
