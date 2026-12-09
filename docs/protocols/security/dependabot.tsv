@@ -12,6 +12,9 @@ GHSA-3jxr-9vmj-r5cp	high	development	app/ui/app/package-lock.json	brace-expansio
 GHSA-q2hr-2g5m-vwhr	medium	development	app/ui/app/package-lock.json	brace-expansion	< 1.1.21	1.1.21	2026-10-04	brace-expansion: Quadratic-time expansion of the `{a},b}` rewrite causes CPU denial of service
 GHSA-q2hr-2g5m-vwhr	medium	development	app/ui/app/package-lock.json	brace-expansion	>= 2.0.0, < 2.1.7	2.1.7	2026-10-04	brace-expansion: Quadratic-time expansion of the `{a},b}` rewrite causes CPU denial of service
 GHSA-73wf-gq98-2v4g	high	development	app/ui/app/package-lock.json	browserslist	<= 4.28.6	4.28.7	2026-09-18	Browserslist: Uncaught crash / prototype write via untrusted browserslist-stats.json custom stats (normalizeStats)
+GHSA-ghv9-86vm-4v8m	critical	development	app/ui/app/package-lock.json	cross-spawn	>= 7.0.0, < 7.1.0	7.1.0	2026-12-05	cross-spawn: Command injection on Windows when spawning batch files
+GHSA-m6qr-m48x-3xhh	high	development	app/ui/app/package-lock.json	cross-spawn	>= 7.0.4, < 7.1.0	7.1.0	2026-12-05	cross-spawn: Argument injection on Windows via backslashes before a double quote
+GHSA-w3gc-668g-rf8f	high	development	app/ui/app/package-lock.json	cross-spawn	>= 7.0.0, < 7.1.1	7.1.1	2026-12-05	cross-spawn: Command injection on Windows when the command is not a plain program name or path
 GHSA-39q2-94rc-95cp	medium	runtime	app/ui/app/package-lock.json	dompurify	<= 3.3.3	3.4.0	2026-09-18	DOMPurify's ADD_TAGS function form bypasses FORBID_TAGS due to short-circuit evaluation
 GHSA-55q2-fjhq-7xh7	medium	runtime	app/ui/app/package-lock.json	dompurify	<= 3.4.12	3.4.13	2026-09-18	DOMPurify: IN_PLACE hook removal leaves a detached subtree executable, causing XSS
 GHSA-6688-9rhm-gjv2	low	runtime	app/ui/app/package-lock.json	dompurify	<= 3.4.15	3.4.16	2026-10-07	DOMPurify: IN_PLACE returns a force-removed rawtext root whose text carries attacker markup — pure HTML reparse executes
@@ -26,7 +29,9 @@ GHSA-gvmj-g25r-r7wr	low	runtime	app/ui/app/package-lock.json	dompurify	>= 3.0.0,
 GHSA-h7mw-gpvr-xq4m	medium	runtime	app/ui/app/package-lock.json	dompurify	< 3.4.0	3.4.0	2026-09-18	DOMPurify: FORBID_TAGS bypassed by function-based ADD_TAGS predicate (asymmetry with FORBID_ATTR fix)
 GHSA-h8r8-wccr-v5f2	medium	runtime	app/ui/app/package-lock.json	dompurify	< 3.3.2	3.3.2	2026-09-18	DOMPurify is vulnerable to mutation-XSS via Re-Contextualization 
 GHSA-hpcv-96wg-7vj8	medium	runtime	app/ui/app/package-lock.json	dompurify	<= 3.4.5	3.4.6	2026-09-18	DOMPurify: Cross-realm IN_PLACE sanitization leaves executable markup intact via realm-bound `instanceof` checks
+GHSA-hrxw-jjj6-2g2j	high	runtime	app/ui/app/package-lock.json	dompurify	< 3.5.0	3.5.0	2026-12-05	DOMPurify SAFE_FOR_TEMPLATES bypass: nested <form> makes a template expression reassemble when sanitized output is repar
 GHSA-mrv2-3pqr-j5jr	low	runtime	app/ui/app/package-lock.json	dompurify	<= 3.4.16	3.4.17	2026-10-23	DOMPurify IN_PLACE: hook that removes a parent or sibling leaves the detached subtree's event handlers armed (incomplete
+GHSA-qm7q-q8h9-jg8q	medium	runtime	app/ui/app/package-lock.json	dompurify	< 3.4.18	3.4.18	2026-12-05	DOMPurify: SAFE_FOR_TEMPLATES bypass: template expressions reassemble when sanitized output is reparsed (nested <form> a
 GHSA-r47g-fvhr-h676	medium	runtime	app/ui/app/package-lock.json	dompurify	<= 3.4.5	3.4.6	2026-09-18	DOMPurify: IN_PLACE mode preserves attributes of a clobbered root element, allowing XSS via attacker-controlled root DOM
 GHSA-rp9w-3fw7-7cwq	medium	runtime	app/ui/app/package-lock.json	dompurify	<= 3.4.6	3.4.7	2026-09-18	DOMPurify IN_PLACE Sanitization Bypass via Attached Shadow Root Inside <template>.content
 GHSA-v2wj-7wpq-c8vv	medium	runtime	app/ui/app/package-lock.json	dompurify	>= 3.1.3, <= 3.3.1	3.3.2	2026-09-18	DOMPurify contains a Cross-site Scripting vulnerability
@@ -35,6 +40,7 @@ GHSA-vxr8-fq34-vvx9	low	runtime	app/ui/app/package-lock.json	dompurify	< 3.4.9	3
 GHSA-x4vx-rjvf-j5p4	low	runtime	app/ui/app/package-lock.json	dompurify	<= 3.4.6		2026-09-18	DOMPurify: `IN_PLACE` mode trusts attacker-controlled `nodeName` on live non-form nodes, allowing script retention and X
 GHSA-rf6f-7fwh-wjgh	high	development	app/ui/app/package-lock.json	flatted	<= 3.4.1	3.4.2	2026-09-18	Prototype Pollution via parse() in NodeJS flatted
 GHSA-5j98-mcp5-4vw2	high	development	app/ui/app/package-lock.json	glob	>= 10.2.0, < 10.5.0	10.5.0	2026-09-18	glob CLI: Command injection via -c/--cmd executes matches with shell:true
+GHSA-c6wh-w8c3-cv3g	medium	development	app/ui/app/package-lock.json	glob	<= 14.0.5	14.0.6	2026-12-05	Glob: Absolute `ignore` pattern silently bypassed when `root`/`cwd` path contains braces
 GHSA-2883-xcg3-v3hh	high	development	app/ui/app/package-lock.json	js-yaml	>= 4.0.0, < 4.3.2	4.3.2	2026-09-18	js-yaml: maxTotalMergeKeys does not limit CPU use for empty merge sources
 GHSA-52cp-r559-cp3m	high	development	app/ui/app/package-lock.json	js-yaml	>= 4.0.0, < 4.3.0	4.3.0	2026-09-18	js-yaml: YAML merge-key chains can force quadratic CPU consumption
 GHSA-5p4m-2wfm-xmqj	high	development	app/ui/app/package-lock.json	js-yaml	>= 4.0.0, < 4.3.1	4.3.1	2026-09-18	JS-YAML: Quadratic CPU consumption in !!omap resolution (3.x and 4.x) — CVE-2026-59870 fix not backported
@@ -57,6 +63,7 @@ GHSA-rhh3-jpg6-66xh	medium	runtime	app/ui/app/package-lock.json	mermaid	>= 11.6.
 GHSA-xcj9-5m2h-648r	medium	runtime	app/ui/app/package-lock.json	mermaid	>= 11.0.0-alpha.1, <= 11.14.0	11.15.0	2026-09-18	Mermaid: Improper sanitization of `classDefs` in diagrams leads to CSS injection
 GHSA-7r86-cg39-jmmj	high	development	app/ui/app/package-lock.json	minimatch	< 3.1.3	3.1.3	2026-09-18	minimatch has ReDoS: matchOne() combinatorial backtracking via multiple non-adjacent GLOBSTAR segments
 GHSA-7r86-cg39-jmmj	high	development	app/ui/app/package-lock.json	minimatch	>= 9.0.0, < 9.0.7	9.0.7	2026-09-18	minimatch has ReDoS: matchOne() combinatorial backtracking via multiple non-adjacent GLOBSTAR segments
+GHSA-c859-jr93-m5j4	medium	development	app/ui/app/package-lock.json	minimatch	>= 7.4.0, <= 11.0.7	11.0.8	2026-12-05	minimatch: minimatch.escape() output matches more or less than the literal input
 GHSA-g3hv-75wg-m249	medium	development	app/ui/app/package-lock.json	minimatch	>= 7.0.0, < 11.0.1	11.0.1	2026-11-16	minimatch has potential denial of service via globparts amplification
 GHSA-xwg4-73v4-xw9w	high	development	app/ui/app/package-lock.json	nanoid	< 3.3.12	3.3.12	2026-09-18	nanoid: Integer Overflow or Wraparound
 GHSA-3v7f-55p6-f55p	medium	development	app/ui/app/package-lock.json	picomatch	< 2.3.2	2.3.2	2026-09-18	Picomatch: Method Injection in POSIX Character Classes causes incorrect Glob Matching
@@ -86,15 +93,23 @@ GHSA-f2ph-cmg5-wxc8	critical	development	app/ui/app/package-lock.json	storybook	
 GHSA-mjf5-7g4m-gx5w	high	development	app/ui/app/package-lock.json	storybook	>= 8.7.0-alpha.0, < 9.1.19	9.1.19	2026-09-18	Storybook Dev Server is Vulnerable to WebSocket Hijacking
 GHSA-px85-f4q5-jh77	high	development	app/ui/app/package-lock.json	storybook	>= 9.0.0, < 9.1.21	9.1.21	2026-10-23	Storybook dev server vulnerable to code injection from the local network
 GHSA-34x7-hfp2-rc4v	high	development	app/ui/app/package-lock.json	tar	< 7.5.7	7.5.7	2026-09-18	node-tar Vulnerable to Arbitrary File Creation/Overwrite via Hardlink Path Traversal
+GHSA-7c32-79xj-j3jp	high	development	app/ui/app/package-lock.json	tar	< 8.0.2	8.0.2	2026-12-05	node-tar: A small archive exhausts memory or CPU through path-reservation bookkeeping
 GHSA-83g3-92jg-28cx	high	development	app/ui/app/package-lock.json	tar	< 7.5.8	7.5.8	2026-09-18	Arbitrary File Read/Write via Hardlink Target Escape Through Symlink Chain in node-tar Extraction
 GHSA-8qq5-rm4j-mr97	high	development	app/ui/app/package-lock.json	tar	<= 7.5.2	7.5.3	2026-09-18	node-tar is Vulnerable to Arbitrary File Overwrite and Symlink Poisoning via Insufficient Path Sanitization
 GHSA-9ppj-qmqm-q256	high	development	app/ui/app/package-lock.json	tar	<= 7.5.10	7.5.11	2026-09-18	node-tar Symlink Path Traversal via Drive-Relative Linkpath
+GHSA-ffhw-4r4q-5cwv	high	development	app/ui/app/package-lock.json	tar	< 8.0.0	8.0.0	2026-12-05	node-tar: Global PAX extended header injects attacker-controlled linkpath into tar.Parser entries, bypassing strict-mode
+GHSA-gvrf-jx37-rjv5	high	development	app/ui/app/package-lock.json	tar	< 8.0.0	8.0.0	2026-12-05	node-tar: Symlink linkpath escape check is lexical: '..' after an in-archive symlink creates symlinks outside the extrac
+GHSA-hqgx-p3r3-2cfg	high	development	app/ui/app/package-lock.json	tar	< 8.0.0	8.0.0	2026-12-05	node-tar: SymbolicLink extraction escapes the extraction directory on non-Windows hosts via a backslash separator differ
+GHSA-mhqm-9wj8-w7r4	high	development	app/ui/app/package-lock.json	tar	< 8.0.0	8.0.0	2026-12-05	node-tar: Symlink containment bypass via nested symlink + '..' (lexical linkpath check)
+GHSA-mpg7-vg3p-wc3m	high	development	app/ui/app/package-lock.json	tar	< 8.0.0	8.0.0	2026-12-05	node-tar: Newline injection in PAX extended-header records enables entry-attribute forgery (path overwrite → npm postins
 GHSA-p96f-8xj2-g85p	medium	development	app/ui/app/package-lock.json	tar	>= 7.0.0, < 8.0.0	8.0.0	2026-12-03	node-tar: ReadEntry pending PAX size reapplication permits metadata-body file smuggling 
 GHSA-ph3c-p786-j4rp	high	development	app/ui/app/package-lock.json	tar	>= 7.0.0, < 7.5.24	7.5.24	2026-12-03	node-tar: Non-finite PAX size (Infinity) bypasses validation, causing extraction entry loss and an uncaught exception wh
 GHSA-qffp-2rhf-9h96	high	development	app/ui/app/package-lock.json	tar	<= 7.5.9	7.5.10	2026-09-18	tar has Hardlink Path Traversal via Drive-Relative Linkpath
+GHSA-qv2w-fc3h-pm27	high	development	app/ui/app/package-lock.json	tar	< 8.0.0	8.0.0	2026-12-05	node-tar: Archive framing differential from PAX size still being applied to GNU/PAX meta entries via ReadEntry and relat
 GHSA-r6q2-hw4h-h46w	high	development	app/ui/app/package-lock.json	tar	<= 7.5.3	7.5.4	2026-09-18	Race Condition in node-tar Path Reservations via Unicode Ligature Collisions on macOS APFS
 GHSA-vmf3-w455-68vh	medium	development	app/ui/app/package-lock.json	tar	<= 7.5.15	7.5.16	2026-09-18	node-tar applies PAX size override to intermediary GNU long-name/long-link headers, causing tar parser interpretation di
 GHSA-w8wr-v893-vjvp	medium	development	app/ui/app/package-lock.json	tar	<= 7.5.17	7.5.18	2026-09-18	node-tar: Process crash via PAX numeric path type confusion
+GHSA-wpwg-r92p-fjjh	high	development	app/ui/app/package-lock.json	tar	< 8.0.0	8.0.0	2026-12-05	node-tar: Incomplete NUL-byte truncation in ustar, GNU, and PAX names causes name differentials and async crashes
 GHSA-5gmw-xhrv-c9v3	critical	development	app/ui/app/package-lock.json	tinypool	<= 2.1.0	2.1.1	2026-10-07	Tinypool: Prototype Pollution gadget in worker options leads to Remote Code Execution
 GHSA-85c8-ppgw-ccpr	critical	development	app/ui/app/package-lock.json	tinypool	< 2.1.2	2.1.2	2026-10-07	Tinypool: Prototype Pollution Gadget to RCE in run() options
 GHSA-w5hq-g745-h8pq	medium	runtime	app/ui/app/package-lock.json	uuid	< 11.1.1	11.1.1	2026-09-18	uuid: Missing buffer bounds check in v3/v5/v6 when buf is provided

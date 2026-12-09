@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -173,5 +174,20 @@ func TestTheSystemRouteAsksForTheAPIKey(t *testing.T) {
 	w := systemRoute(t, &Server{}, systel.Snapshot{}, nil)
 	if w.Code != http.StatusUnauthorized {
 		t.Fatalf("status %d without the key, want 401", w.Code)
+	}
+}
+
+// The RAM bandwidth the opencoti service publishes (internal/membw) reaches
+// the response as the host's mem_bw, and is null where there is no service.
+func TestTheSystemRouteCarriesTheBandwidthServicesReading(t *testing.T) {
+	read := 21.5
+	snap := systel.Snapshot{Host: api.SystemHost{MemBW: &api.SystemMemBW{Source: "ryzen_smu", Status: "ok", ReadGBps: &read, IntervalMS: 250}}}
+	resp := (&Server{}).systemResponse(snap, nil)
+	if resp.Host.MemBW == nil || resp.Host.MemBW.ReadGBps == nil || *resp.Host.MemBW.ReadGBps != 21.5 {
+		t.Fatalf("mem_bw = %+v", resp.Host.MemBW)
+	}
+	b, _ := json.Marshal((&Server{}).systemResponse(systel.Snapshot{}, nil).Host)
+	if !strings.Contains(string(b), `"mem_bw":null`) {
+		t.Fatalf("no service must read as mem_bw null: %s", b)
 	}
 }

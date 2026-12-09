@@ -239,6 +239,7 @@ type llamaServerLaunchConfig struct {
 	//
 	// xollama-hook: engine-session
 	recurrentState       bool
+	sinq                 bool // xollama-hook: sinq -- a SINQ GGUF (llm/engine_sinq.go)
 	draftType            string
 	projectors           []string
 	mmprojMemory         uint64
@@ -528,6 +529,9 @@ func startLlamaServer(launch llamaServerLaunchConfig, out io.Writer) (cmd *exec.
 	params = append(params, qwenVLServerArgs(launch.modelArch)...)
 
 	for _, adapter := range launch.adapters {
+		if launch.config.isLoopAdapter(adapter) { // xollama-hook: loop-adapter -- --loop-adapter below, never --lora
+			continue
+		}
 		slog.Warn("LoRA adapters are deprecated and will be removed in a future release", "adapter", adapter)
 		params = append(params, "--lora", adapter)
 	}
@@ -672,6 +676,15 @@ func startLlamaServer(launch llamaServerLaunchConfig, out io.Writer) (cmd *exec.
 		}
 	}
 	args, err = appendDCAArgs(args, dca, launch.modelArch, launch.opts.NumCtx, launch.trainContext, launch.opts.NumBatch, usedOpencoti)
+	if err != nil {
+		return nil, 0, false, err
+	}
+	// xollama-hook: sinq -- a SINQ GGUF is refused by name where opencoti cannot load it (llm/engine_sinq.go).
+	if err := sinqRefusal(launch.sinq, launch.modelArch, launch.extraEnvs["LLAMA_ARG_SPLIT_MODE"], usedOpencoti); err != nil {
+		return nil, 0, false, err
+	}
+	// xollama-hook: loop-adapter -- a looped-core adapter runs on opencoti or not at all (llm/engine_loop.go).
+	args, err = appendLoopAdapterArgs(args, launch.config.LoopAdapter, launch.modelArch, usedOpencoti)
 	if err != nil {
 		return nil, 0, false, err
 	}
@@ -1357,6 +1370,7 @@ func NewLlamaServerRunner(
 		modelArch:      arch,
 		trainContext:   int(f.KV().ContextLength()),
 		recurrentState: modelKeepsRecurrentState(f),
+		sinq:           isSINQ(f), // xollama-hook: sinq
 		draftType:      draftType,
 		projectors:     slices.Clone(splitModel.projectors),
 		mmprojMemory:   mmprojMemory,
@@ -2268,6 +2282,9 @@ type llamaServerTimings struct {
 	// xollama-hook: notices -- opencoti contract v2; Notices is v3's list.
 	NoticesPlanted int          `json:"notices_planted"`
 	Notices        []api.Notice `json:"notices"`
+
+	// xollama-hook: prompt-cache -- see llm/engine_prompt_cache.go
+	llamaServerPromptCache
 }
 
 func (t llamaServerTimings) promptEvalCount() int {
@@ -2616,6 +2633,9 @@ func (s *llamaServerRunner) Completion(ctx context.Context, req CompletionReques
 					NoticesPlanted:        lsResp.Timings.NoticesPlanted, // xollama-hook: notices
 					Notice:                lsResp.Notice,                 // xollama-hook: notices
 					Notices:               lsResp.Timings.Notices,        // xollama-hook: notices
+
+					// xollama-hook: prompt-cache -- see llm/engine_prompt_cache.go
+					PromptCache: promptCache(lsResp.Timings, s.usedOpencoti),
 				}
 				hasFinalResp = true
 			}
@@ -2957,6 +2977,9 @@ func (s *llamaServerRunner) Chat(ctx context.Context, req ChatRequest, fn func(C
 				Notice:   lsResp.Notice, // xollama-hook: notices
 			}
 
+			if s.usedOpencoti { // xollama-hook: tool-args -- a call the engine takes back is dropped; see llm/engine_tool_args.go
+				dropAbandonedToolCall(evt, toolCalls)
+			}
 			for _, tc := range choice.Delta.ToolCalls {
 				acc := toolCalls[tc.Index]
 				if acc == nil {
@@ -2985,11 +3008,17 @@ func (s *llamaServerRunner) Chat(ctx context.Context, req ChatRequest, fn func(C
 				resp.EvalDuration = time.Duration(lsResp.Timings.PredictMS * float64(time.Millisecond))
 				resp.NoticesPlanted = lsResp.Timings.NoticesPlanted // xollama-hook: notices
 				resp.Notices = lsResp.Timings.Notices               // xollama-hook: notices
-				toolCalls, err := accumulatedToolCalls(toolCalls)
+				// xollama-hook: prompt-cache -- see llm/engine_prompt_cache.go
+				resp.PromptCache = promptCache(lsResp.Timings, s.usedOpencoti)
+				calls, err := accumulatedToolCalls(toolCalls)
+				if err != nil && s.usedOpencoti { // xollama-hook: tool-args -- see llm/engine_tool_args.go
+					calls, resp.Message.Content = badToolCallsAsContent(toolCalls, resp.Message.Content)
+					err = nil
+				}
 				if err != nil {
 					return err
 				}
-				resp.Message.ToolCalls = toolCalls
+				resp.Message.ToolCalls = calls
 				finalResp = resp
 				hasFinalResp = true
 				break

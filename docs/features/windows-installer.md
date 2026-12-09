@@ -344,6 +344,96 @@ a GGUF variant run on opencoti regardless (`opencoti-first`).
   installer with `/MLX=always` and refuses a missing or wrong `MLX_ID`, then
   the update installer over it. Guard `TestBothInstallersFetchThePinnedMLX`.
 
+## PawnIO, opt-in
+
+**Not offered yet.** `#define PawnIOOffered 0` in `app/xollama.iss` compiles
+the `pawnio` task out and makes `InstallPawnIO` log `PawnIO: not offered in
+this release` and return, in both installers (owner, 2026-12-09: PawnIO ships
+together with opencoti's bandwidth service, which the pin carries from c14
+r28; `v0.40.21-xollama.2` ships without either). Set it to 1 to offer what
+follows. The release job checks that log line. Guard
+`TestPawnIOIsOfferedOnlyWithPawnIOOffered`.
+
+opencoti (from c14 r28, 57.105-v2) reads the system's RAM bandwidth to pick its
+CPU thread count and its MoE-cache / KV-window budgets. Windows has no
+driver-free DRAM counter, and PawnIO (namazso's signed WinRing0 replacement,
+used by ZenTimings, FanControl and LibreHardwareMonitor) gives one. The engine
+uses PawnIO whenever it is installed and openable, and runs without it
+otherwise. It never installs a driver itself; the installer does
+(`app/xollama-pawnio.iss`, `pawnio` hook, owner 2026-12-08).
+
+- **Opt-in, never blocking.** xOllama installs per user
+  (`PrivilegesRequired=lowest`) and this is its only step that needs an
+  administrator, so the full installer's `pawnio` task is **unchecked** by
+  default and its text says Windows will ask for administrator approval (owner,
+  2026-12-08; it was "default on" for one commit, `def46b11f`). Both installers
+  run `InstallPawnIO` after their files are in place, after MLX. Every failure (download, sha256, a refused
+  elevation prompt, a non-zero exit) is logged as `PawnIO: NOT installed: ...`
+  and the install goes on: no message box, no exception.
+- **Choosing it.** Tick the task (or `/TASKS="pawnio"` silently): Inno
+  remembers the choice for every later install and silent update.
+  `/PAWNIO=skip` skips it for one run. A refused UAC prompt is recorded
+  (`HKCU\Software\xOllama`, `PawnIO=declined`), so the silent updater never
+  asks again. The update-only installer has no tasks page: it only upgrades a
+  PawnIO xOllama installed (`PawnIO=installed`), never installs one unasked.
+- **Pinned.** The official `PawnIO_setup.exe` 2.2.0 from
+  `namazso/PawnIO.Setup`, by URL and sha256 (`PawnIOSHA256`, equal to GitHub's
+  asset digest). `DownloadTemporaryFile` refuses other bytes. It is skipped when
+  PawnIO 2.2.0 or newer is already installed (its Uninstall key's
+  `DisplayVersion`).
+- **Elevation.** The installer is per-user (`PrivilegesRequired=lowest`) and a
+  driver needs an administrator, so the setup runs with the `runas` verb
+  (`-install -silent`): one UAC prompt. Exit 0 means installed. 3010 means
+  installed with a restart pending, which is logged and never forced.
+- **The bandwidth service** (owner, 2026-12-08: "build the small service,
+  more safe", instead of opening the device to the user). The device keeps
+  PawnIO's default ACL, administrators only. opencoti's `oc-membw-svc.exe`
+  (pin component `membw`, feature `membw_service_v1`, contract in opencoti
+  #2685/#2686) runs as **LocalSystem**, opens PawnIO itself, and publishes
+  only numbers in the file mapping `Global\opencoti-membw-v1`
+  (`O:SYD:P(A;;GA;;;SY)(A;;GR;;;AU)`: SYSTEM owns and writes, users read). No
+  command crosses that line. The engine and `/api/xollama/system`
+  (`internal/membw`) read it. The reader refuses a mapping SYSTEM does not own.
+  A LocalSystem process's default owner is `BUILTIN\Administrators`, which an
+  elevated process gets too, so the service names SYSTEM itself.
+- **One elevated step.** `app/xollama-membw.ps1` (extracted to `{tmp}` only,
+  `dontcopy`) is started once with `runas`, through the **64-bit** PowerShell
+  (`{sysnative}`). A bare `powershell.exe` from the 32-bit setup ran the
+  32-bit one and put the service under `Program Files (x86)`. It installs
+  PawnIO when needed. It copies the service from the payload
+  (`lib\ollama\engines\oc-membw-svc.exe`) into `%ProgramFiles%\xOllama\membw`,
+  whose inheritance is cut to SYSTEM and Administrators (full) and Users
+  (read). It hashes the copy there against `PKG_MEMBW_SHA256`
+  (`scripts/build_windows.ps1`, from the staged binary), registers it
+  (auto start, restart on failure), writes `SERVICE_SHA256` and starts it. The
+  service never runs from the per-user folder: a file its user can write, run
+  as SYSTEM, would be an escalation. An installed service with the same
+  digest is not touched, so no second prompt. A build without the component
+  offers the driver alone. The update installer does not touch the service:
+  replacing it needs elevation.
+- **Uninstall.** One elevated `cmd.exe /c "..."` built inline, never a script
+  from the per-user folder. It stops and deletes the service and removes its
+  folder. PawnIO is removed (its `QuietUninstallString`) only when xOllama
+  installed it (`PawnIO=installed`), because other tools share the driver.
+- **Checked:** the release job's install step chooses it (`/TASKS="pawnio"`),
+  prints the `PawnIO:` lines and warns (it does not fail) when the hosted runner, which starts without
+  PawnIO, did not get it. Guard `TestTheInstallersOfferPawnIOWithoutBlocking`.
+  2026-12-08 on eleven2go, using a harness that includes the file, built with
+  Inno Setup 7.1.1: both variants compile; "already installed", `/PAWNIO=skip`
+  and "left in place on uninstall" all work as intended; the download,
+  sha256 check and elevated start work (exit 183 on a same-version reinstall
+  was logged and the install went on). The service was then checked with a
+  stand-in (`scripts/gates/membw-stub`, a Go service writing the agreed block;
+  reader `scripts/gates/membw-read`). Through the harness and the real script:
+  installed as LocalSystem in the 64-bit Program Files, folder ACL as above.
+  A wrong sha256 leaves no service and no file. A basic (non-admin) user reads
+  the block and is denied write. A block made by an admin console is refused
+  (`owned by S-1-5-32-544`). A second install does not prompt again. Uninstall
+  removes the service and its folder and leaves a PawnIO xOllama did not
+  install. Guards `TestTheInstallersOfferPawnIOWithoutBlocking`,
+  `TestTheElevatedStepRunsOnlyTheCheckedBinary`; the reader's
+  `internal/membw/membw_test.go`.
+
 ## Still open
 
 - **Nothing has been released.** No tag, no release, so the feed has nothing to

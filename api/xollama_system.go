@@ -51,6 +51,32 @@ type SystemHost struct {
 	MemUsed   *uint64   `json:"mem_used"`
 	SwapTotal *uint64   `json:"swap_total"`
 	SwapUsed  *uint64   `json:"swap_used"`
+	// MemBW is the RAM bandwidth opencoti's service publishes on Windows
+	// (internal/membw): the numbers the engine sees. Null where there is no
+	// service.
+	MemBW *SystemMemBW `json:"mem_bw"`
+}
+
+// SystemMemBW is one sample of the bandwidth service's block.
+type SystemMemBW struct {
+	// Source is ryzen_smu, intel_mchbar or none; Status is the service's own
+	// (ok, smu_busy, unsupported_cpu, pawnio_missing, smu_wedged,
+	// unknown_pm_table) or "stale" when the sample is older than four
+	// intervals.
+	Source string `json:"source"`
+	Status string `json:"status"`
+	// The rates are null unless Status is ok. PeakGBps is the theoretical
+	// peak, null when unknown.
+	ReadGBps  *float64 `json:"read_gbps"`
+	WriteGBps *float64 `json:"write_gbps"`
+	PeakGBps  *float64 `json:"peak_gbps"`
+	// PackagePowerW and TctlC are null when the service cannot read them;
+	// they may be set when the rates are not.
+	PackagePowerW  *float64 `json:"package_power_w"`
+	TctlC          *float64 `json:"tctl_c"`
+	IntervalMS     int      `json:"interval_ms"`
+	AgeMS          float64  `json:"age_ms"`
+	ServiceVersion uint32   `json:"service_version"`
 }
 
 // SystemServer is this server's process and every process under it: runners,

@@ -189,6 +189,7 @@
               "/xollama/tokenize",
               "/xollama/tool-call-progress",
               "/xollama/tool-choice",
+              "/xollama/loop-adapter",
               "/xollama/gemma4-drafter"
             ]
           },

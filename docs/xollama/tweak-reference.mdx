@@ -119,6 +119,14 @@ settings mean is in the page each section links to.
 | `--spec-type` | `draft.spec_type` | draft-mtp, draft-dflash, draft-assistant, draft-simple, draft-eagle3, draft-dspark, unset | Speculative decoding type for this model's drafter | yes |  |
 | `--mtp-policy` | `draft.auto_mtp_policy` | measured, allocator, taper, always, adaptive, off, unset | MTP auto policy — when a built-in MTP head drafts | yes |  |
 
+## Looped-core adapter
+
+| Flag | Setting | Values | What it is | Server | Falls back to |
+|---|---|---|---|---|---|
+| `--loop-passes` | `loop.passes` | N, unset | Loop passes — how many times a looped-core adapter runs the core layers |  |  |
+| `--loop-cd-omega` | `loop.cd_omega` | N, unset | LoopCD omega — how far the last pass is pushed past its reference |  |  |
+| `--loop-cd-ref` | `loop.cd_ref` | prev, first, unset | LoopCD reference pass for a looped-core adapter |  |  |
+
 ## Council
 
 | Flag | Setting | Values | What it is | Server | Falls back to |
@@ -287,4 +295,4 @@ settings mean is in the page each section links to.
 | `--clear` | Remove the model's xollama config entirely (an attached drafter stays; `--drafter=none` detaches it) |
 | `-y`, `--yes` | Do not ask for confirmation before writing |
 
-174 settings. `xollama tweak model --help` prints the same list as your build has it.
+177 settings. `xollama tweak model --help` prints the same list as your build has it.

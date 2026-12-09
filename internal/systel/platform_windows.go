@@ -10,6 +10,8 @@ func platformReaders(root int) []reader {
 		&procReader{root: root, p: windowsPlatform{}},
 		nvmlReader{},
 		&d3dkmtReader{},
+		// The RAM bandwidth opencoti's SYSTEM service publishes (opt-in).
+		&memBWReader{},
 		// Last: fill the temperature, power, clocks, fan and PCIe link that
 		// D3DKMT does not expose, from the metrics sidecar, run while polled.
 		newWindowsSidecarReader(windowsSidecarPath()),

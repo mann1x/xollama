@@ -16,6 +16,12 @@
 #else
   #define PKG_PAYLOAD_ID "unset"
 #endif
+; xollama-hook: pawnio — PawnIO and opencoti's RAM-bandwidth service ship
+; together, and not before the pin carries the service (owner, 2026-12-09: kept
+; for the release after v0.40.21-xollama.2, confirmed with c14 r28). At 0 the
+; full installer offers no pawnio task and InstallPawnIO does nothing in either
+; installer; set 1 to offer them (app/xollama-pawnio.iss).
+#define PawnIOOffered 0
 #define MyAppPublisher "ManniX"
 #define MyAppURL "https://github.com/mann1x/xollama"
 #define MyAppExeName "xOllama app.exe"
@@ -128,6 +134,10 @@ DialogFontSize=12
 ; [UninstallRun] (installed below) before any file is removed.
 Source: ".\xollama-stop.ps1"; Flags: dontcopy
 Source: ".\xollama-stop.ps1"; DestDir: "{app}"; Flags: ignoreversion
+; xollama-membw.ps1 is the installer's one elevated step (PawnIO and the RAM
+; bandwidth service, app/xollama-pawnio.iss). Extracted to {tmp} only, never
+; installed in the per-user folder: uninstall runs sc.exe inline instead.
+Source: ".\xollama-membw.ps1"; Flags: dontcopy
 #if FileExists("..\dist\windows-xollama-app-amd64.exe")
 Source: "..\dist\windows-xollama-app-amd64.exe"; DestDir: "{app}"; DestName: "{#MyAppExeName}" ;Check: not IsArm64();  Flags: ignoreversion 64bit; BeforeInstall: TaskKill('{#MyAppExeName}')
 Source: "..\dist\windows-amd64\xollama.exe"; DestDir: "{app}"; Check: not IsArm64(); Flags: ignoreversion 64bit; BeforeInstall: TaskKill('xollama.exe')
@@ -209,6 +219,16 @@ Type: filesandordirs; Name: "{%LOCALAPPDATA}\Programs\xOllama"
 Type: filesandordirs; Name: "{userstartup}\{#MyAppName}.lnk"
 ; NOTE: if the user has a custom OLLAMA_MODELS it will be preserved
 
+#ifndef CORE
+[Tasks]
+; xollama-hook: pawnio — see app/xollama-pawnio.iss. Opt-in (unchecked): it is
+; the only step that asks for administrator rights. Inno remembers the choice
+; for every later install and silent update.
+#if PawnIOOffered
+Name: "pawnio"; Description: "Install the PawnIO driver so the engine can read RAM bandwidth (optional; Windows will ask for administrator approval)"; Flags: unchecked
+#endif
+
+#endif
 [InstallDelete]
 Type: filesandordirs; Name: "{%TEMP}\xollama*"
 #ifndef CORE
@@ -365,6 +385,11 @@ begin
   end;
 end;
 
+// The PawnIO driver, installed by default and never blocking the install.
+// Declared before CurUninstallStepChanged, which calls UninstallPawnIO.
+// xollama-hook: pawnio — see app/xollama-pawnio.iss
+#include "xollama-pawnio.iss"
+
 var
   DeleteModelsChecked: Boolean;
   ModelsDir: string;
@@ -467,6 +492,8 @@ end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
+  if CurUninstallStep = usPostUninstall then
+    UninstallPawnIO(); // xollama-hook: pawnio
   if CurUninstallStep = usDone then begin
     if DeleteModelsChecked then begin
       Log('user requested model cleanup');
@@ -528,8 +555,10 @@ end;
 // (xollama-setup-pages.iss); the update installer has none.
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
-  if CurStep = ssPostInstall then
+  if CurStep = ssPostInstall then begin
     InstallMLX();
+    InstallPawnIO(); // xollama-hook: pawnio
+  end;
 end;
 #endif
 

@@ -1106,6 +1106,13 @@ function runISCC($defines) {
     cd "${script:SRC_DIR}\app"
     $env:PKG_VERSION=$script:PKG_VERSION
     $env:PKG_PAYLOAD_ID=$script:PKG_PAYLOAD_ID
+    # opencoti's RAM-bandwidth service (pin component "membw"), staged beside
+    # the engine. Its digest is what the installer's elevated step checks the
+    # copy in %ProgramFiles% against (app/xollama-pawnio.iss). A pin without
+    # the component leaves it empty, and the installer offers the driver alone.
+    $membw = "${script:SRC_DIR}\dist\windows-amd64\lib\ollama\engines\oc-membw-svc.exe"
+    $env:PKG_MEMBW_SHA256 = if (Test-Path $membw) { (Get-FileHash $membw -Algorithm SHA256).Hash.ToLowerInvariant() } else { "" }
+    Write-Host "membw service: $(if ($env:PKG_MEMBW_SHA256) { $env:PKG_MEMBW_SHA256 } else { 'not in this pin' })"
     $args = @("/DARCH=$script:TARGET_ARCH") + $defines
     if ("${env:KEY_CONTAINER}") {
         $args += "/SMySignTool=${script:SignTool} sign /fd sha256 /t http://timestamp.digicert.com /f ${script:OLLAMA_CERT} /csp `$qGoogle Cloud KMS Provider`$q /kc ${env:KEY_CONTAINER} `$f"

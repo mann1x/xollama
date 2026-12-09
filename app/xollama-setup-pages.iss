@@ -723,6 +723,7 @@ begin
   WriteChangedKV();
   WriteAPIKey();
   InstallMLX();
+  InstallPawnIO(); // xollama-hook: pawnio
 end;
 
 // The first launch comes from this installer, whose environment predates the

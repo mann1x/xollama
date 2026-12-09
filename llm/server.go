@@ -116,6 +116,11 @@ type LlamaServerConfig struct {
 	// templates layer, else xollama's defaults. Empty starts the engine with
 	// its built-in ladder.
 	NoticeTemplatesPath string
+
+	// xollama-hook: loop-adapter -- the model's looped-core adapter, nil for
+	// none: launched as --loop-adapter on opencoti, never as --lora, and its
+	// extra passes priced (llm/engine_loop.go).
+	LoopAdapter *LoopAdapter
 }
 
 // enginePin returns the engine this model says it needs, or "".
@@ -451,6 +456,8 @@ type ChatResponse struct {
 	NoticesPlanted int          `json:"notices_planted,omitempty"`
 	Notice         *api.Notice  `json:"notice,omitempty"`
 	Notices        []api.Notice `json:"notices,omitempty"`
+	// xollama-hook: prompt-cache -- see llm/engine_prompt_cache.go.
+	PromptCache *api.PromptCache `json:"prompt_cache,omitempty"`
 }
 
 // DoneReason represents the reason why a completion response is done
@@ -508,4 +515,6 @@ type CompletionResponse struct {
 	NoticesPlanted int          `json:"notices_planted,omitempty"`
 	Notice         *api.Notice  `json:"notice,omitempty"`
 	Notices        []api.Notice `json:"notices,omitempty"`
+	// xollama-hook: prompt-cache -- see llm/engine_prompt_cache.go.
+	PromptCache *api.PromptCache `json:"prompt_cache,omitempty"`
 }

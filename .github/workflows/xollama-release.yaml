@@ -523,6 +523,13 @@ jobs:
             "${when}: MLX $id, $((Get-ChildItem $d -Recurse -File | Measure-Object Length -Sum).Sum / 1MB) MB"
           }
           checkMLX 'full installer'
+          # PawnIO (app/xollama-pawnio.iss) is not offered in this release
+          # (PawnIOOffered 0 in app/xollama.iss, owner 2026-12-09): the
+          # installer must say so and must not have installed it.
+          $pawnLines = Get-Content "$env:RUNNER_TEMP\xOllamaSetup.log" | Select-String 'PawnIO:' | ForEach-Object { $_.Line }
+          $pawnLines
+          if (-not ($pawnLines -match 'PawnIO: not offered in this release')) { throw "the full installer did not log that PawnIO is not offered" }
+          if (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO' -ErrorAction SilentlyContinue) { "::warning::PawnIO is installed on the runner, not by xOllama" }
           $want = (Get-Content dist\payload-id.txt -Raw).Trim()
           $got = (Get-Content "$inst\lib\ollama\PAYLOAD_ID" -Raw).Trim()
           if ($got -cne $want) { throw "installed PAYLOAD_ID [$got] is not payload-id.txt [$want]" }

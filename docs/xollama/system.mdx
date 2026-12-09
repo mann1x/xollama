@@ -44,7 +44,8 @@ are opened. A cached poll takes microseconds.
     "os": "linux", "arch": "amd64", "hostname": "solidpc", "uptime_s": 10305363,
     "cpu_pct": 18.3, "cpu_count": 12, "load": [2.76, 2.81, 3.22],
     "mem_total": 134404689920, "mem_used": 44163833856,
-    "swap_total": 201326587904, "swap_used": 25368027136
+    "swap_total": 201326587904, "swap_used": 25368027136,
+    "mem_bw": null
   },
   "server": {
     "pid": 1194811, "cpu_pct": 103.8, "rss": 4231260672, "procs": 2,
@@ -88,6 +89,34 @@ are opened. A cached poll takes microseconds.
 - **`models`** are the loaded models as the server placed them, with each
   one's share of every GPU. A model still loading is not listed until it is
   ready. `kv` is described below.
+
+## RAM bandwidth (Windows)
+
+`host.mem_bw` is the RAM bandwidth the opencoti engine sees, read from the
+service the Windows installer offers with the PawnIO driver (the opt-in
+"Install the PawnIO driver" box, which asks for administrator approval). The
+service runs as SYSTEM, reads
+the memory controller through PawnIO, and publishes only these numbers,
+read-only. It is null where there is no service, and on Linux and macOS.
+
+```json
+"mem_bw": {
+  "source": "ryzen_smu", "status": "ok",
+  "read_gbps": 28.41, "write_gbps": 14.21, "peak_gbps": 51.2,
+  "package_power_w": 65, "tctl_c": null,
+  "interval_ms": 250, "age_ms": 41, "service_version": 1
+}
+```
+
+- **`source`** is `ryzen_smu` (AMD) or `intel_mchbar` (Intel).
+- **`status`** is `ok`, or why the rates are missing: `smu_busy` (another
+  tool held the CPU's management channel that tick), `smu_wedged`,
+  `unsupported_cpu`, `pawnio_missing`, `unknown_pm_table`, or `stale` (no
+  sample for four intervals).
+- **`read_gbps` / `write_gbps`** are set only with status `ok`.
+  `peak_gbps` is the theoretical peak from the memory configuration, null
+  when unknown. `package_power_w` and `tctl_c` may be set when the rates
+  are not.
 
 ## KV cache: GPU and host
 

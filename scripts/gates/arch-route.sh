@@ -6,7 +6,13 @@
 # release's one-off scripts (Flint, v0.40.19-xollama.2) to any row.
 #
 #   X=<xollama in an assembled rootfs> GGUF=<local .gguf> ARCH=<row name> \
-#     [NAME=<model name>] [OUT=<dir>] scripts/gates/arch-route.sh
+#     [NAME=<model name>] [OUT=<dir>] [FROM=<Modelfile FROM>] scripts/gates/arch-route.sh
+#
+# A split GGUF: GGUF= its first shard (the architecture is read there) and
+# FROM= a wildcard over every shard (`.../Model-*.gguf`), as upstream's create
+# wants; a single shard is refused ("has 1 shards, expected N").
+# Since an engine pin that declares the row's feature, both arms should show
+# opencoti instead (Flint and Qwen4 with c14 r26).
 #
 # The side server (127.0.0.1:22498) runs as `ollama` and sets no
 # XOLLAMA_ENGINE (scripts/gates/serve-side.sh forces opencoti, so it is not
@@ -50,8 +56,8 @@ engine_now() {
   pgrep -f 'opencoti-llamafile' >/dev/null && echo "  engine: opencoti"; true; }
 unload() { curl -s http://$H/api/generate -d "{\"model\":\"$1\",\"keep_alive\":0}" >/dev/null; sleep 4; }
 
-printf 'FROM %s\n' "$GGUF" > "$OUT/Modelfile"; chown ollama "$OUT/Modelfile"
-cli create "$NAME" -f "$OUT/Modelfile" >/dev/null 2>&1 || { echo "  create failed"; tail -5 "$LOG"; }
+printf 'FROM %s\n' "${FROM:-$GGUF}" > "$OUT/Modelfile"; chown ollama "$OUT/Modelfile"
+cli create "$NAME" -f "$OUT/Modelfile" > "$OUT/create.log" 2>&1 || { echo "  create failed: $(tail -1 "$OUT/create.log")"; }
 
 echo "== 1. $ARCH on the default engine (want: stock llama-server, Warn once, 256 tokens)"
 gen "$NAME" "Write a Python function that merges two sorted lists, with a short explanation."

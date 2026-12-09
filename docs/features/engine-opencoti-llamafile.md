@@ -275,7 +275,9 @@ roadmap rows 57.75 to 57.80, slots approved by the owner: `hy_v4` with
 the Clef decision head, `raon1` and `ergo` on the roadmap; `qwen4exp` (Qwen4,
 llama.cpp #33626 under the existing name) came with c14 r26 (2026-12-06, after
 Flint), which declares `arch_qwen4exp_v1`: Qwen4 is served by opencoti, its MTP
-head included.
+head included. Through xOllama it loads from c14 r28 only: r26 and r27 aborted every
+Qwen4 load that had `--kv-unified` with `--max-parallel` above 1, which xOllama
+passes on every opencoti load (bug-4501, patch 0983, 2026-12-09).
 
 ### The hook
 
@@ -375,6 +377,59 @@ llama.cpp", 2026-10-20). Since v0.40.13 upstream does the same
 function and is upstream's behaviour; what it still adds is that opencoti
 gets a negative value as sent and resolves it itself. Every other value reaches either engine
 unchanged.
+
+## Tool-call arguments that are not JSON
+
+A model sometimes writes a tool call whose arguments are not valid JSON. A
+common case is a Windows path with a bad escape, such as `"e:\\Users\ nina"`.
+Upstream ends the whole turn with an error in that case, so the client gets an
+HTTP 500 and the generation is lost. On opencoti, xOllama does not make the call. It ends the
+turn normally and puts the call's raw text in the content, after a line naming
+the tool and the parse error, so an agent can see what it sent and try again.
+Calls whose arguments parse are still made. The escape is never repaired: that
+is the template's and the model's job. Stock llama.cpp keeps upstream's error.
+The `tool-args` hook, `llm/engine_tool_args.go`.
+
+## SINQ GGUFs
+
+A SINQ-conditioned GGUF (Bee's `qk_sinq`, for example the Bartowski-SINQ
+Qwen3.5-9B and Qwen3.8-27B quants) declares itself with
+`beellama.qk_sinq.version` and carries a second scale tensor for each
+conditioned weight. opencoti loads it from c14 r27 (patch 0970, feature
+`sinq_gguf_v1`). It needs no flag, works only on qwen35, and the model can't be split by row or tensor
+(layer split and partial offload work). An older engine stops at "wrong number
+of tensors", which doesn't say why. So on opencoti xOllama refuses such a load
+first, by name: when the pin lacks the feature, when the base isn't qwen35,
+or when the server's GPU policy sets `split_mode` to `row`. Stock llama.cpp
+keeps its own failure. The `sinq` hook, `llm/engine_sinq.go`.
+
+Measured with the r27 pin (solidPC 3090, 2026-12-09): Anbeeld's
+Qwen3.5-9B-Q4_K_M-SINQ-w32-s0.5 loads with "SINQ: 200 conditioned weights,
+200 distinct F32 input diagonals" and passes `scripts/gates/bench.sh` (four
+sampled runs and one greedy, 512 tokens each, 103.8 to 110.0 tok/s).
+
+## How the prompt cache was used
+
+When the pinned engine declares `prompt_cache_reasons_v1` (opencoti c14 r27,
+patch 0969), the done chunk of `/api/generate` and `/api/chat` carries a
+`prompt_cache` object next to `prompt_eval_cached_count`:
+
+```json
+"prompt_cache": {"source": "ram", "reason": "hit", "matched": 1350, "planned": 1343, "reprocessed": 0}
+```
+
+`source` is where the reused prefix came from: `slot` (the slot's own cache),
+`ram` (the host-memory prompt cache) or `none`. `reason` is `hit`, or why
+nothing was reused: `cache_prompt_false`, `prompt_cache_off`, `no_candidate`,
+`not_restorable`, `restore_failed_target` or `restore_failed_draft`. `matched`
+is the prompt's common prefix with the cached one in tokens, `planned` how many
+of those the engine meant to reuse, and `reprocessed` how many it evaluated
+again. Stock llama.cpp, an engine without the feature, and `xollama ps` never
+show it (owner, 2026-12-07: in the response metrics, not in `ps`). The
+`prompt-cache` hook, `llm/engine_prompt_cache.go` and
+`api/xollama_prompt_cache.go`. Live on r27 (2026-12-09): the first request of a
+1947-token prompt reported `none`/`no_candidate`, its repeat `slot`/`hit`
+with 1932 matched and 15 reprocessed.
 
 ## Packaging
 

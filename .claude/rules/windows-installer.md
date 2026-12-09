@@ -3,6 +3,7 @@ paths:
   - app/xollama.iss
   - app/xollama-setup-pages.iss
   - app/xollama-mlx.iss
+  - app/xollama-pawnio.iss
   - llama/runtime-pin-windows-mlx.txt
   - app/xollama-stop.ps1
   - app/updater/installer_script_test.go
@@ -48,5 +49,30 @@ paths:
   `C:/Program Files/NVIDIA/CUDNN/bin/x64` and, without it, panics on the first
   cuDNN op and hangs the request (eleven2go, 2026-10-08). The asset comes from
   the fork (`docs/protocols/FORK-SYNC.md`).
+- **PawnIO is not offered until `#define PawnIOOffered 1`** (`app/xollama.iss`,
+  0 since 2026-12-09: the owner ships PawnIO with opencoti's bandwidth service,
+  pinned from c14 r28). At 0 the `pawnio` task is compiled out and
+  `InstallPawnIO` logs `PawnIO: not offered in this release` and returns; the
+  release job checks that line. Guard `TestPawnIOIsOfferedOnlyWithPawnIOOffered`.
+- **PawnIO is opt-in and never blocks the install** (owner, 2026-12-08:
+  xOllama installs per user, so this is its only UAC prompt; the `pawnio` task
+  is `Flags: unchecked` and says it asks for administrator approval): `app/xollama-pawnio.iss` (`pawnio` hook) fetches the pinned
+  `PawnIO_setup.exe` (2.2.0, `PawnIOSHA256`) and runs it with `runas`
+  (`-install -silent`) after MLX, in both installers. Every failure is only
+  logged (no `MsgBox`, everything in `try`). Chosen by the `pawnio` task
+  (remembered; `/TASKS="pawnio"` silently), skipped by `/PAWNIO=skip`; a refused UAC prompt is never asked again silently
+  (`HKCU\Software\xOllama` `PawnIO=declined`, honoured by silent runs).
+  Uninstall removes it only when `PawnIO=installed`. Never change the device
+  ACL: the engine reads opencoti's SYSTEM service instead (`oc-membw-svc.exe`,
+  `Global\opencoti-membw-v1`, owner SYSTEM via `O:SY`). The ONE elevated step
+  is `app/xollama-membw.ps1` (`dontcopy`, from `{tmp}`) through the 64-bit
+  PowerShell (`{sysnative}`; a bare `powershell.exe` from the 32-bit setup put
+  the service in Program Files (x86)) with `-Dir {commonpf64}\xOllama\membw`.
+  It copies the service there, hashes the copy against `PKG_MEMBW_SHA256`, and
+  only then installs it. Never run anything from `{app}` elevated: uninstall
+  is an inline `cmd /c "..."`. Test with `scripts/gates/membw-stub` (a stand-in
+  service) and `membw-read`. The Inno Setup on pandorum is too old (no `DownloadTemporaryFile`);
+  compile checks need 6.1+ (7.1.1 was used). Guard
+  `TestTheInstallersOfferPawnIOWithoutBlocking`, `TestTheElevatedStepRunsOnlyTheCheckedBinary`.
 - Prose: `docs/features/windows-installer.md`; the release steps are in
   `docs/protocols/RELEASE.md`.

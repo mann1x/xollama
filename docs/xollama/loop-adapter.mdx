@@ -1,0 +1,51 @@
+---
+title: Looped-core adapters
+---
+
+A looped-core adapter makes a model run its middle layers more than once per
+token, with a small trained workspace between passes. Looped-Qwen3.8-27B and
+ManniX-ITA's OmnimergeLoop are built this way. It is a separate GGUF next to
+the model, about 250 MB. It is **not** a LoRA, and only the opencoti engine
+runs it.
+
+```
+FROM ./Qwen3.8-27B-OmnimergeLoop-v6-MTP-Q4_K_M.gguf
+ADAPTER ./loop-adapter-Qwen3.8-27B-OmnimergeLoop-v6-F32.gguf
+XOLLAMA {"version": 12, "loop": {"passes": 3}}
+```
+
+`xollama create` reads the adapter's header (`general.type = adapter`,
+`adapter.type = looped`) and stores it as the model's adapter layer. Upstream
+refuses every other adapter at create, and xOllama keeps that refusal. At load,
+the engine gets `--loop-adapter` with the pass count; upstream's `--lora` is
+never sent for it.
+
+## Settings
+
+| Setting | `tweak model` flag | Meaning |
+|---|---|---|
+| `loop.passes` | `--loop-passes` | 1 to 8 passes. 1 runs the base model, bit for bit. Unset uses the adapter's own default (3). |
+| `loop.cd_omega` | `--loop-cd-omega` | LoopCD-Hidden omega; 0 turns it off. Unset uses the engine's default: 0.15 at 3 passes or more, else 0. |
+| `loop.cd_ref` | `--loop-cd-ref` | `prev` (the engine's default) or `first`: which pass the last one is compared with. |
+
+The engine reads these at load, because every extra pass keeps its own cache.
+A different pass count therefore means a reload, or a different tag. A request
+cannot change it.
+
+## Memory
+
+Every extra pass adds the cache of the core's full-attention layers, at the
+model's context and cache type, and the recurrent state of its recurrent
+layers. On Qwen3.8-27B (core 24..39: 4 full-attention and 12 recurrent layers)
+that is 256 MiB of K/V at 16k f16, and 25% more recurrent state, for each pass
+past the first. The scheduler counts it, together with the adapter file, when
+it places the model.
+
+## Where it runs
+
+- The model runs on opencoti only, on an engine whose features list
+  `loop_adapter_v1`. Anywhere else the load is refused with the reason: on
+  stock llama.cpp it would run as a LoRA, or not at all. The scheduler places
+  the model only on GPUs opencoti serves.
+- The base must be a `qwen35` model; the engine's loader refuses any other.
+- Plain Ollama cannot run these tags. Label them as xOllama-only.

@@ -743,6 +743,20 @@ paths:
   `TestAMembersToolStepsAreBounded`,
   `TestAnEmptyPlanIsAskedAgainWithoutThinking`,
   `TestAnEmptyReportIsAskedAgainWithoutThinking`.
+- **A synthesizer that answers with the council's JSON is asked again once**
+  (`internal/council/jsonanswer.go`, bug-376). A reply that opens with `{`,
+  `[` or a json fence is held back by `jsonHold` (its last event too) instead
+  of streaming. If it is council JSON (`councilJSON`: an object, or a list of
+  objects, with a key in `councilKeys`: plan, briefs, tasks, route, verdict,
+  findings, outcome), it is dropped, the synthesizer gets it back as its own
+  turn plus `jsonAnswerNote`, and the second reply streams as it is, JSON or
+  not, so a turn never ends empty. Any other JSON (a user who asked for JSON)
+  is released unchanged. Logged at Warn ("answered with the council's JSON").
+  Found by G5 of v0.40.21-xollama.1: `omni-council-idle` answered its second
+  turn with the planner's task list, on c14 r25 and r26 alike;
+  `scripts/council-gate.py` now fails a JSON answer (`prose`) even when it
+  holds the number. Guards: `TestASynthesizerThatAnswersWithThePlanIsAskedAgain`,
+  `TestJSONTheUserAskedForGoesOut` (both fail with the re-ask removed).
 - **Every planner call that does not parse is asked again once** (`askPlan`,
   `internal/council/steps.go`, for `MakePlan`, `Replan` and `ReplanAgain`):
   without thinking and on the next seed, since the same seed samples the same

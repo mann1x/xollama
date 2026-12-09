@@ -658,10 +658,23 @@ func synthesize(ctx context.Context, m Model, cfg Config, d Draws, conv []api.Me
 	if cfg.testing(cycle) {
 		emit = holdBack(emit, Retest, Done)
 	}
-	return callFrom(ctx, m, cfg, emit, Request{
+	req := Request{
 		Role: Synthesizer, Round: cycle, Model: cfg.Models[Synthesizer], Host: cfg.Hosts[Synthesizer], NumCtx: numCtx(cfg, Synthesizer), Messages: msgs,
 		Seed: d.Synth.Seed, Temperature: d.Synth.Temperature, MaxTokens: maxTok(cfg, Synthesizer, cfg.Models[Synthesizer], cfg.Hosts[Synthesizer]), Think: cfg.Think[Synthesizer],
-	}, Content, turns)
+	}
+	hold := &jsonHold{}
+	out, t, err := callFrom(ctx, m, cfg, hold.wrap(emit), req, Content, turns)
+	if err == nil && hold.held {
+		if councilJSON(out) {
+			// bug-376: the plan is not the answer. Asked again once; what the
+			// second reply is goes out as it is.
+			slog.Warn("council: the synthesizer answered with the council's JSON; asked again", "round", cycle, "reply", truncate(out, 200))
+			req.Messages = append(clone(req.Messages), assistant(out), user(jsonAnswerNote))
+			return callFrom(ctx, m, cfg, emit, req, Content, turns)
+		}
+		hold.release(emit)
+	}
+	return out, t, err
 }
 
 func joinNumbered(label string, parts []string) string {
