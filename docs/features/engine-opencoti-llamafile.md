@@ -275,7 +275,9 @@ roadmap rows 57.75 to 57.80, slots approved by the owner: `hy_v4` with
 the Clef decision head, `raon1` and `ergo` on the roadmap; `qwen4exp` (Qwen4,
 llama.cpp #33626 under the existing name) came with c14 r26 (2026-12-06, after
 Flint), which declares `arch_qwen4exp_v1`: Qwen4 is served by opencoti, its MTP
-head included.
+head included. Through xOllama it loads from c14 r28 only: r26 and r27 aborted every
+Qwen4 load that had `--kv-unified` with `--max-parallel` above 1, which xOllama
+passes on every opencoti load (bug-4501, patch 0983, 2026-12-09).
 
 ### The hook
 

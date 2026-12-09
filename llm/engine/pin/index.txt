@@ -15,7 +15,20 @@
 # Moving a component is one line here plus its pin file, on a MEASUREMENT
 # (scripts/phase2-engine-ab.py, as the `ollama` user), never on a changelog.
 #
-# THIS PIN (2026-12-09, opencoti mail #2700; index 18469da3, pins 83d1feb6,
+# THIS PIN (2026-12-09, opencoti mail #2718; index c937aa9b, pins 6d1f1a96,
+# payload 6c6f9ec9): c14 r28, git tag llamafile-v0.10.5+opencoti.c14-r28, the
+# Qwen4 hotfix (bug-4501, patch 0983; tag = c14-r27 + 0983 only). Engine-only
+# re-cut: engine 2612092046001 (bare 277ad622); every CUDA, CUDA 12, sbsa,
+# Vulkan, Metal and media file is the r27 bytes at the same versions (pin
+# files: new rev, rebuilt BUILD_INFO, a gated-with row). Feature rows
+# unchanged (108). Fixes qwen4exp with --kv-unified and --max-parallel > 1,
+# which xOllama passes on every opencoti load: the non-fused delta-net path
+# lacked the key->value head repeat (GGML_ASSERT ggml_can_repeat in the fit's
+# MoE probe, f16) and an orphaned KVarN device mask had no buffer (the
+# llama-kv-cache.cpp assert at warm-up, kvarn3).
+# MEASURED: see STATE_SUMMARY.md, entry of this pin.
+#
+# THE c14 r27 PIN (2026-12-09, opencoti mail #2700; index 18469da3, pins 83d1feb6,
 # payload 60642d68): c14 r27, git tag llamafile-v0.10.5+opencoti.c14-r27.
 # Engine 2612090908001; every GPU library rebuilt (cuda 2612090758001, cuda12
 # ..002, sbsa ..003, vulkan ..004, macos ..005); media 2611012031001 (pin
@@ -489,10 +502,10 @@
 format   2
 channel  release
 tag      c14
-engine   pin/engine.txt  rev 83d1feb622e5d2bc2fd4185a7ce5805c442a6a8d  sha256 77a5865786080411791a31376174425aa784571aa6b98b2d5ee9f58b2984b1f8  version 2612090908001
-cuda     pin/cuda.txt  rev 83d1feb622e5d2bc2fd4185a7ce5805c442a6a8d  sha256 7eb01c5fa4d02b395728c69c3294dfd74fa60f262aad9ae8acaa3131a96910c4  version 2612090758001
-cuda12   pin/cuda12.txt  rev 83d1feb622e5d2bc2fd4185a7ce5805c442a6a8d  sha256 57445c2232f6c99cd3388a9c92332aa23c6e72818df357c5f4dec4d3f7bc3469  version 2612090758002
-sbsa     pin/sbsa.txt  rev 83d1feb622e5d2bc2fd4185a7ce5805c442a6a8d  sha256 5c5489839179ffa22610e794f6f43053bcb529e1124e6c1ccd6e582cbe1f2c51  version 2612090758003
-vulkan   pin/vulkan.txt  rev 83d1feb622e5d2bc2fd4185a7ce5805c442a6a8d  sha256 8e8e114bfd2c4ecdaa688a45aacb583d45f59796755e78b79c71db2da335540e  version 2612090758004
-macos    pin/macos.txt  rev 83d1feb622e5d2bc2fd4185a7ce5805c442a6a8d  sha256 7a1b96e177ca1774e599eecabf1da7b56524d086141e3b8f6aa4df89f897a90b  version 2612090758005
-media    pin/media.txt  rev 83d1feb622e5d2bc2fd4185a7ce5805c442a6a8d  sha256 0bb0d47b173115a10d89e5dbcbb9a9bf10ff0be5db837b06cf997cf9488a2268  version 2611012031001
+engine   pin/engine.txt  rev 6d1f1a96d722c85bf8c861e23d81bb17c4374c22  sha256 5e1151b384e6bf443fe970e77b7cf930406a8182fc7c0962615a96c0cab7b8f4  version 2612092046001
+cuda     pin/cuda.txt  rev 6d1f1a96d722c85bf8c861e23d81bb17c4374c22  sha256 c403db104fcc7a7f1760d0fdaecd3d34cb924bab6d4bce54c4ae2f2adec17e9c  version 2612090758001
+cuda12   pin/cuda12.txt  rev 6d1f1a96d722c85bf8c861e23d81bb17c4374c22  sha256 f0cca3c513609127d0f1d1526fc9df6be9ab8e529f0373470a93489d9d2ffaa2  version 2612090758002
+sbsa     pin/sbsa.txt  rev 6d1f1a96d722c85bf8c861e23d81bb17c4374c22  sha256 e406f95ce5fe70a698f9f0c1068d19536eb39b3c9086fafbd9d450f71733a180  version 2612090758003
+vulkan   pin/vulkan.txt  rev 6d1f1a96d722c85bf8c861e23d81bb17c4374c22  sha256 97a4d88f3acdb7d36ede370ab5dd0b42f9e30c03ac6a240306776a949e3d21a6  version 2612090758004
+macos    pin/macos.txt  rev 6d1f1a96d722c85bf8c861e23d81bb17c4374c22  sha256 2036a18704faa21929d6544c2cf578cd5e747ebe951b53d10e7a91657ac90338  version 2612090758005
+media    pin/media.txt  rev 6d1f1a96d722c85bf8c861e23d81bb17c4374c22  sha256 252d7bdee67aff656d21902232a99e949a183929fa5fd5e2d111b46ed57ac479  version 2611012031001
