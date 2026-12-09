@@ -346,6 +346,14 @@ a GGUF variant run on opencoti regardless (`opencoti-first`).
 
 ## PawnIO, opt-in
 
+**Not offered yet.** `#define PawnIOOffered 0` in `app/xollama.iss` compiles
+the `pawnio` task out and makes `InstallPawnIO` log `PawnIO: not offered in
+this release` and return, in both installers (owner, 2026-12-09: PawnIO ships
+together with opencoti's bandwidth service, which the pin carries from c14
+r28; `v0.40.21-xollama.2` ships without either). Set it to 1 to offer what
+follows. The release job checks that log line. Guard
+`TestPawnIOIsOfferedOnlyWithPawnIOOffered`.
+
 opencoti (from c14 r28, 57.105-v2) reads the system's RAM bandwidth to pick its
 CPU thread count and its MoE-cache / KV-window budgets. Windows has no
 driver-free DRAM counter, and PawnIO (namazso's signed WinRing0 replacement,

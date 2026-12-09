@@ -223,6 +223,11 @@ var
   Code: Integer;
 begin
   try
+#if !PawnIOOffered
+    // PawnIOOffered (app/xollama.iss) is 0: not offered in this release.
+    Log('PawnIO: not offered in this release; not installing');
+    exit;
+#endif
     WantDriver := PawnIOWanted();
     WantService := MemBWWanted();
     if not WantDriver and not WantService then

@@ -514,7 +514,7 @@ jobs:
           }
           # The runner has no NVIDIA GPU, so the MLX download is forced: the
           # pinned archive must arrive, pass its sha256 and unpack.
-          runInstaller (Resolve-Path dist\xOllamaSetup.exe).Path 'xOllamaSetup' @('/MLX=always', '/TASKS="pawnio"')
+          runInstaller (Resolve-Path dist\xOllamaSetup.exe).Path 'xOllamaSetup' @('/MLX=always')
           function checkMLX($when) {
             $d = "$inst\lib\ollama\mlx_cuda_v13"
             $id = if (Test-Path "$d\MLX_ID") { (Get-Content "$d\MLX_ID" -Raw).Trim() } else { '' }
@@ -523,14 +523,13 @@ jobs:
             "${when}: MLX $id, $((Get-ChildItem $d -Recurse -File | Measure-Object Length -Sum).Sum / 1MB) MB"
           }
           checkMLX 'full installer'
-          # PawnIO (app/xollama-pawnio.iss): opt-in, chosen here with
-          # /TASKS="pawnio", and never failing the install. The runner starts
-          # without it, so this is a clean install of the pinned setup; a miss
-          # is a warning, not a failed release, as it is no failed install.
-          Get-Content "$env:RUNNER_TEMP\xOllamaSetup.log" | Select-String 'PawnIO:' | ForEach-Object { $_.Line }
-          $pawn = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO' -ErrorAction SilentlyContinue
-          if ($pawn) { "PawnIO $($pawn.DisplayVersion) installed by the full installer" }
-          else { "::warning::the full installer did not install PawnIO (see the PawnIO: lines above)" }
+          # PawnIO (app/xollama-pawnio.iss) is not offered in this release
+          # (PawnIOOffered 0 in app/xollama.iss, owner 2026-12-09): the
+          # installer must say so and must not have installed it.
+          $pawnLines = Get-Content "$env:RUNNER_TEMP\xOllamaSetup.log" | Select-String 'PawnIO:' | ForEach-Object { $_.Line }
+          $pawnLines
+          if (-not ($pawnLines -match 'PawnIO: not offered in this release')) { throw "the full installer did not log that PawnIO is not offered" }
+          if (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO' -ErrorAction SilentlyContinue) { "::warning::PawnIO is installed on the runner, not by xOllama" }
           $want = (Get-Content dist\payload-id.txt -Raw).Trim()
           $got = (Get-Content "$inst\lib\ollama\PAYLOAD_ID" -Raw).Trim()
           if ($got -cne $want) { throw "installed PAYLOAD_ID [$got] is not payload-id.txt [$want]" }

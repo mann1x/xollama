@@ -49,6 +49,11 @@ paths:
   `C:/Program Files/NVIDIA/CUDNN/bin/x64` and, without it, panics on the first
   cuDNN op and hangs the request (eleven2go, 2026-10-08). The asset comes from
   the fork (`docs/protocols/FORK-SYNC.md`).
+- **PawnIO is not offered until `#define PawnIOOffered 1`** (`app/xollama.iss`,
+  0 since 2026-12-09: the owner ships PawnIO with opencoti's bandwidth service,
+  pinned from c14 r28). At 0 the `pawnio` task is compiled out and
+  `InstallPawnIO` logs `PawnIO: not offered in this release` and returns; the
+  release job checks that line. Guard `TestPawnIOIsOfferedOnlyWithPawnIOOffered`.
 - **PawnIO is opt-in and never blocks the install** (owner, 2026-12-08:
   xOllama installs per user, so this is its only UAC prompt; the `pawnio` task
   is `Flags: unchecked` and says it asks for administrator approval): `app/xollama-pawnio.iss` (`pawnio` hook) fetches the pinned

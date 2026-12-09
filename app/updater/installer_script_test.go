@@ -164,3 +164,35 @@ func TestTheInstallersOfferPawnIOWithoutBlocking(t *testing.T) {
 		t.Error("xollama-pawnio.iss must be included before CurUninstallStepChanged, which calls UninstallPawnIO")
 	}
 }
+
+// PawnIO ships with opencoti's RAM-bandwidth service, which the pin does not
+// carry yet (owner, 2026-12-09). PawnIOOffered in xollama.iss holds both back:
+// at 0 the pawnio task is compiled out and InstallPawnIO returns before it
+// asks for anything, in both installers.
+func TestPawnIOIsOfferedOnlyWithPawnIOOffered(t *testing.T) {
+	read := func(name string) string {
+		b, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	main, pawn := read("../xollama.iss"), read("../xollama-pawnio.iss")
+	def := regexp.MustCompile(`(?m)^#define PawnIOOffered ([01])$`).FindStringSubmatch(main)
+	if def == nil {
+		t.Fatal("xollama.iss must define PawnIOOffered 0 or 1")
+	}
+	if strings.Index(main, "#define PawnIOOffered") > strings.Index(main, "[Tasks]") {
+		t.Error("PawnIOOffered must be defined before [Tasks]")
+	}
+	if !regexp.MustCompile(`(?m)^#if PawnIOOffered\r?\nName: "pawnio";.*\r?\n#endif$`).MatchString(main) {
+		t.Error(`the pawnio task must be inside "#if PawnIOOffered"`)
+	}
+	install := regexp.MustCompile(`(?ms)^procedure InstallPawnIO\b.*?^end;`).FindString(pawn)
+	if !regexp.MustCompile(`(?s)^procedure InstallPawnIO\(\);.*?\nbegin\r?\n  try\r?\n#if !PawnIOOffered\r?\n[^#]*\bexit;\r?\n#endif\r?\n    WantDriver := `).MatchString(install) {
+		t.Error("InstallPawnIO must return before anything else when PawnIOOffered is 0")
+	}
+	if def[1] != "0" {
+		t.Logf("PawnIOOffered is %s: PawnIO and the bandwidth service are offered", def[1])
+	}
+}
