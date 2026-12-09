@@ -379,7 +379,7 @@ func CreateHandler(cmd *cobra.Command, args []string) error {
 		return errTypicalPDeprecated
 	}
 
-	opts, isSafetensorsCreate, err := safetensorsCreateOptions(modelfile, filename, modelName)
+	opts, isSafetensorsCreate, err := safetensorsCreateOptions(withoutLoopAdapters(modelfile), filename, modelName) // xollama-hook: loop-adapter -- its configFromModelfile refuses every ADAPTER (cmd/xollama_loop.go)
 	if err != nil {
 		return err
 	}

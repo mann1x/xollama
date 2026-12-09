@@ -41,6 +41,16 @@ paths:
   first, plus the adapter file. The test holds it to opencoti's measured
   1024 → 1536 MiB at 16k f16 for T = 1 → 3. The MTP draft context is assumed
   not to grow with T; opencoti hasn't measured that yet.
+- **The CLI's safetensors probe runs on every create.** `safetensorsCreateOptions`
+  calls upstream's `configFromModelfile`, which refuses any ADAPTER, so it is
+  given the Modelfile without the (already checked) looped lines
+  (`withoutLoopAdapters`). Unit tests of `loopAdapterLines` alone missed it;
+  the first live create did (2026-12-09). Guard
+  `TestALoopedAdapterCreateReachesTheServer` (fails with the hook removed).
+- **Live on r27** (solidPC 3090, 2026-12-09): Omnimerge-v6 Q4_K_M + the v3.1
+  adapter, T = 3: "looped core ENGAGED: layers 24..39 x T=3 (96 effective
+  layers)", 384 greedy tokens at 32.8 tok/s, coherent; predicted 18.9 GiB,
+  used about 18.1 GiB.
 - Per-request pass counts don't exist: the engine takes T at load (each pass
   keeps its own KV). A different T is a reload or another tag.
 - Untested combinations, per opencoti: `--mmproj` and KVarN caches with

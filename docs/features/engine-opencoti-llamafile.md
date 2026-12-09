@@ -401,6 +401,11 @@ first, by name: when the pin lacks the feature, when the base isn't qwen35,
 or when the server's GPU policy sets `split_mode` to `row`. Stock llama.cpp
 keeps its own failure. The `sinq` hook, `llm/engine_sinq.go`.
 
+Measured with the r27 pin (solidPC 3090, 2026-12-09): Anbeeld's
+Qwen3.5-9B-Q4_K_M-SINQ-w32-s0.5 loads with "SINQ: 200 conditioned weights,
+200 distinct F32 input diagonals" and passes `scripts/gates/bench.sh` (four
+sampled runs and one greedy, 512 tokens each, 103.8 to 110.0 tok/s).
+
 ## How the prompt cache was used
 
 When the pinned engine declares `prompt_cache_reasons_v1` (opencoti c14 r27,
@@ -420,7 +425,9 @@ of those the engine meant to reuse, and `reprocessed` how many it evaluated
 again. Stock llama.cpp, an engine without the feature, and `xollama ps` never
 show it (owner, 2026-12-07: in the response metrics, not in `ps`). The
 `prompt-cache` hook, `llm/engine_prompt_cache.go` and
-`api/xollama_prompt_cache.go`.
+`api/xollama_prompt_cache.go`. Live on r27 (2026-12-09): the first request of a
+1947-token prompt reported `none`/`no_candidate`, its repeat `slot`/`hit`
+with 1932 matched and 15 reprocessed.
 
 ## Packaging
 

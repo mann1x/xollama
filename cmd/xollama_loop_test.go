@@ -3,10 +3,13 @@ package cmd
 import (
 	"bytes"
 	"encoding/binary"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/spf13/cobra"
 
 	"github.com/ollama/ollama/parser"
 )
@@ -54,5 +57,47 @@ func TestOnlyALoopedAdapterGetsPastTheAdapterRefusal(t *testing.T) {
 	mf, _ := parser.ParseFile(strings.NewReader("FROM ./model.gguf\n"))
 	if loopAdapterLines(mf, modelfile) {
 		t.Error("a Modelfile without an ADAPTER counted as a looped one")
+	}
+}
+
+// The whole create path, not only the first refusal: a GGUF Modelfile with a
+// looped ADAPTER reaches the server (here: no server, so a connection error),
+// and never upstream's adapter refusal from configFromModelfile, which runs on
+// every create. A safetensors import with the same adapter is still refused.
+// The first live create on solidPC (2026-12-09) stopped there.
+func TestALoopedAdapterCreateReachesTheServer(t *testing.T) {
+	t.Setenv("XOLLAMA_HOST", "127.0.0.1:1")
+	run := func(t *testing.T, dir, from string) error {
+		t.Helper()
+		writeAdapterHeader(t, filepath.Join(dir, "loop.gguf"), "looped")
+		modelfile := filepath.Join(dir, "Modelfile")
+		if err := os.WriteFile(modelfile, []byte("FROM "+from+"\nADAPTER ./loop.gguf\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		cmd := &cobra.Command{}
+		cmd.Flags().String("file", modelfile, "")
+		cmd.Flags().String("quantize", "", "")
+		cmd.Flags().String("draft-quantize", "", "")
+		cmd.Flags().Bool("force", false, "")
+		cmd.SetContext(t.Context())
+		return CreateHandler(cmd, []string{"looptest"})
+	}
+
+	if err := run(t, t.TempDir(), "base"); errors.Is(err, errAdaptersUnsupported) || err == nil {
+		t.Fatalf("GGUF create with a looped adapter: %v, want it to reach the (absent) server", err)
+	}
+
+	st := t.TempDir()
+	for _, f := range []string{"config.json", "model.safetensors"} {
+		body := []byte{}
+		if f == "config.json" {
+			body = []byte(`{"architectures":["Qwen3ForCausalLM"]}`)
+		}
+		if err := os.WriteFile(filepath.Join(st, f), body, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := run(t, st, st); !errors.Is(err, errAdaptersUnsupported) {
+		t.Fatalf("safetensors import with a looped adapter: %v, want %v", err, errAdaptersUnsupported)
 	}
 }

@@ -1,9 +1,9 @@
 format     2
 component  engine
-version    2612061257001
+version    2612090908001
 repo       ManniX-ITA/opencoti-llamafile
-rev        9b64b4c5d0ae63e8cddc15ba4adda6e86ed6cb5c
-abi        ggml bac5050ddc8c58c51f0b059a7f9753b33af0ed79d355090e7c9a17ffaaaf340a
+rev        60642d68aa7ea403f1c81875be8dc85ca3e697ce
+abi        ggml c79f552c39abf03c9be5aa76ed5f439a1d5f05c57e8635035a611a18be908f67
 abi        media b099409b3029a6e380268e31d1caefa6706569961d32e72b3543fbc73903d95c
 abi        loader d6ff34022f1d3fb5af56ca0c80e3f4e552bf09f1bebdf0cb5f314a454bf38dbc
 abi-source exported
@@ -12,6 +12,7 @@ feature    slots_nonblocking_v1
 feature    drafter_state_v1
 feature    drafter_bench_v1
 feature    gpu_shared_memory_v1
+feature    vram_spill_refit_v1
 feature    kv_reservation_idle_v1
 feature    list_devices_refused_v1
 feature    clef_score_v1
@@ -21,6 +22,15 @@ feature    generation_notice_v3
 feature    generation_notice_copy_bar
 feature    kv_reservation_yield_v1
 feature    tool_call_abandon_v1
+feature    sinq_gguf_v1
+feature    kv_lowbit_v1
+feature    prompt_cache_reasons_v1
+feature    spec_dm_profit_v1
+feature    spec_draft_ubatch_v1
+feature    kvarn_window_chunk_v1
+feature    loop_adapter_v1
+feature    reasoning_loop_guard_v1
+feature    tool_call_args_replace_v1
 feature    tool_call_in_thinking_v1
 feature    capacity_readonly_v1
 feature    attach_in_response_v1
@@ -105,6 +115,6 @@ feature    images_generate_v1 x86_64 win-x86_64 macos-aarch64
 feature    sdcpp_vid_gen_v1 x86_64 win-x86_64 macos-aarch64
 feature    videos_generate_v1 x86_64 win-x86_64 macos-aarch64
 feature    videos_i2v_v1 x86_64 win-x86_64 macos-aarch64
-file  any            bin        components/engine/2612061257001/opencoti-llamafile-0.10.5-c14-bare.llamafile  86349246d3299e8492980018eb6c402fdfeac928587afc2c4085c359976b3e91  148586201
-file  win-x86_64     bin        components/engine/2612061257001/opencoti-llamafile-0.10.5-c14-win-x86_64.llamafile.exe  86349246d3299e8492980018eb6c402fdfeac928587afc2c4085c359976b3e91  148586201
-file  any            build-info components/engine/2612061257001/BUILD_INFO.engine.md  894df800bb4f7af6159bc72674c5e2d03f458d812ee1ba4e73d60aa98cdc1790  40418
+file  any            bin        components/engine/2612090908001/opencoti-llamafile-0.10.5-c14-bare.llamafile  5c7ca590d852710ff126c0e2d3f07629f93d9ff2864b764d5806c7291eca3e5a  149317203
+file  win-x86_64     bin        components/engine/2612090908001/opencoti-llamafile-0.10.5-c14-win-x86_64.llamafile.exe  5c7ca590d852710ff126c0e2d3f07629f93d9ff2864b764d5806c7291eca3e5a  149317203
+file  any            build-info components/engine/2612090908001/BUILD_INFO.engine.md  cea33078c842ebf63cb00e75aeb8500ad8ad288e258dfe400a57dc4940d2bfd8  41351

@@ -46,6 +46,23 @@ func loopAdapterLines(mf *parser.Modelfile, filename string) bool {
 	return found
 }
 
+// withoutLoopAdapters is the Modelfile safetensorsCreateOptions is asked about.
+// That function runs on EVERY create, only to tell a safetensors import apart,
+// and its configFromModelfile refuses any ADAPTER line, so a GGUF create with
+// a looped-core adapter stopped there with upstream's "LoRA adapters are no
+// longer supported" (solidPC, 2026-12-09, the first live create). By this
+// point every ADAPTER has been checked as looped (loopAdapterLines), and
+// CreateHandler still refuses an adapter on a safetensors import itself.
+func withoutLoopAdapters(mf *parser.Modelfile) *parser.Modelfile {
+	out := &parser.Modelfile{}
+	for _, c := range mf.Commands {
+		if c.Name != "adapter" {
+			out.Commands = append(out.Commands, c)
+		}
+	}
+	return out
+}
+
 // uploadLoopAdapters sends the request's adapter files to the server and
 // names them as the create request carries files.
 func uploadLoopAdapters(cmd *cobra.Command, client *api.Client, req *api.CreateRequest, p *progress.Progress, local bool) error {

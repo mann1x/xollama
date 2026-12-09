@@ -31,6 +31,8 @@ paths:
     `appendLoopAdapterArgs`.
 - The Registry row is `sinq` in `docs/protocols/UPSTREAM-SYNC.md`. The prose
   is in `docs/features/engine-opencoti-llamafile.md`, "SINQ GGUFs".
+- Live on r27 (2026-12-09, 3090): a Bartowski-SINQ Qwen3.5-9B Q4_K_M loads
+  (200 input diagonals) and passes `bench.sh`, 103.8 to 110.0 tok/s.
 - Guards: `TestASINQFileIsToldApartByItsDeclaration` and
   `TestASINQModelIsRefusedByNameWhereOpencotiCannotLoadIt`. The launch lines
   need a running engine, so they were checked only by reading the code.
