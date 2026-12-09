@@ -52,7 +52,8 @@ func TestBothInstallersFetchThePinnedMLX(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return string(b)
+		// A Windows checkout has CRLF line ends; the line anchors below expect LF.
+		return strings.ReplaceAll(string(b), "\r\n", "\n")
 	}
 	mlx, main, pages := read("../xollama-mlx.iss"), read("../xollama.iss"), read("../xollama-setup-pages.iss")
 	if !regexp.MustCompile(`DownloadTemporaryFile\('\{#PKG_MLX_URL\}', '[^']+', '\{#PKG_MLX_SHA256\}'`).MatchString(mlx) {
@@ -97,7 +98,8 @@ func TestTheInstallersOfferPawnIOWithoutBlocking(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return string(b)
+		// A Windows checkout has CRLF line ends; the line anchors below expect LF.
+		return strings.ReplaceAll(string(b), "\r\n", "\n")
 	}
 	pawn, main, pages := read("../xollama-pawnio.iss"), read("../xollama.iss"), read("../xollama-setup-pages.iss")
 	if !regexp.MustCompile(`PawnIOSHA256 = '[0-9a-f]{64}';`).MatchString(pawn) ||
@@ -175,7 +177,8 @@ func TestPawnIOIsOfferedOnlyWithPawnIOOffered(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return string(b)
+		// A Windows checkout has CRLF line ends; the line anchors below expect LF.
+		return strings.ReplaceAll(string(b), "\r\n", "\n")
 	}
 	main, pawn := read("../xollama.iss"), read("../xollama-pawnio.iss")
 	def := regexp.MustCompile(`(?m)^#define PawnIOOffered ([01])$`).FindStringSubmatch(main)
