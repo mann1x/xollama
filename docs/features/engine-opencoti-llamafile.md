@@ -277,7 +277,9 @@ llama.cpp #33626 under the existing name) came with c14 r26 (2026-12-06, after
 Flint), which declares `arch_qwen4exp_v1`: Qwen4 is served by opencoti, its MTP
 head included. Through xOllama it loads from c14 r28 only: r26 and r27 aborted every
 Qwen4 load that had `--kv-unified` with `--max-parallel` above 1, which xOllama
-passes on every opencoti load (bug-4501, patch 0983, 2026-12-09).
+passes on every opencoti load (bug-4501, patch 0983, 2026-12-09). From c14 r29 an
+auto MTP head that does not fit beside the weights is kept and measured instead of
+dropped (bug-4503: Qwen4 on the RX 9070 XT ran at half speed without it).
 
 ### The hook
 
