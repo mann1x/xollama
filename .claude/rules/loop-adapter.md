@@ -53,9 +53,11 @@ paths:
   used about 18.1 GiB.
 - Per-request pass counts don't exist: the engine takes T at load (each pass
   keeps its own KV). A different T is a reload or another tag.
-- Untested combinations, per opencoti: `--mmproj` and KVarN caches with
-  T > 1. They aren't refused; get them run before tags that ship mmproj are
-  published.
+- KVarN with T > 1: r27 and r28 abort at load with kvarn3 (bug-4506); c14 r29
+  loads it, measured 2026-12-10 on the 3090 (`OLLAMA_KV_CACHE_TYPE=kvarn3`,
+  T = 3, ENGAGED, 384 greedy tokens at 31.3 tok/s, 0 asserts; r28 aborted).
+- Still untested, per opencoti: `--mmproj` with T > 1. It isn't refused; get it
+  run before tags that ship mmproj are published.
 - Registry row `loop-adapter`; user docs `docs/xollama/loop-adapter.mdx`.
 
 ```sh

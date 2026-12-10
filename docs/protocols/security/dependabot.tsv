@@ -92,7 +92,9 @@ GHSA-8452-54wp-rmv6	high	development	app/ui/app/package-lock.json	storybook	>= 9
 GHSA-f2ph-cmg5-wxc8	critical	development	app/ui/app/package-lock.json	storybook	>= 9.0.0, < 9.1.21	9.1.21	2026-10-23	Storybook: Missing origin validation in Storybook preview allows code injection from malicious websites
 GHSA-mjf5-7g4m-gx5w	high	development	app/ui/app/package-lock.json	storybook	>= 8.7.0-alpha.0, < 9.1.19	9.1.19	2026-09-18	Storybook Dev Server is Vulnerable to WebSocket Hijacking
 GHSA-px85-f4q5-jh77	high	development	app/ui/app/package-lock.json	storybook	>= 9.0.0, < 9.1.21	9.1.21	2026-10-23	Storybook dev server vulnerable to code injection from the local network
+GHSA-343g-5v7x-x325	high	development	app/ui/app/package-lock.json	tar	< 8.0.0	8.0.0	2026-12-09	node-tar: Uncapped linkpath drives quadratic getDirs in async path reservation causing uncatchable OOM DoS
 GHSA-34x7-hfp2-rc4v	high	development	app/ui/app/package-lock.json	tar	< 7.5.7	7.5.7	2026-09-18	node-tar Vulnerable to Arbitrary File Creation/Overwrite via Hardlink Path Traversal
+GHSA-5qxq-cgm8-6j7r	high	development	app/ui/app/package-lock.json	tar	< 8.0.0	8.0.0	2026-12-09	node-tar async extract: deep symlink linkpath reaches quadratic getDirs, causing uncatchable heap-exhaustion DoS
 GHSA-7c32-79xj-j3jp	high	development	app/ui/app/package-lock.json	tar	< 8.0.2	8.0.2	2026-12-05	node-tar: A small archive exhausts memory or CPU through path-reservation bookkeeping
 GHSA-83g3-92jg-28cx	high	development	app/ui/app/package-lock.json	tar	< 7.5.8	7.5.8	2026-09-18	Arbitrary File Read/Write via Hardlink Target Escape Through Symlink Chain in node-tar Extraction
 GHSA-8qq5-rm4j-mr97	high	development	app/ui/app/package-lock.json	tar	<= 7.5.2	7.5.3	2026-09-18	node-tar is Vulnerable to Arbitrary File Overwrite and Symlink Poisoning via Insufficient Path Sanitization
