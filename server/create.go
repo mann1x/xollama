@@ -889,7 +889,7 @@ func createModel(ctx context.Context, r api.CreateRequest, name model.Name, base
 				config.ModelFormat = cmp.Or(config.ModelFormat, "gguf")
 				config.ModelFamily = cmp.Or(config.ModelFamily, layer.GGUF.Architecture())
 				config.ModelType = cmp.Or(config.ModelType, format.HumanNumber(layer.parameterCount))
-				config.FileType = cmp.Or(config.FileType, layer.GGUF.FileType().String())
+				config.FileType = createFileType(config.FileType, layer.GGUF) // xollama-hook: quant-level -- a stale "unknown" takes the model GGUF's (server/xollama_quant.go)
 				architecture := layer.GGUF.Architecture()
 				if !slices.Contains(config.ModelFamilies, architecture) {
 					config.ModelFamilies = append(config.ModelFamilies, architecture)
