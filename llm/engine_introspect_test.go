@@ -96,6 +96,7 @@ func TestEveryOpencotiRouteIsReachable(t *testing.T) {
 		"gpu/peers":                  {"GET"},
 		"apply-template":             {"POST"},
 		"tokenize":                   {"POST"},
+		"opencoti/records/clear":     {"POST"},
 	} {
 		if got := engineRoutesFor(path); !slices.Equal(got, want) {
 			t.Errorf("%s: methods %v, want %v", path, got, want)

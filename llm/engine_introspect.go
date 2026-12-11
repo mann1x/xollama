@@ -108,6 +108,9 @@ var engineRoutes = []engineRoute{
 	{http.MethodPost, "lock/acquire"},
 	{http.MethodPost, "lock/release"},
 	{http.MethodPost, "lock/renew"},
+	// Deletes the loaded model's MoE, drafter and auto-MTP records; the next
+	// load measures again (records_clear_v1, c14 r30).
+	{http.MethodPost, "opencoti/records/clear"},
 }
 
 // engineIDSegment is what may stand in a {…} segment: the engine's own id

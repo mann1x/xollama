@@ -3097,7 +3097,7 @@ func (s *Server) PsHandler(c *gin.Context) {
 			Family:            m.Config.ModelFamily,
 			Families:          m.Config.ModelFamilies,
 			ParameterSize:     m.Config.ModelType,
-			QuantizationLevel: m.Config.FileType,
+			QuantizationLevel: modelQuantization(m), // xollama-hook: quant-level -- the model GGUF's where the config says "unknown"
 		}
 
 		contextLength := v.contextLength

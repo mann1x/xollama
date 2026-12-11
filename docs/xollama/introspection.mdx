@@ -100,6 +100,7 @@ curl -s -X DELETE 'localhost:22434/api/engine?model=qwen3:8b&endpoint=sessions/r
 | `DELETE` | `sessions/{id}` |
 | `POST` | `elastic`, `props`, `lora-adapters`, `slots/{id}`, `lock/acquire`, `lock/release`, `lock/renew` |
 | `POST` | `tokenize`, `detokenize`, `apply-template` — what a PolyKV client needs to build a prefix |
+| `POST` | `opencoti/records/clear` — deletes the loaded model's MoE, drafter and auto-MTP records; the next load measures again (opencoti c14 r30, `records_clear_v1`) |
 
 An id in the path uses the engine's own alphabet: letters, digits, `.`, `_`,
 `~` and `-`. An id with any other character, a `/` for instance, goes in the

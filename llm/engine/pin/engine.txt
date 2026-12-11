@@ -1,8 +1,8 @@
 format     2
 component  engine
-version    2612101820001
+version    2612111329001
 repo       ManniX-ITA/opencoti-llamafile
-rev        9903f5d47b389506e28cdff22da875178d628a24
+rev        0bb4b0090952f899d7209ac986f98a98375dd735
 abi        ggml c79f552c39abf03c9be5aa76ed5f439a1d5f05c57e8635035a611a18be908f67
 abi        media b099409b3029a6e380268e31d1caefa6706569961d32e72b3543fbc73903d95c
 abi        loader d6ff34022f1d3fb5af56ca0c80e3f4e552bf09f1bebdf0cb5f314a454bf38dbc
@@ -13,6 +13,7 @@ feature    drafter_state_v1
 feature    drafter_bench_v1
 feature    gpu_shared_memory_v1
 feature    vram_spill_refit_v1
+feature    records_clear_v1
 feature    kv_reservation_idle_v1
 feature    list_devices_refused_v1
 feature    clef_score_v1
@@ -115,6 +116,6 @@ feature    images_generate_v1 x86_64 win-x86_64 macos-aarch64
 feature    sdcpp_vid_gen_v1 x86_64 win-x86_64 macos-aarch64
 feature    videos_generate_v1 x86_64 win-x86_64 macos-aarch64
 feature    videos_i2v_v1 x86_64 win-x86_64 macos-aarch64
-file  any            bin        components/engine/2612101820001/opencoti-llamafile-0.10.5-c14-bare.llamafile  9dab598e865e3e470851a558dac7b79217081377b7f7608bdfebc0b9ffea6a76  149323730
-file  win-x86_64     bin        components/engine/2612101820001/opencoti-llamafile-0.10.5-c14-win-x86_64.llamafile.exe  9dab598e865e3e470851a558dac7b79217081377b7f7608bdfebc0b9ffea6a76  149323730
-file  any            build-info components/engine/2612101820001/BUILD_INFO.engine.md  274f1cad5efd194fc049b405f2f4a62da51e1c68a92177fbdae23344c63de043  46205
+file  any            bin        components/engine/2612111329001/opencoti-llamafile-0.10.5-c14-bare.llamafile  fae9c926bfab12b6e9ce5f3150d876f3772959a009703359ea43330635525e93  149390377
+file  win-x86_64     bin        components/engine/2612111329001/opencoti-llamafile-0.10.5-c14-win-x86_64.llamafile.exe  fae9c926bfab12b6e9ce5f3150d876f3772959a009703359ea43330635525e93  149390377
+file  any            build-info components/engine/2612111329001/BUILD_INFO.engine.md  ae6007be699ca6aa31ed75a0838175584f10cf27de19d18c87981c42f2cec2fe  49676
