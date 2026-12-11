@@ -31,6 +31,17 @@ paths:
   llama-server's chat body into OpenAI's for an `openai-chat` runner
   (`n_predict` becomes `max_tokens`, a negative `seed` is dropped). Never
   special-case a runner in `llama_server.go`.
+- **Inline reasoning is split in the shim** (`llm/runner_reasoning.go`): for a
+  request with `enable_thinking: true` whose reply starts with `content`, the
+  text up to `</think>` becomes `reasoning_content` (stream and whole reply),
+  as llama-server does for a think block the prompt opened. A reply that
+  starts with `reasoning_content` is passed through. RustingStrata 1.8.2's
+  Raon path needs it. Guard: `TestTheShimMovesInlineReasoningToTheThinkingChannel`
+  (fails without `ModifyResponse`).
+- **Publishing a runner release**: `--latest=false` (install.sh reads
+  `releases/latest`), `--target` a commit whose `discord-announce.yaml` skips
+  non-`v*` tags; the updater reads 100 releases per page, `runners.Feed`
+  follows `Link: next` (`maxFeedPages`).
 - **Routing**: a model's own engine first; then opencoti for what its pin
   serves; then `runnerClaim` (before `archEngine` in `launchXollama`): the
   first runner in claim order that claims the architecture and has an enabled
@@ -59,7 +70,7 @@ paths:
 
 ```sh
 go test ./runners/
-go test ./llm/ -run 'Shim|LaunchPlan|CustomRunner'
+go test ./llm/ -run 'Shim|LaunchPlan|CustomRunner|Reasoning'
 go test ./server/ -run 'Runner|Claims|ChatOnly'
 go test ./cmd/tweak/ -run 'EngineSetting'
 ```

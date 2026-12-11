@@ -135,6 +135,8 @@ What to expect on it:
 - It renders the model's chat template itself and returns reasoning and tool
   calls already parsed. xOllama's own template, parser, think budget and
   generation notices do not apply.
+- On Raon, 1.8.2 returns the reasoning inside the answer text. xOllama's shim
+  moves it back to the thinking channel (see "How xOllama talks to it").
 - Raw `/api/generate` and embeddings are refused by name: it has no raw-prompt
   or embedding route.
 - DeepSeek, GLM, Hy4, Kolibri, Raon and Gemma 4 decode greedily: sampling
@@ -241,7 +243,17 @@ the model carries. **`llama-server`**: the runner takes raw prompts on
 The runner listens on its own port. In front of it xOllama puts a shim, a
 small proxy in xOllama's process, that maps each route xOllama asks for onto
 the manifest's route and answers a route the runner lacks with the refusal.
-The runner never sees a request for a job it did not declare. The runner's
+The runner never sees a request for a job it did not declare.
+
+To an `openai-chat` runner the shim speaks OpenAI's dialect: llama-server's
+`n_predict` becomes `max_tokens`, and a negative `seed` (llama-server's
+"random") is left out. When xOllama asks for thinking
+(`chat_template_kwargs.enable_thinking: true`) and the runner's reply starts
+with `content` rather than `reasoning_content`, the shim takes the reply as
+reasoning written inline after a prompt that opened the think block, as
+llama-server does: everything up to `</think>` goes to `reasoning_content`, a
+leading `<think>` is dropped, and a reply cut before `</think>` is all
+reasoning. A runner that splits its own reasoning is passed on untouched. The runner's
 process joins the same job object as xOllama's own engines, so it ends with
 the server, and xOllama stops it the way it stops them. The `unload` route is
 declared for later use; xOllama does not call it yet.
@@ -254,3 +266,20 @@ platform (the manifest, the executable, the licence and a `CREDITS.md`
 naming the upstream and how this build was made) and `sha256sum.txt`. Every
 release cycle starts by checking each published runner against its upstream
 (`docs/protocols/RELEASE.md`).
+
+The release shares the repository with xOllama's own, so it is made so that
+nothing reads it as one:
+
+```sh
+scripts/runners/<name>/package.sh <version> <work-dir>      # <work-dir>/dist
+gh release create runner-<name>-<version> <work-dir>/dist/* -R mann1x/xollama \
+  --target <a dev commit> --latest=false --title "Runner: <name> <version>" --notes-file <notes>
+```
+
+- `--latest=false`: `scripts/install.sh` downloads from `releases/latest`.
+- `discord-announce.yaml` announces only `v*` tags; a release event runs the
+  workflow file of the tag's commit, so `--target` names a commit that has
+  that guard (2026-12-12 or later).
+- The desktop updater and `xollama runners add` both list releases and skip
+  tags that are not theirs (`v*`, `runner-*`); both read up to 100 per page,
+  `runners add` following further pages.

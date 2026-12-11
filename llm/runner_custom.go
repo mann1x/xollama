@@ -275,17 +275,20 @@ func shimRoutes(m runners.Manifest) map[string]struct{ job, route string } {
 // into OpenAI's for an openai-chat runner: a positive n_predict becomes
 // max_tokens, and a negative seed (llama-server's "random") is dropped, as
 // OpenAI takes only seeds from 0. Every other field is passed as it is.
-func toOpenAIChat(r *http.Request) error {
+// It reports whether the request asks the template to think.
+func toOpenAIChat(r *http.Request) (bool, error) {
 	if r.Body == nil {
-		return nil
+		return false, nil
 	}
 	data, err := io.ReadAll(r.Body)
 	r.Body.Close()
 	if err != nil {
-		return err
+		return false, err
 	}
+	thinking := false
 	var body map[string]json.RawMessage
 	if json.Unmarshal(data, &body) == nil {
+		thinking = thinkingRequested(body)
 		changed := false
 		var n float64
 		if raw, ok := body["n_predict"]; ok && json.Unmarshal(raw, &n) == nil {
@@ -308,7 +311,7 @@ func toOpenAIChat(r *http.Request) error {
 	r.Body = io.NopCloser(bytes.NewReader(data))
 	r.ContentLength = int64(len(data))
 	r.Header.Set("Content-Length", strconv.Itoa(len(data)))
-	return nil
+	return thinking, nil
 }
 
 // startRunnerShim listens on a free loopback port and forwards to the runner.
@@ -321,7 +324,8 @@ func startRunnerShim(m runners.Manifest, runnerPort, numCtx, parallel int) (*htt
 			pr.Out.URL.Path = routes[pr.In.URL.Path].route
 			pr.Out.URL.RawPath = ""
 		},
-		FlushInterval: -1,
+		FlushInterval:  -1,
+		ModifyResponse: splitThinkingResponse,
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
 			// The runner is not up yet, or gone: llama-server's client reads a
 			// 503 on /health as "still loading".
@@ -334,10 +338,14 @@ func startRunnerShim(m runners.Manifest, runnerPort, numCtx, parallel int) (*htt
 		switch {
 		case known && rt.route != "":
 			if r.URL.Path == "/v1/chat/completions" && m.Protocol == runners.ProtocolOpenAIChat {
-				if err := toOpenAIChat(r); err != nil {
+				thinking, err := toOpenAIChat(r)
+				if err != nil {
 					w.WriteHeader(http.StatusBadRequest)
 					_ = json.NewEncoder(w).Encode(map[string]any{"error": map[string]any{"message": err.Error(), "code": 400}})
 					return
+				}
+				if thinking {
+					r = withSplitThinking(r)
 				}
 			}
 			proxy.ServeHTTP(w, r)

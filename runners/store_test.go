@@ -229,10 +229,17 @@ func TestInstallPublished(t *testing.T) {
 	asset := AssetName("strata", "1.8.2", HostPlatform())
 	sum := sha256.Sum256(archive)
 	mux := http.NewServeMux()
+	// Two pages: the newest release is on the second, behind an xOllama one.
+	var srvURL string
 	mux.HandleFunc("/releases", func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprint(w, `[{"tag_name":"runner-strata-1.8.2"},{"tag_name":"runner-strata-1.7.0"},
-			{"tag_name":"runner-strata-1.9.0-rc1","prerelease":true},{"tag_name":"v0.40.21-xollama.4"},
-			{"tag_name":"runner-strata-2.0.0","draft":true}]`)
+		if r.URL.Query().Get("page") == "2" {
+			fmt.Fprint(w, `[{"tag_name":"runner-strata-1.8.2"},{"tag_name":"runner-strata-1.7.0"},
+				{"tag_name":"runner-strata-1.9.0-rc1","prerelease":true},
+				{"tag_name":"runner-strata-2.0.0","draft":true}]`)
+			return
+		}
+		w.Header().Set("Link", `<`+srvURL+`/releases?page=2>; rel="next", <`+srvURL+`/releases?page=2>; rel="last"`)
+		fmt.Fprint(w, `[{"tag_name":"v0.40.21-xollama.4"}]`)
 	})
 	mux.HandleFunc("/dl/runner-strata-1.8.2/sha256sum.txt", func(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprintf(w, "%s  %s\n", hex.EncodeToString(sum[:]), asset)
@@ -240,6 +247,7 @@ func TestInstallPublished(t *testing.T) {
 	mux.HandleFunc("/dl/runner-strata-1.8.2/"+asset, func(w http.ResponseWriter, r *http.Request) { w.Write(archive) })
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
+	srvURL = srv.URL
 	f := Feed{API: srv.URL + "/releases", Download: srv.URL + "/dl"}
 
 	if v, err := f.Latest(context.Background(), "strata", false); err != nil || v != "1.8.2" {

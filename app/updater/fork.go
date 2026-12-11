@@ -62,8 +62,11 @@ import (
 
 const (
 	// forkReleasesURL lists the fork's releases, newest first. It is the
-	// list endpoint and not /releases/latest on purpose; see (2) above.
-	forkReleasesURL = "https://api.github.com/repos/mann1x/xollama/releases?per_page=10"
+	// list endpoint and not /releases/latest on purpose; see (2) above. The
+	// page is GitHub's largest: the same repository publishes the
+	// runner-<name>-<version> releases `xollama runners add` installs from,
+	// and with ten a few of them would push the newest xOllama off the page.
+	forkReleasesURL = "https://api.github.com/repos/mann1x/xollama/releases?per_page=100"
 
 	// upstreamUpdateCheckURL is the value updater.go declares for
 	// UpdateCheckURLBase. It is repeated here rather than referenced so that an

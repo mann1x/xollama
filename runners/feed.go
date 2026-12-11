@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"regexp"
 	"strings"
 
 	"github.com/ollama/ollama/internal/fsowner"
@@ -61,8 +62,23 @@ func (f Feed) List(ctx context.Context) ([]Published, error) {
 		Draft      bool   `json:"draft"`
 		Prerelease bool   `json:"prerelease"`
 	}
-	if err := f.getJSON(ctx, f.API, &rel); err != nil {
-		return nil, err
+	// The repository's own xOllama releases share the list: follow GitHub's
+	// pages (Link: rel="next") so a runner released long ago is still found.
+	for url, page := f.API, 0; url != "" && page < maxFeedPages; page++ {
+		var batch []struct {
+			Tag        string `json:"tag_name"`
+			Draft      bool   `json:"draft"`
+			Prerelease bool   `json:"prerelease"`
+		}
+		data, next, err := f.getPage(ctx, url)
+		if err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal(data, &batch); err != nil {
+			return nil, fmt.Errorf("GET %s: %w", url, err)
+		}
+		rel = append(rel, batch...)
+		url = next
 	}
 	var out []Published
 	for _, r := range rel {
@@ -171,27 +187,35 @@ func (f Feed) client() *http.Client {
 }
 
 func (f Feed) get(ctx context.Context, url string) ([]byte, error) {
+	data, _, err := f.getPage(ctx, url)
+	return data, err
+}
+
+// maxFeedPages bounds the release listing: 10 pages of 100.
+const maxFeedPages = 10
+
+var nextLinkRE = regexp.MustCompile(`<([^>]+)>;\s*rel="next"`)
+
+// getPage GETs url and returns the body and the next page's URL, if any.
+func (f Feed) getPage(ctx context.Context, url string) ([]byte, string, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	resp, err := f.client().Do(req)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("GET %s: %s", url, resp.Status)
+		return nil, "", fmt.Errorf("GET %s: %s", url, resp.Status)
 	}
-	return io.ReadAll(io.LimitReader(resp.Body, 16<<20))
-}
-
-func (f Feed) getJSON(ctx context.Context, url string, v any) error {
-	data, err := f.get(ctx, url)
-	if err != nil {
-		return err
+	data, err := io.ReadAll(io.LimitReader(resp.Body, 16<<20))
+	next := ""
+	if m := nextLinkRE.FindStringSubmatch(resp.Header.Get("Link")); m != nil {
+		next = m[1]
 	}
-	return json.Unmarshal(data, v)
+	return data, next, err
 }
 
 // InstallPublished fetches a runner version from the feed (the newest when
