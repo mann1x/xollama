@@ -20,7 +20,8 @@ paths:
   alphabet — no `/`, `%` or whitespace; an id with those goes in the body of
   `sessions/close` / `sessions/resize`). `ValidEngineEndpoint` refuses anything
   else with a 400 before a connection is opened. A route the engine gains gets
-  its row here, with its method, in the same commit.
+  its row here, with its method, in the same commit (latest: `POST
+  opencoti/records/clear`, `records_clear_v1`, c14 r30).
 - **Inference stays out.** `/completion`, the OpenAI and Anthropic shapes,
   embeddings, rerank and infill are served by xollama through the scheduler; a
   request behind its back is work the scheduler cannot see. `/cors-proxy` and
