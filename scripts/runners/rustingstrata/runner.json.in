@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "name": "rustingstrata",
+  "version": "@VERSION@",
+  "protocol": "openai-chat",
+  "upstream": "https://github.com/RustingStudio/RustingStrata",
+  "license": {
+    "file": "LICENSE.md",
+    "credit": "Uses RustingStrata by Vasyl Trefilov."
+  },
+  "files": [
+    {
+      "platform": "linux-amd64",
+      "path": "rustingstrata",
+      "sha256": "@SHA_LINUX_AMD64@"
+    },
+    {
+      "platform": "windows-amd64",
+      "path": "rustingstrata.exe",
+      "sha256": "@SHA_WINDOWS_AMD64@"
+    }
+  ],
+  "backends": [
+    "cuda",
+    "vulkan",
+    "hip"
+  ],
+  "architectures": [
+    "deepseek41",
+    "glm5-next",
+    "hy_v4_flash",
+    "inkling2",
+    "inkling2_loop",
+    "kolibri1",
+    "raon1"
+  ],
+  "launch": {
+    "args": [
+      "serve",
+      "--model",
+      "{model}",
+      "--addr",
+      "127.0.0.1:{port}",
+      "--gpu",
+      "--backend",
+      "{backend}",
+      "--device",
+      "{devices}",
+      "--ctx",
+      "{num_ctx}",
+      "--parallel",
+      "{parallel}",
+      "--mmproj",
+      "{mmproj}",
+      "--models-dir",
+      "{state}/models",
+      "--no-webui"
+    ],
+    "env": {
+      "XDG_CACHE_HOME": "{state}/cache",
+      "XDG_DATA_HOME": "{state}/data",
+      "STRATA_NO_UPDATE_CHECK": "1",
+      "STRATA_NVRTC": "{nvrtc}"
+    }
+  },
+  "routes": {
+    "health": "/health",
+    "chat": "/v1/chat/completions",
+    "tokenize": "/tokenize",
+    "detokenize": "/detokenize",
+    "props": "/props",
+    "unload": "/api/unload"
+  },
+  "reset": [
+    "{state}/cache"
+  ],
+  "version_args": [
+    "--version"
+  ]
+}

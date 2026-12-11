@@ -313,6 +313,18 @@ fork's unit test replaying the exact pandorum log at every chunk size.
 `tool_choice none` and `repeat_last_n` each got a live request against a started
 server on both engines, with the control value shown.
 
+**The custom-runner round, at the start of every release cycle.** Before the
+impact analysis, check every custom runner xOllama provides (the
+`runner-<name>-<version>` releases in mann1x/xollama, listed in
+`docs/xollama/runners.mdx`) against its upstream: the newest upstream release,
+what changed (architectures, backends, API routes, licence), and whether our
+build still targets the same glibc floor and CPU level. A newer upstream
+release is rebuilt and published as a new `runner-<name>-<version>` release
+(the runner's own build recipe, the manifest, `sha256sum.txt`, the upstream
+licence and credit), checked by the runner gate, and the runner's default
+version moved in the same PR. A runner that is not moved is named in
+`STATE_SUMMARY.md` with the reason (owner, 2026-12-11).
+
 **The security check, every release, candidates included.** Run
 `scripts/security-check.sh` on `dev`. It fetches the open Dependabot alerts
 and runs govulncheck on the release toolchain, writes both into

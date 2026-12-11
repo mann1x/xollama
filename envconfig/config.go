@@ -594,6 +594,9 @@ func AsMap() map[string]EnvVar {
 	ret["XOLLAMA_MAX_LOADED_DECISION_MODELS"] = EnvVar{"XOLLAMA_MAX_LOADED_DECISION_MODELS", MaxLoadedDecisionModels(), "Decision models loaded at once (default 1; 0, or XOLLAMA_ENGINE=llamacpp, shares OLLAMA_MAX_LOADED_MODELS)"}
 	// xollama-hook: preload
 	ret["XOLLAMA_PRELOAD_MODELS"] = EnvVar{"XOLLAMA_PRELOAD_MODELS", PreloadModels(), "Models loaded when the server starts, comma separated; each stays loaded for its own keep_alive (xollama tweak model --keep-alive)"}
+	// xollama-hook: runners
+	ret["XOLLAMA_RUNNERS"] = EnvVar{"XOLLAMA_RUNNERS", RunnersDir(), "Where custom runners are installed (default ~/.ollama/runners of the server's account); see xollama runners"}
+	ret["XOLLAMA_RUNNERS_REPO"] = EnvVar{"XOLLAMA_RUNNERS_REPO", Var("XOLLAMA_RUNNERS_REPO"), "GitHub repository (owner/name) xollama runners add downloads runner releases from (default mann1x/xollama)"}
 	return ret
 }
 

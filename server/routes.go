@@ -2622,6 +2622,9 @@ func (s *Server) GenerateRoutes() (http.Handler, error) {
 	r.POST(api.XollamaMoECacheForgetPath, s.MoECacheForgetHandler)
 	r.POST(api.XollamaMediaPullPath, s.MediaPullHandler) // xollama-hook: media
 	r.POST(api.XollamaNoticePath, s.NoticeHandler)       // xollama-hook: notices
+	// xollama-hook: runners — see server/xollama_runners.go
+	r.GET(api.XollamaRunnersPath, s.RunnersHandler)
+	r.POST(api.XollamaRunnersPath, s.RunnersHandler)
 	r.GET("/api/status", s.StatusHandler)
 	// Codex uses this existing Ollama listener for both native and Ollama
 	// models. The proxy selects the upstream per request.
@@ -3364,6 +3367,11 @@ const (
 )
 
 func chatModeForModel(m *Model) chatExecutionMode {
+	// xollama-hook: runners — a custom runner that takes chat but no raw
+	// prompt renders and parses itself (server/xollama_runner_route.go).
+	if runnerChatOnly(m) {
+		return chatExecutionModeNative
+	}
 	if m.IsMLX() || usesOllamaRenderedChat(m) {
 		return chatExecutionModeRendered
 	}

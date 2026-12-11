@@ -471,6 +471,13 @@ func engineDevices(gpus []ml.DeviceInfo) []engine.Device {
 
 // startLlamaServer spawns the upstream llama-server process with appropriate CLI flags.
 func startLlamaServer(launch llamaServerLaunchConfig, out io.Writer) (cmd *exec.Cmd, port int, usedOpencoti bool, err error) {
+	// xollama-hook: runners — a model whose engine names a custom runner starts
+	// that runner behind its shim (llm/runner_custom.go). Only a model's own
+	// engine, or a runner's architecture claim, names one.
+	if pin := launch.config.enginePin(); IsCustomRunner(pin) {
+		cmd, port, err = startCustomRunner(launch, pin, out)
+		return cmd, port, false, err
+	}
 	exe, findErr := FindLlamaServer()
 	if findErr != nil {
 		// xollama-hook: stockless — macOS ships no stock llama-server; opencoti

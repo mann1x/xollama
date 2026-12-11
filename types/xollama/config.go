@@ -19,6 +19,7 @@ package xollama
 import (
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"slices"
 )
 
@@ -377,6 +378,20 @@ const (
 
 var validEngines = []string{EngineOpencoti, EngineLlamaCpp}
 
+// customEngineRE is a custom runner's name (runners.ValidName, which this
+// package cannot import): the model then runs on that runner
+// (plans/custom-runners.md). Whether it is installed is the load's question.
+var customEngineRE = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{1,31}$`)
+
+// IsCustomEngine reports whether an engine value names a custom runner.
+func IsCustomEngine(name string) bool {
+	switch name {
+	case EngineOpencoti, EngineLlamaCpp, "llama.cpp", "mlx", "auto", "stock":
+		return false
+	}
+	return customEngineRE.MatchString(name)
+}
+
 // KV residency tactics. Taken from the engine's own parser -- it answers a bad
 // value with "--kv-residency-mode must be auto|head|window" -- and not from
 // documentation, so this list is a measurement of the artifact.
@@ -422,8 +437,8 @@ func (c *Config) Validate() error {
 	if err := c.Media.validate(c.Engine); err != nil {
 		return err
 	}
-	if c.Engine != "" && !slices.Contains(validEngines, c.Engine) {
-		return fmt.Errorf("xollama config: unknown engine %q (want one of %v)", c.Engine, validEngines)
+	if c.Engine != "" && !slices.Contains(validEngines, c.Engine) && !IsCustomEngine(c.Engine) {
+		return fmt.Errorf("xollama config: unknown engine %q (want one of %v, or a custom runner's name: xollama runners)", c.Engine, validEngines)
 	}
 	// Unlike a cache type, this IS a closed set: both engines take the same
 	// three words and a fourth would be rejected by the engine's own parser

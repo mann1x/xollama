@@ -44,6 +44,7 @@ was run.
 | the Windows app, installer or updater (`app/`) | G9 |
 | the image (`Dockerfile.xollama`, `scripts/docker-assemble.sh`, its workflow) | G10 |
 | the macOS app or its build (`scripts/build_darwin.sh`, `app/darwin/`) | G11 |
+| custom runners (`runners/`, `llm/runner_custom*.go`, `server/xollama_runner*.go`, `cmd/tweak/runners.go`), or a runner release moved | G13 |
 | an upstream or fork sync | no set of its own: the rows of the paths the merge moved, read off the release's diff like any other change (owner, 2026-10-25; this row read "G1 to G5, G9, G10" until then, and was followed for v0.40.11 instead of the analysis) |
 | docs, plans, `.claude/`, `.wolf/` only | G1 |
 
@@ -1310,6 +1311,30 @@ it installs, and a GPU load runs on opencoti with the shipped dlopen helper.
   `30292f73` (`0.40.12-xollama.1`). The arm64 manifest differs between the
   registries only in the compressed base layer (same config `9e3a9255`, so
   the same uncompressed layers; each registry got its own push).
+
+### G13. Custom runners
+
+`scripts/gates/runners-wrap.sh` (root, under `claude-hooks-res run
+solidpc:exclusive --perf`) runs `scripts/gates/runners-live.sh` as `ollama` on
+a side server (:22999, scratch store and runners directory). It installs the
+runner with `xollama runners add --dir`. A CONTROL model, a GGUF opencoti also
+serves, is pinned to the runner with `tweak model --engine=<runner>`: 320
+tokens, thinking on and off, a tool call. Then `/api/generate` raw and
+`/api/embed` must be refused by name, and `runners remove` refused while
+loaded. A CLAIMED model, of an architecture the pinned opencoti lacks and the
+runner claims, must be served by the runner with no engine stated (320
+tokens), and go back to stock with `--claims=false`.
+
+- **Baseline** (dev, 2026-12-11, RustingStrata 1.8.2 built in AlmaLinux 8,
+  3090, c14 r30): CONTROL Qwen3.5-4B Q6_K on the runner, 320 tokens 95.8 tok/s
+  (think off), thinking 661 chars then "391" (think on), the tool call
+  `get_weather{"city":"Rome"}`; raw generate and embed refused ("runner
+  rustingstrata 1.8.2 does not support …"); remove refused (1 loaded).
+  CLAIMED Raon-1 mini IQ4_XS (`raon1`): claimed (Warn "served by a custom
+  runner"), 320 tokens 30.0 tok/s, greedy; its reasoning comes back inside
+  the content (RustingStrata does not split Raon's). With claims off it went
+  to stock, and stock llama.cpp b12973 cannot load that file ("wrong number of
+  tensors; expected 736, got 731"). Logs: `/srv/ml/runners/live/`.
 
 ## The first release
 

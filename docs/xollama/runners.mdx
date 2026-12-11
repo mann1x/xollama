@@ -1,0 +1,256 @@
+---
+title: Runners
+---
+
+A runner is the program that runs a model. xOllama ships three: the
+**opencoti** engine (every GGUF it serves), stock **llama.cpp** (what opencoti
+does not serve yet) and **MLX** (safetensors imports). A **custom runner** is a
+fourth program you install beside them: a third-party engine that xOllama
+starts for a model and drives through the same API it uses for its own.
+
+`xollama runners` lists them, and adds, changes and removes the custom ones.
+
+```sh
+xollama runners
+```
+
+```
+NAME           KIND     VERSION        PROTOCOL      BACKENDS                JOBS                                LOADED
+opencoti       builtin  2612111329001  llama-server  cpu cuda cuda12 vulkan  chat,completion,embedding,tokenize  -
+llamacpp       builtin  b12973         llama-server  cpu cuda cuda12 vulkan  chat,completion,embedding,tokenize  -
+mlx            builtin  6a4891e5bc7e   -             cuda                    chat,completion,embedding           -
+rustingstrata  custom   1.8.2          openai-chat   cuda vulkan hip         chat,tokenize                       1
+```
+
+A backend shown as `-vulkan` is turned off, and `cuda?` means its files are
+missing on this machine.
+
+## Which runner serves a model
+
+1. **The model's own engine.** `xollama tweak model NAME --engine
+   rustingstrata` (or `opencoti`, `llamacpp`) runs that model there and
+   nowhere else. A runner that is not installed, or cannot use the GPUs the
+   load got, refuses the load by name: there is no silent fallback.
+2. **opencoti**, for every architecture its pinned build serves.
+3. **A custom runner that claims the architecture.** A runner lists the GGUF
+   architectures it serves (`xollama runners` shows them). For an architecture
+   opencoti does not serve yet, the first installed runner that claims it and
+   has a backend for this machine's GPUs serves the model, ahead of stock
+   llama.cpp. When two runners claim one architecture, `xollama runners
+   modify --claim-order a,b` sets who goes first. `--claims=false` stops a
+   runner from claiming anything: it then serves only models that name it.
+4. **Stock llama.cpp**, for the rest.
+
+The server log says at Warn which runner took a model and why.
+
+## Adding a runner
+
+```sh
+xollama runners add rustingstrata            # the newest published release
+xollama runners add rustingstrata@1.8.2      # one version
+xollama runners add --file runner.tar.zst    # a local archive: .tar.zst, .tar.gz, .tgz or .zip
+xollama runners add --dir ./my-runner        # a local directory holding runner.json
+```
+
+The published runners are releases of
+[mann1x/xollama](https://github.com/mann1x/xollama/releases) tagged
+`runner-<name>-<version>`. Each holds an archive per platform and a
+`sha256sum.txt`. `XOLLAMA_RUNNERS_REPO` names another repository.
+
+Every source gets the same checks before anything is installed:
+
+- the manifest is valid;
+- the executable for this platform is there, and its sha256 matches the manifest;
+- a release archive matches its `sha256sum.txt`;
+- the licence file is there;
+- the archive holds only files and directories (no links, nothing outside its
+  directory, at most 8 GiB).
+
+The copy is checked again after it lands. Runners are installed into
+`~/.ollama/runners` of the account the server runs as (`XOLLAMA_RUNNERS`
+moves it), one directory per version. A local archive or directory is read by
+the server, so give one its account can read. Installing, changing and
+removing runners is answered only on the server's own machine, never through a
+proxy.
+
+## Changing a runner
+
+```sh
+xollama runners modify rustingstrata --active 1.8.2       # the version loads use (default: the newest)
+xollama runners modify rustingstrata --disable vulkan     # backends off, or --enable them again
+xollama runners modify rustingstrata --claims=false
+xollama runners modify rustingstrata --reset              # cached kernels, calibration and benchmarks
+xollama runners modify opencoti --reset                   # every model's measured records
+xollama runners modify --claim-order rustingstrata,other
+```
+
+`--reset` deletes what a runner measured and cached, so the next load
+measures again:
+
+- for **opencoti**, every model's MoE, drafter and auto-MTP records and its MoE
+  warm-start profiles (`xollama tweak model --forget-moe-profile` does the
+  same for one model);
+- for a **custom runner**, what its manifest lists under `reset` (RustingStrata:
+  its kernel cache, calibration and expert profiles).
+
+A reset and a remove are refused while the runner serves a loaded model: it
+would write its records again as it exits.
+
+```sh
+xollama runners remove rustingstrata          # every version
+xollama runners remove rustingstrata@1.8.2    # one version
+```
+
+The built-in runners can be modified, not added or removed.
+
+## RustingStrata
+
+[RustingStrata](https://github.com/RustingStudio/RustingStrata) by Vasyl
+Trefilov is a pure-Rust GGUF engine for mixture-of-experts models that do not
+fit in VRAM. It keeps the experts that do not fit in RAM and runs them on the
+CPU beside the GPU work. It runs on CUDA (kernels compiled at first use, sm_70
+and newer), Vulkan 1.3, and HIP (experimental).
+
+xOllama publishes it as `runner-rustingstrata-<version>`. The binary is built
+from upstream's tag in AlmaLinux 8, so it runs on the same Linux systems as
+xOllama (upstream's own build needs glibc 2.34). It claims the architectures
+it serves that opencoti does not serve yet:
+
+| Architecture | Model | GPU |
+|---|---|---|
+| `deepseek41` | DeepSeek-V4.1-Flash | CUDA |
+| `glm5-next` | GLM-5.3-Flash | CUDA |
+| `hy_v4_flash` | Hy4-flash | CUDA, Vulkan |
+| `inkling2`, `inkling2_loop` | Inkling 2 Mini | CUDA, Vulkan |
+| `kolibri1` | Kolibri 1.1 | CUDA, Vulkan |
+| `raon1` | Raon-1 | CUDA, Vulkan |
+
+It serves other architectures too (Qwen3 through Qwen4, Gemma 4, Flint): pin
+those models to it with `--engine rustingstrata`. MiniCPM5 (`minicpm5_moe`) is
+claimed from the release after 1.8.2: 1.8.2 refuses OpenBMB's GGUFs
+("unsupported pre-tokenizer 'minicpm5'"), fixed on its main branch since.
+
+What to expect on it:
+
+- It renders the model's chat template itself and returns reasoning and tool
+  calls already parsed. xOllama's own template, parser, think budget and
+  generation notices do not apply.
+- Raw `/api/generate` and embeddings are refused by name: it has no raw-prompt
+  or embedding route.
+- DeepSeek, GLM, Hy4, Kolibri, Raon and Gemma 4 decode greedily: sampling
+  settings are ignored.
+- Inkling 2, Hy4, GLM, DeepSeek, Kolibri and Gemma 4 answer one request at a
+  time on it.
+
+Uses RustingStrata by Vasyl Trefilov. RustingStrata is distributed under the
+RustingStrata License 1.0, which allows use, modification and distribution
+with credit, and does not allow selling RustingStrata itself.
+
+## Writing a runner
+
+A runner is a program xOllama starts once per loaded model. It answers HTTP on
+a loopback port that xOllama picks, and it is described by a manifest,
+`runner.json`, at the root of its directory.
+
+```json
+{
+  "schema": 1,
+  "name": "rustingstrata",
+  "version": "1.8.2",
+  "protocol": "openai-chat",
+  "upstream": "https://github.com/RustingStudio/RustingStrata",
+  "license": {"file": "LICENSE.md", "credit": "Uses RustingStrata by Vasyl Trefilov."},
+  "files": [
+    {"platform": "linux-amd64", "path": "rustingstrata", "sha256": "…"}
+  ],
+  "backends": ["cuda", "vulkan", "hip"],
+  "architectures": ["deepseek41", "glm5-next", "hy_v4_flash", "inkling2", "inkling2_loop", "kolibri1", "raon1"],
+  "launch": {
+    "args": ["serve", "--model", "{model}", "--addr", "127.0.0.1:{port}", "--gpu", "--backend", "{backend}",
+             "--device", "{devices}", "--ctx", "{num_ctx}", "--parallel", "{parallel}", "--mmproj", "{mmproj}",
+             "--models-dir", "{state}/models", "--no-webui"],
+    "env": {"XDG_CACHE_HOME": "{state}/cache", "XDG_DATA_HOME": "{state}/data",
+            "STRATA_NO_UPDATE_CHECK": "1", "STRATA_NVRTC": "{nvrtc}"}
+  },
+  "routes": {
+    "health": "/health", "chat": "/v1/chat/completions",
+    "tokenize": "/tokenize", "detokenize": "/detokenize", "props": "/props", "unload": "/api/unload"
+  },
+  "reset": ["{state}/cache"]
+}
+```
+
+### Fields
+
+| Field | Required | Meaning |
+|---|---|---|
+| `schema` | yes | `1`. |
+| `name` | yes | 2 to 32 of `a-z`, `0-9`, `-`, `_`. Not `opencoti`, `llamacpp`, `mlx`, `auto` or `stock`. It is the name models pin. |
+| `version` | yes | The runner's version; it names the install directory. |
+| `protocol` | yes | `openai-chat` or `llama-server` (below). |
+| `license.file` | yes | The licence text, shipped in the directory. `license.credit` is shown wherever xOllama lists the runner. |
+| `files` | yes | One executable per platform: `linux-amd64`, `linux-arm64`, `windows-amd64`, `darwin-arm64`, each a path in the directory and its sha256. An archive for one platform may leave the others out. |
+| `backends` | yes | What it runs on: `cpu`, `cuda`, `vulkan`, `hip`, `metal`. |
+| `architectures` | no | The GGUF `general.architecture` values it claims (see "Which runner serves a model"). Empty claims none. |
+| `launch.args`, `launch.env` | yes | The command line and environment of one load, with placeholders. `args` must name `{model}` and `{port}`. |
+| `routes` | yes | The runner's HTTP routes, each a path from `/`. `health` is required. |
+| `reset` | no | Paths under `{state}` that `modify --reset` deletes. |
+| `upstream`, `version_args` | no | Where the runner comes from, and how to ask its version. |
+
+### Placeholders
+
+| Placeholder | Filled with |
+|---|---|
+| `{model}` | The model's GGUF (the first shard of a split model). |
+| `{port}` | The port to listen on, on 127.0.0.1. |
+| `{backend}` | One of `backends`: the backend of the GPUs the load got. |
+| `{devices}` | Those GPUs, comma-separated. On CUDA they are numbered from 0 under `CUDA_VISIBLE_DEVICES`, which xOllama sets; on Vulkan they are discovery's indices. |
+| `{num_ctx}`, `{parallel}`, `{threads}` | The load's context, parallel requests and CPU threads. |
+| `{mmproj}` | The vision projector, when the model has one. |
+| `{state}` | The runner's own directory for caches and data. It survives version changes. |
+| `{dir}`, `{lib}` | The runner's install directory, and xOllama's library directory. |
+| `{nvrtc}` | The NVRTC library of xOllama's CUDA 13 runtime, for a runner that compiles kernels at run time. |
+
+An argument whose placeholder has no value is dropped, and so is the flag
+before it: `"--mmproj", "{mmproj}"` disappears for a model with no projector.
+An environment entry with no value is not set.
+
+### Jobs and routes
+
+Each job xOllama has is one route with a fixed wire format. A runner that
+declares the route is driven through it. A runner without it gets a refusal
+for that job alone, naming the runner and the job:
+
+| Job | Route | Wire format |
+|---|---|---|
+| health | `health` | 200 when ready; 503 or no answer while loading. |
+| chat (`/api/chat`, `/v1/chat/completions`, `/v1/messages`) | `chat` | OpenAI chat completions with `stream`; reasoning as `reasoning_content`, tool calls as `tool_calls`, llama-server's `timings`. |
+| raw prompt (`/api/generate`, and every chat whose template xOllama renders) | `completion` | llama-server's `/completion`: `prompt`, `n_predict`, sampling, `stop`, `stream`; SSE `content`, `stop`, `timings`. |
+| embeddings (`/api/embed`, `/v1/embeddings`) | `embedding` | OpenAI embeddings: `input` (a string or a list), `data[].embedding`. |
+| tokenize, detokenize | `tokenize`, `detokenize` | llama-server's `/tokenize` and `/detokenize`. |
+| window | `props` | llama-server's `/props`: `default_generation_settings.n_ctx`, `total_slots`. Without it xOllama answers what it started the runner with. |
+| unload | `unload` | POST, any 2xx. |
+
+**`openai-chat`**: the runner renders its own chat template and parses its
+own output. Every chat to it goes through `chat`, whatever template or parser
+the model carries. **`llama-server`**: the runner takes raw prompts on
+`completion`, and xOllama renders and parses as it does for its own engines.
+
+### How xOllama talks to it
+
+The runner listens on its own port. In front of it xOllama puts a shim, a
+small proxy in xOllama's process, that maps each route xOllama asks for onto
+the manifest's route and answers a route the runner lacks with the refusal.
+The runner never sees a request for a job it did not declare. The runner's
+process joins the same job object as xOllama's own engines, so it ends with
+the server, and xOllama stops it the way it stops them. The `unload` route is
+declared for later use; xOllama does not call it yet.
+
+### Publishing one with xOllama
+
+A runner xOllama provides is a release `runner-<name>-<version>` in
+mann1x/xollama, holding `runner-<name>-<version>-<platform>.tar.zst` per
+platform (the manifest, the executable, the licence and a `CREDITS.md`
+naming the upstream and how this build was made) and `sha256sum.txt`. Every
+release cycle starts by checking each published runner against its upstream
+(`docs/protocols/RELEASE.md`).

@@ -2987,6 +2987,9 @@ func NewCLI() *cobra.Command {
 		// xollama-hook: media — the media catalog, Hugging Face discovery and
 		// templates; cmd/tweak/mediacmd.go.
 		tweak.MediaCommand(tweak.Options{Heartbeat: checkServerHeartbeat}),
+		// xollama-hook: runners — list, add, modify and remove runners;
+		// cmd/tweak/runners.go.
+		tweak.RunnersCommand(tweak.Options{Heartbeat: checkServerHeartbeat}),
 	)
 
 	return rootCmd
