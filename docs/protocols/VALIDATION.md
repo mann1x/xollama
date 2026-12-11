@@ -1333,7 +1333,7 @@ tokens), and go back to stock with `--claims=false`.
   320 tokens 30.6 tok/s with 211 chars of reasoning in thinking and the answer
   in content (the first run had all of it in content); thinking on, "17*23":
   47 chars of thinking, content "391". Claims off: stock, which cannot load
-  it (unchanged). Log: `/srv/ml/runners/rustingstrata/g13.log`.
+  it (unchanged). Log: `/srv/ml/runners/logs/g13-2026-12-12.log`.
 - **Baseline** (dev, 2026-12-11, RustingStrata 1.8.2 built in AlmaLinux 8,
   3090, c14 r30): CONTROL Qwen3.5-4B Q6_K on the runner, 320 tokens 95.8 tok/s
   (think off), thinking 661 chars then "391" (think on), the tool call
