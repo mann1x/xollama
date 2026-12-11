@@ -26,12 +26,13 @@ func runnerClaim(m *Model, cfg *xollama.Config) *xollama.Config {
 	if m == nil || m.IsMLX() || (cfg != nil && cfg.Engine != "") {
 		return cfg
 	}
-	// Off means off: XOLLAMA_ENGINE=llamacpp is the vanilla A/B.
-	if envconfig.Var(engine.EnvSelector) == xollama.EngineLlamaCpp || runnerStore().Empty() {
-		return cfg
-	}
+	// In memory first: most models end here.
 	arch := m.metadata.String("general.architecture")
 	if arch == "" || engineServesArch(arch) {
+		return cfg
+	}
+	// Off means off: XOLLAMA_ENGINE=llamacpp is the vanilla A/B.
+	if envconfig.Var(engine.EnvSelector) == xollama.EngineLlamaCpp || runnerStore().Empty() {
 		return cfg
 	}
 	in, ok := runnerStore().Claimant(arch, usableRunnerBackends())
@@ -74,7 +75,7 @@ func usableRunnerBackends() []string {
 // itself (native), one with a raw prompt but no chat takes xOllama's
 // rendering. ok is false otherwise, and xOllama's own rule applies.
 func runnerChatMode(m *Model) (mode chatExecutionMode, ok bool) {
-	// Every chat asks: with no runner installed it costs one directory read.
+	// Every chat and generate asks; the store answers from memory.
 	if m == nil || m.IsMLX() || runnerStore().Empty() {
 		return 0, false
 	}
@@ -99,6 +100,20 @@ func runnerChatMode(m *Model) (mode chatExecutionMode, ok bool) {
 func runnerChatOnly(m *Model) bool {
 	mode, ok := runnerChatMode(m)
 	return ok && mode == chatExecutionModeNative
+}
+
+// psEngine names the engine serving a loaded model for ps: opencoti or a
+// custom runner. Empty for stock llama.cpp and MLX, whose runner field
+// already says it (and XOLLAMA_ENGINE=llamacpp stays upstream's response).
+func psEngine(r llm.LlamaServer) string {
+	ei, ok := r.(llm.EngineIntrospector)
+	if !ok {
+		return ""
+	}
+	if name := ei.EngineName(); name != xollama.EngineLlamaCpp {
+		return name
+	}
+	return ""
 }
 
 func init() {

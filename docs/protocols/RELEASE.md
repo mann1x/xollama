@@ -318,7 +318,9 @@ impact analysis, check every custom runner xOllama provides (the
 `runner-<name>-<version>` releases in mann1x/xollama, listed in
 `docs/xollama/runners.mdx`) against its upstream: the newest upstream release,
 what changed (architectures, backends, API routes, licence), and whether our
-build still targets the same glibc floor and CPU level. A newer upstream
+build still targets the same glibc floor and CPU level. `scripts/runners/update.sh`
+reports it for every runner in `scripts/runners/`, and `--build` / `--publish`
+do the rest (docs/xollama/runners.mdx, "Publishing one with xOllama"). A newer upstream
 release is rebuilt and published as a new `runner-<name>-<version>` release
 (the runner's own build recipe, the manifest, `sha256sum.txt`, the upstream
 licence and credit), checked by the runner gate, and the runner's default

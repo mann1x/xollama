@@ -1410,6 +1410,14 @@ type ProcessModelResponse struct {
 	//
 	// xollama-hook: moe-cache
 	MoECache []MoECacheDevice `json:"moe_cache,omitempty"`
+
+	// Engine is the program serving the model when it is not stock
+	// llama.cpp: "opencoti", or a custom runner's name. Runner stays
+	// upstream's manifest variant (llamacpp or mlx), which a request may send
+	// back to pick that variant.
+	//
+	// xollama-hook: runners
+	Engine string `json:"engine,omitempty"`
 }
 
 type TokenResponse struct {

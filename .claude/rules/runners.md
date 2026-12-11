@@ -62,6 +62,22 @@ paths:
 - **Built-in backends are not switched here** until routing reads the
   switch: `modify opencoti --disable cuda` is refused, pointing at `xollama
   tweak server gpu`.
+- **Per-request paths read memory**: `Store` keeps a snapshot (registry plus
+  every manifest), rebuilt after its own writes; `Refresh` (the GET list does
+  it) re-reads a change made by hand. `runnerClaim` asks the in-memory
+  architecture table before the store. Never add a disk read to
+  `runnerClaim`, `runnerChatMode` or `CustomRunnerManifest`: they run several
+  times per request (`llamaServerConfigForModel`, `needsReload`,
+  `chatModeForModel`). Guard: `TestTheStoreAnswersFromMemoryUntilItWrites`.
+- **`ps` names the engine** (`Engine` on `ProcessModelResponse`, `psEngine`),
+  never by rewriting `runner`, which is upstream's manifest variant a
+  request may send back. Empty for stock llama.cpp.
+- **Updates**: `xollama runners update [--check] [--prerelease] [name]`
+  (`Store.Updates`, `updateRunners`) installs the newest published version
+  beside the old one and moves an `--active` choice to it
+  (`TestUpdateMovesARunnerToItsNewestRelease`). Publishing a new version:
+  `scripts/runners/update.sh` (report, `--build DIR`, `--publish DIR`; each
+  runner's `scripts/runners/<name>/upstream` names its repository).
 - **No silent fallback**: a runner that is not installed, or whose backends
   do not match the load's GPUs, refuses the load by name
   (`customLaunchPlan`). A manifest claims only what that version serves,

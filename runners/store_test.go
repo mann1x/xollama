@@ -336,3 +336,27 @@ func TestAMislabelledReleaseTouchesNothing(t *testing.T) {
 		t.Fatalf("a bad version: %v", err)
 	}
 }
+
+// The paths every request takes read memory: a change on disk that is not the
+// store's own is seen after Refresh, one of the store's writes at once.
+func TestTheStoreAnswersFromMemoryUntilItWrites(t *testing.T) {
+	s := NewStore(t.TempDir())
+	if !s.Empty() {
+		t.Fatal("a new store is not empty")
+	}
+	if _, err := s.InstallDir(fakeRunner(t, "strata", "1.0"), InstallOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if s.Empty() {
+		t.Fatal("an install was not seen")
+	}
+	// By hand: removed behind the store's back.
+	os.RemoveAll(filepath.Join(s.Root(), "strata"))
+	if _, err := s.Active("strata"); err != nil {
+		t.Fatalf("the snapshot was re-read without a write: %v", err)
+	}
+	s.Refresh()
+	if !s.Empty() {
+		t.Fatal("Refresh did not re-read the directory")
+	}
+}

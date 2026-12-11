@@ -1,9 +1,15 @@
 package server
 
 import (
+	"archive/tar"
+	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -12,6 +18,7 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	"github.com/klauspost/compress/zstd"
 
 	"github.com/ollama/ollama/api"
 	"github.com/ollama/ollama/llm"
@@ -19,20 +26,15 @@ import (
 	"github.com/ollama/ollama/types/xollama"
 )
 
-// withRunner installs a fake runner claiming archs into a store of its own.
-func withRunner(t *testing.T, name string, completion bool, archs ...string) *runners.Store {
+// runnerSource writes a fake runner's directory.
+func runnerSource(t *testing.T, name, version string, completion bool, archs ...string) string {
 	t.Helper()
-	st := runners.NewStore(t.TempDir())
-	old := llm.CustomRunnerStore
-	llm.CustomRunnerStore = func() *runners.Store { return st }
-	t.Cleanup(func() { llm.CustomRunnerStore = old })
-
 	dir := t.TempDir()
 	bin := []byte("#!/bin/sh\n")
 	sum := sha256.Sum256(bin)
 	m := runners.Manifest{
-		Schema: runners.SchemaVersion, Name: name, Version: "1.0", Protocol: runners.ProtocolOpenAIChat,
-		License:       runners.License{File: "LICENSE"},
+		Schema: runners.SchemaVersion, Name: name, Version: version, Protocol: runners.ProtocolOpenAIChat,
+		License:       runners.License{File: "LICENSE", Credit: "Uses " + name + "."},
 		Files:         []runners.File{{Platform: runners.HostPlatform(), Path: "run", SHA256: hex.EncodeToString(sum[:])}},
 		Backends:      []string{runners.BackendCUDA, runners.BackendVulkan, runners.BackendCPU},
 		Architectures: archs,
@@ -46,7 +48,17 @@ func withRunner(t *testing.T, name string, completion bool, archs ...string) *ru
 	os.WriteFile(filepath.Join(dir, runners.ManifestFile), data, 0o644)
 	os.WriteFile(filepath.Join(dir, "run"), bin, 0o755)
 	os.WriteFile(filepath.Join(dir, "LICENSE"), []byte("licence"), 0o644)
-	if _, err := st.InstallDir(dir, runners.InstallOptions{}); err != nil {
+	return dir
+}
+
+// withRunner installs a fake runner claiming archs into a store of its own.
+func withRunner(t *testing.T, name string, completion bool, archs ...string) *runners.Store {
+	t.Helper()
+	st := runners.NewStore(t.TempDir())
+	old := llm.CustomRunnerStore
+	llm.CustomRunnerStore = func() *runners.Store { return st }
+	t.Cleanup(func() { llm.CustomRunnerStore = old })
+	if _, err := st.InstallDir(runnerSource(t, name, "1.0", completion, archs...), runners.InstallOptions{}); err != nil {
 		t.Fatal(err)
 	}
 	return st
@@ -220,7 +232,116 @@ func TestARawPromptOnlyRunnerTakesXollamasRendering(t *testing.T) {
 	m.Routes.Chat = ""
 	data, _ = json.Marshal(m)
 	os.WriteFile(filepath.Join(in.Dir, runners.ManifestFile), data, 0o644)
+	st.Refresh()
 	if mode, ok := runnerChatMode(archModel(t, "lfm3")); !ok || mode != chatExecutionModeRendered {
 		t.Fatalf("mode %v %v, want rendered", mode, ok)
+	}
+}
+
+type namedEngine struct {
+	*mockLlm
+	name string
+}
+
+func (e *namedEngine) EngineName() string { return e.name }
+
+func (e *namedEngine) EngineDo(context.Context, llm.EngineCall) (*http.Response, error) {
+	return nil, errors.New("not here")
+}
+
+// ps names the engine serving each model; stock llama.cpp's entry stays
+// upstream's (no engine field, the runner says it).
+func TestPsNamesTheEngineServingEachModel(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	s := &Server{sched: &Scheduler{loaded: map[string]*runnerRef{
+		"a": engineRunner("raon:latest", &namedEngine{mockLlm: &mockLlm{}, name: "rustingstrata"}),
+		"b": engineRunner("qwen3:8b", &namedEngine{mockLlm: &mockLlm{}, name: "opencoti"}),
+		"c": engineRunner("gemma3:4b", &namedEngine{mockLlm: &mockLlm{}, name: "llamacpp"}),
+	}}}
+	r := gin.New()
+	r.GET("/api/ps", s.PsHandler)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/ps", nil))
+	var resp api.ProcessResponse
+	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, m := range resp.Models {
+		got[m.Name] = m.Engine
+	}
+	if got["raon:latest"] != "rustingstrata" || got["qwen3:8b"] != "opencoti" || got["gemma3:4b"] != "" {
+		t.Fatalf("engines %v", got)
+	}
+	if strings.Contains(w.Body.String(), `"engine":"llamacpp"`) {
+		t.Fatal("stock llama.cpp got an engine field: upstream's response changed")
+	}
+}
+
+// runnerArchive packs a runner directory as a release archive.
+func runnerArchive(t *testing.T, dir string) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	zw, _ := zstd.NewWriter(&buf)
+	tw := tar.NewWriter(zw)
+	ents, _ := os.ReadDir(dir)
+	for _, e := range ents {
+		b, _ := os.ReadFile(filepath.Join(dir, e.Name()))
+		tw.WriteHeader(&tar.Header{Name: e.Name(), Mode: 0o755, Size: int64(len(b)), Typeflag: tar.TypeReg})
+		tw.Write(b)
+	}
+	tw.Close()
+	zw.Close()
+	return buf.Bytes()
+}
+
+// update moves an installed runner to the newest published version, beside
+// the old one, and moves a chosen version with it; --check only says so.
+func TestUpdateMovesARunnerToItsNewestRelease(t *testing.T) {
+	st := withRunner(t, "strata", false)
+	if _, err := st.InstallDir(runnerSource(t, "other", "2.0", false), runners.InstallOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	// The operator chose 1.0: update moves the choice.
+	st.Update(func(r *runners.Registry) error {
+		r.Runners = map[string]runners.Choice{"strata": {Active: "1.0"}}
+		return nil
+	})
+	archive := runnerArchive(t, runnerSource(t, "strata", "1.1", false))
+	asset := runners.AssetName("strata", "1.1", runners.HostPlatform())
+	sum := sha256.Sum256(archive)
+	mux := http.NewServeMux()
+	mux.HandleFunc("/releases", func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, `[{"tag_name":"runner-strata-1.1"},{"tag_name":"runner-strata-1.0"},{"tag_name":"runner-strata-1.2-rc1","prerelease":true},{"tag_name":"v0.40.21-xollama.4"}]`)
+	})
+	mux.HandleFunc("/dl/runner-strata-1.1/sha256sum.txt", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(w, "%s  %s\n", hex.EncodeToString(sum[:]), asset)
+	})
+	mux.HandleFunc("/dl/runner-strata-1.1/"+asset, func(w http.ResponseWriter, r *http.Request) { w.Write(archive) })
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	oldFeed := runnerFeed
+	runnerFeed = func() runners.Feed { return runners.Feed{API: srv.URL + "/releases", Download: srv.URL + "/dl"} }
+	t.Cleanup(func() { runnerFeed = oldFeed })
+
+	w := runnersPost(t, &Server{}, `{"action":"update","check":true}`)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "1.1 is available") || !strings.Contains(w.Body.String(), "publishes no other") {
+		t.Fatalf("check: %d %s", w.Code, w.Body.String())
+	}
+	if in, _ := st.Active("strata"); in.Manifest.Version != "1.0" {
+		t.Fatal("--check installed something")
+	}
+	w = runnersPost(t, &Server{}, `{"action":"update","name":"strata"}`)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "1.1; new loads use 1.1") || !strings.Contains(w.Body.String(), "Uses strata.") {
+		t.Fatalf("update: %d %s", w.Code, w.Body.String())
+	}
+	if in, _ := st.Active("strata"); in.Manifest.Version != "1.1" {
+		t.Fatalf("active %s, want 1.1", in.Manifest.Version)
+	}
+	if vers, _ := st.Versions(); len(vers) != 3 {
+		t.Fatalf("the old version was not kept: %d versions", len(vers))
+	}
+	if w := runnersPost(t, &Server{}, `{"action":"update","name":"strata"}`); !strings.Contains(w.Body.String(), "up to date") {
+		t.Fatalf("again: %s", w.Body.String())
 	}
 }

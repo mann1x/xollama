@@ -37,9 +37,25 @@ type Choice struct {
 }
 
 // Store is the runners directory: <root>/<name>/<version>/ plus the registry.
+//
+// The paths that ask on every request (a model's claim, its chat path) read a
+// snapshot of the directory kept in memory: the registry and every installed
+// manifest, read once and again after each of the store's own writes
+// (registry, install, remove). Refresh re-reads it for a change made by hand;
+// `xollama runners` (the list) does.
 type Store struct {
 	root string
-	mu   sync.Mutex
+	mu   sync.Mutex // serializes registry writes
+
+	cacheMu sync.Mutex
+	cache   *snapshot
+}
+
+type snapshot struct {
+	reg    Registry
+	regErr error
+	vers   []Installed // newest first per runner
+	broken map[string]error
 }
 
 // NewStore opens the runners directory at root, which need not exist yet.
@@ -52,8 +68,44 @@ func (s *Store) versionDir(name, version string) string {
 	return filepath.Join(s.root, name, version)
 }
 
-// LoadRegistry reads the registry; a missing file is an empty one.
+// Refresh drops the snapshot: the next read re-reads the directory.
+func (s *Store) Refresh() {
+	s.cacheMu.Lock()
+	s.cache = nil
+	s.cacheMu.Unlock()
+}
+
+func (s *Store) view() *snapshot {
+	s.cacheMu.Lock()
+	defer s.cacheMu.Unlock()
+	if s.cache == nil {
+		reg, regErr := s.readRegistry()
+		vers, broken := s.scanVersions()
+		s.cache = &snapshot{reg: reg, regErr: regErr, vers: vers, broken: broken}
+	}
+	return s.cache
+}
+
+// LoadRegistry is the registry; a missing file is an empty one.
 func (s *Store) LoadRegistry() (Registry, error) {
+	v := s.view()
+	return v.reg.clone(), v.regErr
+}
+
+func (r Registry) clone() Registry {
+	out := Registry{ClaimOrder: slices.Clone(r.ClaimOrder)}
+	if r.Runners != nil {
+		out.Runners = make(map[string]Choice, len(r.Runners))
+		for k, c := range r.Runners {
+			c.Disabled = slices.Clone(c.Disabled)
+			out.Runners[k] = c
+		}
+	}
+	return out
+}
+
+// readRegistry reads the registry from disk.
+func (s *Store) readRegistry() (Registry, error) {
 	var r Registry
 	data, err := os.ReadFile(filepath.Join(s.root, RegistryFile))
 	if errors.Is(err, fs.ErrNotExist) {
@@ -90,6 +142,7 @@ func (s *Store) saveRegistry(r Registry) error {
 		return err
 	}
 	_ = os.Chmod(tmp.Name(), 0o644)
+	defer s.Refresh()
 	return os.Rename(tmp.Name(), filepath.Join(s.root, RegistryFile))
 }
 
@@ -97,7 +150,7 @@ func (s *Store) saveRegistry(r Registry) error {
 func (s *Store) Update(fn func(*Registry) error) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	r, err := s.LoadRegistry()
+	r, err := s.readRegistry()
 	if err != nil {
 		return err
 	}
@@ -107,23 +160,25 @@ func (s *Store) Update(fn func(*Registry) error) error {
 	return s.saveRegistry(r)
 }
 
-// Empty reports whether no runner is installed: one directory read, for the
-// paths that ask on every request.
-func (s *Store) Empty() bool {
-	names, _ := os.ReadDir(s.root)
-	for _, n := range names {
-		if n.IsDir() && ValidName(n.Name()) {
-			return false
-		}
-	}
-	return true
-}
+// Empty reports whether no runner is installed, from the snapshot.
+func (s *Store) Empty() bool { return len(s.view().vers) == 0 }
 
 // Versions lists every installed version of every runner with a manifest
-// that parses and names its directory. A version that does not is returned
-// in broken, with the reason. The executable's sha256 is checked at install
-// and again before every start (Installed.VerifiedExecutable).
+// that parses and names its directory, newest first per runner, from the
+// snapshot. A version that does not is returned in broken, with the reason.
+// The executable's sha256 is checked at install and again before every start
+// (Installed.VerifiedExecutable).
 func (s *Store) Versions() (ok []Installed, broken map[string]error) {
+	v := s.view()
+	broken = make(map[string]error, len(v.broken))
+	for k, e := range v.broken {
+		broken[k] = e
+	}
+	return slices.Clone(v.vers), broken
+}
+
+// scanVersions reads every installed version from disk.
+func (s *Store) scanVersions() (ok []Installed, broken map[string]error) {
 	broken = map[string]error{}
 	names, _ := os.ReadDir(s.root)
 	for _, n := range names {
@@ -232,7 +287,8 @@ func (s *Store) Remove(name, version string) ([]string, error) {
 	if !ValidName(name) {
 		return nil, fmt.Errorf("%q is not a custom runner (built-in engines can only be modified)", name)
 	}
-	vers, _ := s.Versions()
+	defer s.Refresh()
+	vers, _ := s.scanVersions()
 	var removed []string
 	left := 0
 	for _, v := range vers {

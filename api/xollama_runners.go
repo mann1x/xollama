@@ -60,6 +60,7 @@ const (
 	RunnerAdd    = "add"
 	RunnerModify = "modify"
 	RunnerRemove = "remove"
+	RunnerUpdate = "update"
 )
 
 // RunnersRequest changes the runners.
@@ -68,6 +69,8 @@ const (
 // the server's machine; Force replaces an installed version.
 // modify: Active, Enable, Disable, Claims, ClaimOrder, Reset.
 // remove: Name, Version (empty: every version).
+// update: Name (empty: every installed runner) to the newest published
+// version, pre-releases with Prerelease; Check only reports.
 type RunnersRequest struct {
 	Action     string   `json:"action"`
 	Name       string   `json:"name,omitempty"`
@@ -82,6 +85,7 @@ type RunnersRequest struct {
 	Claims     *bool    `json:"claims,omitempty"`
 	ClaimOrder []string `json:"claim_order,omitempty"`
 	Reset      bool     `json:"reset,omitempty"`
+	Check      bool     `json:"check,omitempty"`
 }
 
 // Runners lists the server's runners.

@@ -1311,7 +1311,11 @@ func ListRunningHandler(cmd *cobra.Command, args []string) error {
 			if m.ContextLength > 0 {
 				ctxStr = strconv.Itoa(m.ContextLength)
 			}
-			data = append(data, []string{m.Name, m.Digest[:12], format.HumanBytes(m.Size), procStr, ctxStr, m.Runner, until})
+			runner := m.Runner
+			if m.Engine != "" { // xollama-hook: runners -- the engine serving it, not the variant
+				runner = m.Engine
+			}
+			data = append(data, []string{m.Name, m.Digest[:12], format.HumanBytes(m.Size), procStr, ctxStr, runner, until})
 		}
 	}
 

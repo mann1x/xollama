@@ -196,12 +196,14 @@ func (s *Store) InstallDir(src string, o InstallOptions) (Installed, error) {
 	if err := fsowner.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 		return Installed{}, err
 	}
+	defer s.Refresh() // dst may be gone even if the rename below fails
 	if err := os.RemoveAll(dst); err != nil {
 		return Installed{}, err
 	}
 	if err := os.Rename(tmp, dst); err != nil {
 		return Installed{}, err
 	}
+	s.Refresh()
 	adoptTree(dst)
 	return Installed{Manifest: m, Dir: dst}, nil
 }

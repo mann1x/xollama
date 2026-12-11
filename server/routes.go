@@ -3123,6 +3123,7 @@ func (s *Server) PsHandler(c *gin.Context) {
 		// xollama-hook: drafter — see server/drafter_state.go
 		mr.Drafter = psDrafter(c.Request.Context(), v.llama)
 		mr.MoECache = psMoECache(c.Request.Context(), v.llama) // xollama-hook: moe-cache
+		mr.Engine = psEngine(v.llama)                          // xollama-hook: runners
 
 		models = append(models, mr)
 	}

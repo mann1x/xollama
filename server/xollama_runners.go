@@ -68,6 +68,7 @@ func (s *Server) RunnersHandler(c *gin.Context) {
 
 func (s *Server) runnersResponse() (api.RunnersResponse, error) {
 	st := runnerStore()
+	st.Refresh() // the list reads the directory again: a runner copied in by hand shows
 	list, err := runners.List(st, ml.LibOllamaPath)
 	if err != nil {
 		return api.RunnersResponse{}, err
@@ -148,8 +149,74 @@ func (s *Server) changeRunners(ctx context.Context, req api.RunnersRequest) ([]s
 
 	case api.RunnerModify:
 		return s.modifyRunner(ctx, req)
+
+	case api.RunnerUpdate:
+		return s.updateRunners(ctx, req)
 	}
-	return nil, http.StatusBadRequest, fmt.Errorf("unknown action %q (want add, modify or remove)", req.Action)
+	return nil, http.StatusBadRequest, fmt.Errorf("unknown action %q (want add, modify, update or remove)", req.Action)
+}
+
+// updateRunners moves installed runners to the newest version xOllama
+// publishes. The new version is installed beside the old one and becomes the
+// active one; a loaded model keeps the old one until it reloads.
+func (s *Server) updateRunners(ctx context.Context, req api.RunnersRequest) ([]string, int, error) {
+	if builtinRunner(req.Name) {
+		return nil, http.StatusBadRequest, fmt.Errorf("%s ships with xOllama: it is updated with xOllama", req.Name)
+	}
+	st := runnerStore()
+	dctx, cancel := context.WithTimeout(ctx, 30*time.Minute)
+	defer cancel()
+	var names []string
+	if req.Name != "" {
+		names = []string{req.Name}
+	}
+	ups, err := st.Updates(dctx, runnerFeed(), names, req.Prerelease)
+	if err != nil {
+		return nil, http.StatusBadRequest, err
+	}
+	if len(ups) == 0 {
+		return []string{"no custom runner is installed"}, http.StatusOK, nil
+	}
+	var done, credits []string
+	for _, u := range ups {
+		switch {
+		case u.Latest == "":
+			done = append(done, fmt.Sprintf("%s %s: xOllama publishes no %s (installed from a file or a directory)", u.Name, u.Active, u.Name))
+			continue
+		case !u.Available():
+			done = append(done, fmt.Sprintf("%s %s: up to date", u.Name, u.Active))
+			continue
+		case req.Check:
+			done = append(done, fmt.Sprintf("%s %s: %s is available (xollama runners update %s)", u.Name, u.Active, u.Latest, u.Name))
+			continue
+		}
+		if !u.Installed {
+			in, err := st.InstallPublished(dctx, runnerFeed(), u.Name, u.Latest, runners.InstallOptions{})
+			if err != nil {
+				return done, http.StatusBadRequest, fmt.Errorf("%s %s: %w", u.Name, u.Latest, err)
+			}
+			if c := in.Manifest.License.Credit; c != "" && !slices.Contains(credits, c) {
+				credits = append(credits, c)
+			}
+		}
+		// A version the operator chose is moved to the new one; otherwise the
+		// newest installed is the active one already.
+		if err := st.Update(func(r *runners.Registry) error {
+			if c, ok := r.Runners[u.Name]; ok && c.Active != "" {
+				c.Active = u.Latest
+				r.Runners[u.Name] = c
+			}
+			return nil
+		}); err != nil {
+			return done, http.StatusInternalServerError, err
+		}
+		line := fmt.Sprintf("%s: %s -> %s; new loads use %s", u.Name, u.Active, u.Latest, u.Latest)
+		if n := runnerInUse(s, u.Name); n > 0 {
+			line += fmt.Sprintf(", the %d loaded model(s) keep %s until they reload", n, u.Active)
+		}
+		done = append(done, line+fmt.Sprintf(" (xollama runners remove %s@%s removes the old one)", u.Name, u.Active))
+	}
+	return append(done, credits...), http.StatusOK, nil
 }
 
 func (s *Server) modifyRunner(ctx context.Context, req api.RunnersRequest) ([]string, int, error) {

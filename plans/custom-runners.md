@@ -255,12 +255,6 @@ settings are.
 Open:
 - Turning a built-in's backend off should reach its routing (opencoti
   `cuda12`/`vulkan`, llama.cpp backend dirs); refused by name until then.
-- Claims reach only architectures in xOllama's table (stock has them, the
-  pin lacks them). One neither engine knows goes to opencoti and is refused
-  by name; pin it to the runner. Claiming those needs a list of what the
-  pinned opencoti serves.
-- `ps` RUNNER is upstream's format class (`llamacpp` for every GGUF,
-  opencoti's and a runner's too): naming the engine there is the owner's call.
 - RustingStrata: report its Raon path upstream (no reasoning split, and
   `think` unset means off there, against its own `--think` default); the
   owner reports it. Drop `raon1` from `inline_reasoning` once fixed.
@@ -293,3 +287,15 @@ Open:
   `XOLLAMA_ENGINE=llamacpp` claims nothing, the executable is re-hashed
   before every start, `add --force` waits for loaded models, `--prerelease`
   works, built-in backend switches are refused.
+- 2026-12-12 (owner): claims reach only architectures in xOllama's table
+  (stock has them, the pin lacks them); one neither engine knows goes to
+  opencoti, refused by name, and is pinned to a runner with --engine. Kept.
+- 2026-12-12 (owner): `ps` names the engine serving the model. Done as a new
+  `engine` field (empty for stock llama.cpp), not by rewriting `runner`,
+  upstream's manifest variant that a request may send back.
+- 2026-12-12 (owner: "a simple way to update the runners we offer on github,
+  an update command"): `xollama runners update [--check]` for users, and
+  `scripts/runners/update.sh` (report, --build, --publish) for the round.
+- 2026-12-12: the store answers per-request paths from an in-memory
+  snapshot; the first version re-read the directory, the registry and every
+  manifest several times per request.

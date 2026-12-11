@@ -28,6 +28,7 @@ func RunnersCommand(opts Options) *cobra.Command {
   xollama runners add rustingstrata@1.8.2      one version
   xollama runners add --file runner.tar.zst    a local archive (.tar.zst, .tar.gz, .zip)
   xollama runners add --dir ./my-runner        a local directory with a runner.json
+  xollama runners update [--check]             every installed runner to its newest release
   xollama runners modify rustingstrata --disable vulkan
   xollama runners modify rustingstrata --active 1.8.2 --reset
   xollama runners modify opencoti --reset      forget every model's measured records
@@ -84,6 +85,23 @@ because the pinned opencoti does not yet, ahead of stock llama.cpp.`,
 	add.Flags().Bool("force", false, "Replace the version if it is installed")
 	add.Flags().Bool("prerelease", false, "Without a version: take the newest pre-release too")
 
+	update := &cobra.Command{
+		Use:   "update [name]",
+		Short: "Move installed runners to the newest version xOllama publishes",
+		Args:  cobra.MaximumNArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			req := api.RunnersRequest{Action: api.RunnerUpdate}
+			if len(args) == 1 {
+				req.Name = args[0]
+			}
+			req.Check, _ = cmd.Flags().GetBool("check")
+			req.Prerelease, _ = cmd.Flags().GetBool("prerelease")
+			return changeRunners(cmd, opts, req)
+		},
+	}
+	update.Flags().Bool("check", false, "Only say which runners have a newer version")
+	update.Flags().Bool("prerelease", false, "Take pre-releases too")
+
 	modify := &cobra.Command{
 		Use:   "modify [name]",
 		Short: "Change a runner's version, backends, claims, or reset what it measured",
@@ -128,7 +146,7 @@ because the pinned opencoti does not yet, ahead of stock llama.cpp.`,
 			return changeRunners(cmd, opts, req)
 		},
 	}
-	cmd.AddCommand(list, add, modify, remove)
+	cmd.AddCommand(list, add, update, modify, remove)
 	return cmd
 }
 

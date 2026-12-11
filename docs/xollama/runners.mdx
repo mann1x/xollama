@@ -46,7 +46,10 @@ off.
    runner from claiming anything: it then serves only models that name it.
 4. **Stock llama.cpp**, for the rest.
 
-The server log says at Warn which runner took a model and why. With
+The server log says at Warn which runner took a model and why, and
+`xollama ps` names the engine serving each loaded model (`opencoti`, a
+runner's name, `llamacpp`, `mlx`; the API's `engine` field, beside
+upstream's `runner`). With
 `XOLLAMA_ENGINE=llamacpp` no runner claims anything, so that A/B stays
 xOllama against stock ollama. A model pinned to a runner still runs there.
 
@@ -90,6 +93,20 @@ its settings. On a machine shared with accounts you do not trust, set an API
 key (`xollama tweak server --api-key`): every route, this one included, then
 needs it.
 </Warning>
+
+## Updating
+
+```sh
+xollama runners update --check      # which installed runners have a newer release
+xollama runners update              # every installed runner to its newest release
+xollama runners update rustingstrata --prerelease
+```
+
+The new version is installed beside the old one and becomes the one loads
+use; a model already loaded keeps the old one until it reloads. A version
+chosen with `--active` moves to the new one. The old version stays until
+`xollama runners remove <name>@<version>`. A runner installed from a file or a
+directory that xOllama does not publish is left as it is.
 
 ## Changing a runner
 
@@ -290,14 +307,20 @@ naming the upstream and how this build was made) and `sha256sum.txt`. Every
 release cycle starts by checking each published runner against its upstream
 (`docs/protocols/RELEASE.md`).
 
-The release shares the repository with xOllama's own, so it is made so that
-nothing reads it as one:
+A runner xOllama publishes has a directory `scripts/runners/<name>/`: its
+build recipe `package.sh`, `runner.json.in` and `upstream` (the upstream
+GitHub repository). `scripts/runners/update.sh` is the round:
 
 ```sh
-scripts/runners/<name>/package.sh <version> <work-dir>      # <work-dir>/dist
-gh release create runner-<name>-<version> <work-dir>/dist/* -R mann1x/xollama \
-  --target <a dev commit> --latest=false --title "Runner: <name> <version>" --notes-file <notes>
+scripts/runners/update.sh                      # each runner: upstream's newest release against ours
+scripts/runners/update.sh --build DIR [name]   # package each newer version into DIR/<name>/dist
+scripts/runners/update.sh --publish DIR [name] # publish it as runner-<name>-<version>
 ```
+
+Between `--build` and `--publish`, set the manifest's `architectures` and
+`inline_reasoning` to what the new version serves (checked on real GGUFs) and
+run G13 on the built archive. The release shares the repository with
+xOllama's own, so `--publish` makes it so that nothing reads it as one:
 
 - `--latest=false`: `scripts/install.sh` downloads from `releases/latest`.
 - `discord-announce.yaml` announces only `v*` tags; a release event runs the

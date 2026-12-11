@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/ollama/ollama/internal/fsowner"
@@ -100,6 +101,58 @@ func (f Feed) List(ctx context.Context) ([]Published, error) {
 			continue
 		}
 		out = append(out, Published{Name: name, Version: ver, Tag: r.Tag, Prerelease: r.Prerelease})
+	}
+	return out, nil
+}
+
+// Update is one installed runner against the feed.
+type Update struct {
+	Name      string
+	Active    string // the version loads use now
+	Latest    string // the newest published; empty when xOllama publishes none
+	Installed bool   // Latest is already on disk
+}
+
+// Available reports Update when Latest is newer than the active version.
+func (u Update) Available() bool { return u.Latest != "" && CompareVersions(u.Latest, u.Active) > 0 }
+
+// Updates compares the installed runners (names, or every one) with the
+// newest published versions, in one listing of the feed.
+func (s *Store) Updates(ctx context.Context, f Feed, names []string, prerelease bool) ([]Update, error) {
+	vers, _ := s.Versions()
+	installed := map[string][]string{}
+	var order []string
+	for _, v := range vers {
+		if _, seen := installed[v.Manifest.Name]; !seen {
+			order = append(order, v.Manifest.Name)
+		}
+		installed[v.Manifest.Name] = append(installed[v.Manifest.Name], v.Manifest.Version)
+	}
+	if len(names) == 0 {
+		names = order
+	}
+	for _, n := range names {
+		if _, ok := installed[n]; !ok {
+			return nil, fmt.Errorf("runner %s is not installed (xollama runners add %s)", n, n)
+		}
+	}
+	all, err := f.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var out []Update
+	for _, n := range names {
+		u := Update{Name: n}
+		if in, err := s.Active(n); err == nil {
+			u.Active = in.Manifest.Version
+		}
+		for _, p := range all {
+			if p.Name == n && (!p.Prerelease || prerelease) && (u.Latest == "" || CompareVersions(p.Version, u.Latest) > 0) {
+				u.Latest = p.Version
+			}
+		}
+		u.Installed = slices.Contains(installed[n], u.Latest)
+		out = append(out, u)
 	}
 	return out, nil
 }

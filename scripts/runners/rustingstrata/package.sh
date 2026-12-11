@@ -12,7 +12,7 @@
 set -euo pipefail
 V=${1:?version, e.g. 1.8.2}; W=${2:?work dir}
 HERE=$(cd "$(dirname "$0")" && pwd)
-REPO=RustingStudio/RustingStrata
+REPO=$(cat "$HERE/upstream")
 mkdir -p "$W/cargo" "$W/dist"
 SRC=$W/src-$V
 [ -d "$SRC" ] || git clone -q --depth 1 --branch "v$V" "https://github.com/$REPO.git" "$SRC"

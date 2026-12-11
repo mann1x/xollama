@@ -5,6 +5,11 @@ release tags, measurements) and what is left. The fixed sections below the
 entries are rewritten in place so they always describe *now*. Plans are
 indexed in [`plans/MASTER_PLAN.md`](plans/MASTER_PLAN.md).
 
+> **2026-12-12 — Runner updates, `ps` names the engine, no disk reads per request (owner 00:30: "per which request? … we need a simple way to update the runners we offers on github, an update command"; 00:31: `ps` should name the serving engine: "Yes!"; unknown architectures pinned with --engine: "yes").**
+> - Per request: I had said "one directory read per request", which was wrong. `runnerClaim` runs inside `llamaServerConfigForModel` (several times per chat on a loaded model: `routes.go:304`, `needsReload`; about ten times per load), and `runnerChatMode` once per chat and generate. It read the directory, then (with a runner installed) the registry and every manifest each time, and the empty check ran ahead of the in-memory architecture check. Now `runners.Store` keeps a snapshot, rebuilt after its own writes; `xollama runners` refreshes it; the architecture check comes first (bug-400).
+> - `xollama runners update [--check] [--prerelease] [name]`: the newest published version is installed beside the old one, an `--active` choice moves to it, and loaded models keep the old one until they reload. `scripts/runners/update.sh`: the round for the runners we publish (report; `--build DIR`; `--publish DIR`, with `--latest=false` and the tag on origin/dev); `scripts/runners/<name>/upstream` names the repository. Report run: rustingstrata up to date (1.8.2).
+> - `ps`: `engine` on `ProcessModelResponse` (opencoti or the runner's name, empty for stock llama.cpp), shown in the CLI's RUNNER column; upstream's `runner` field is unchanged.
+
 > **2026-12-12 — `runner-rustingstrata-1.8.2` published, Raon's reasoning split, review fixes (owner 00:00: "push to dev, publish runner-rustingstrata-1.8.2 … can't we put it back in the reasoning channel? then polish the implementation"; 00:19: "investigate this pre existing issue").**
 > - dev pushed: `324209cfe`, `66cd2fa8a`, `339ab3da4`.
 > - Published https://github.com/mann1x/xollama/releases/tag/runner-rustingstrata-1.8.2, made so nothing reads it as an xOllama release:
