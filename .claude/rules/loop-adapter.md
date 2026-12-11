@@ -56,8 +56,13 @@ paths:
 - KVarN with T > 1: r27 and r28 abort at load with kvarn3 (bug-4506); c14 r29
   loads it, measured 2026-12-10 on the 3090 (`OLLAMA_KV_CACHE_TYPE=kvarn3`,
   T = 3, ENGAGED, 384 greedy tokens at 31.3 tok/s, 0 asserts; r28 aborted).
-- Still untested, per opencoti: `--mmproj` with T > 1. It isn't refused; get it
-  run before tags that ship mmproj are published.
+- `--mmproj` with T > 1 works: measured 2026-12-11 on the 3090 with the
+  published `mannix/omnimergeloop-v6:vision-Q4_K_M` pulled from ollama.com
+  into a clean store (released `.3` binary, r29): ENGAGED x T=3, a correct
+  description of a login screenshot, 384 tokens at 28.8 tok/s, MTP drafter
+  kept (51.6 % accepted). The text tag: 34.9 tok/s, 69.0 % accepted.
+- A pushed adapter layer survives the registry: the pull brings the
+  `image.adapter` blob, and the launch finds it by its header.
 - Registry row `loop-adapter`; user docs `docs/xollama/loop-adapter.mdx`.
 
 ```sh
