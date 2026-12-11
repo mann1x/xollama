@@ -5,6 +5,28 @@ release tags, measurements) and what is left. The fixed sections below the
 entries are rewritten in place so they always describe *now*. Plans are
 indexed in [`plans/MASTER_PLAN.md`](plans/MASTER_PLAN.md).
 
+> **2026-12-12 — `runner-rustingstrata-1.8.2` published, Raon's reasoning split, review fixes (owner 00:00: "push to dev, publish runner-rustingstrata-1.8.2 … can't we put it back in the reasoning channel? then polish the implementation"; 00:19: "investigate this pre existing issue").**
+> - dev pushed: `324209cfe`, `66cd2fa8a`, `339ab3da4`.
+> - Published https://github.com/mann1x/xollama/releases/tag/runner-rustingstrata-1.8.2, made so nothing reads it as an xOllama release:
+>   - `--latest=false` (install.sh reads `releases/latest`); "latest" stays `v0.40.21-xollama.4`.
+>   - Tag on `66cd2fa8a`, whose `discord-announce.yaml` announces only `v*`; its run logged "not an xOllama release".
+>   - The updater reads 100 releases a page; the feed follows pages.
+>   - Assets replaced the same night with the `inline_reasoning` manifest. The Linux binary is byte-identical to the one G13 tested, and the real-feed install checks pass.
+> - Raon: RustingStrata 1.8.2's Raon path (`src/raon/chat.rs`) never splits reasoning, and treats an unset `think` as off, against its own `--think` default. The manifest now declares `inline_reasoning: ["raon1"]`, and the shim splits content at `</think>` for those architectures when thinking is on, as llama-server does (`llm/runner_reasoning.go`). G13 re-run: Raon 211 chars of thinking plus the answer (before: all content); "17*23" gives 47 chars of thinking and content "391"; Qwen3.5 unchanged at 95.4 tok/s.
+> - Review (independent agent) found, all fixed with tests (bug-392..399):
+>   - a runner's load was priced and evicted as opencoti's;
+>   - `XOLLAMA_ENGINE=llamacpp` still let a runner claim;
+>   - guessing inline reasoning could swallow answers;
+>   - `--prerelease` was a no-op;
+>   - built-in backend switches reported success and changed nothing (now refused);
+>   - `add --force` could replace a version under loaded models;
+>   - a mislabelled release could replace before its check;
+>   - no hash check at exec (now cached by size and mtime).
+>   - Also: `:` in paths refused, a llama-server runner without chat gets rendered chats, refusals named.
+> - The cross-compile failure (`GOOS=windows|darwin go build ./server/`): upstream v0.40.21 fails identically (checked in a detached worktree). `server` needs cgo on every OS (`mlx`, `mlxrunner/xgrammar`, darwin `discover`), and solidPC has no Windows or macOS C toolchain. `test.yaml` runs the Go tests natively on `windows-latest` on PRs. Locally, `llm`, `runners`, `api` and `app/updater` cross-compile for both.
+> - Mail #2798 (link keeper): opencoti's PCIe link keeper is a Windows fix, tested only there; r30's opt-in `=1` segfaults Linux CUDA loads, and r31 makes it automatic on Windows. xOllama sets nothing, by design.
+> - Open: see plans/custom-runners.md (built-in backend routing, claims for archs neither engine knows, `ps` RUNNER column, the upstream Raon report, which the owner makes).
+
 > **2026-12-11 — Custom runners built (owner: "we need a new feature in xollama: custom runners … first candidate for custom runner is RustingStrata"; 20:24 "add to the release protocol … document the custom runner interface … load a custom runner from an archive or a directory"; 20:28 "refuse … only if the custom runner doesn't support them, otherwise there must be the interface").** Plan `plans/custom-runners.md` (Phases 1-3 and 5 done, 4 built and not published), Registry row `runners`, docs `docs/xollama/runners.mdx`, rules `.claude/rules/runners.md`.
 > - Owner decisions (AskUserQuestion): chat pass-through now and prompt level when a runner has the route; a model's own engine first, then claims ahead of stock; one `runner-<name>-<version>` release per version; plan plus a full working path.
 > - Built: the `runner.json` interface (`runners/`), and `xollama runners` list/add (release, `--file`, `--dir`)/modify (active version, backends, claims, claim order, `--reset`)/remove through `/api/xollama/runners` (writes loopback only). The shim (`llm/runner_custom.go`): one hook in `startLlamaServer`; it maps routes, refuses a missing job by name, and speaks OpenAI's dialect to an `openai-chat` runner. Claims (`runnerClaim`), and the native chat path for a chat-only runner. A model's `engine` takes a runner name. `{nvrtc}` points a runner at the payload's NVRTC.

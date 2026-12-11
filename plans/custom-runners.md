@@ -240,10 +240,11 @@ settings are.
    - Claims ahead of stock (`runnerClaim`).
    - The native chat path for a chat-only runner.
    - In-use counts.
-4. **RustingStrata.** Built and checked 2026-12-11, NOT published.
+4. **RustingStrata.** Built and checked 2026-12-11; published 2026-12-12 as
+   `runner-rustingstrata-1.8.2` (owner's go), assets replaced the same night
+   with the `inline_reasoning` manifest, G13 re-run on it.
    - Recipe `scripts/runners/rustingstrata/package.sh`: Linux built in AlmaLinux 8, Windows upstream's binary.
    - G13 on the 3090: see `docs/protocols/VALIDATION.md`.
-   - Publishing `runner-rustingstrata-1.8.2` (a release on mann1x/xollama) waits for the owner's go.
    - `minicpm5_moe` is claimed from the next upstream release (1.8.2 refuses OpenBMB's file).
 5. **Docs and gates.** DONE 2026-12-11.
    - `docs/xollama/runners.mdx`, which documents the interface.
@@ -252,9 +253,17 @@ settings are.
    - The release round in RELEASE.md.
 
 Open:
-- Publish the first runner release.
 - Turning a built-in's backend off should reach its routing (opencoti
-  `cuda12`/`vulkan`, llama.cpp backend dirs).
+  `cuda12`/`vulkan`, llama.cpp backend dirs); refused by name until then.
+- Claims reach only architectures in xOllama's table (stock has them, the
+  pin lacks them). One neither engine knows goes to opencoti and is refused
+  by name; pin it to the runner. Claiming those needs a list of what the
+  pinned opencoti serves.
+- `ps` RUNNER is upstream's format class (`llamacpp` for every GGUF,
+  opencoti's and a runner's too): naming the engine there is the owner's call.
+- RustingStrata: report its Raon path upstream (no reasoning split, and
+  `think` unset means off there, against its own `--think` default); the
+  owner reports it. Drop `raon1` from `inline_reasoning` once fixed.
 - A runner's measured memory (it reports none, so `ps` shows the estimate).
 - Use `routes.unload` on stop.
 - A Windows live check.
@@ -273,3 +282,14 @@ Open:
   live: RustingStrata refuses a negative seed and ignores `n_predict`.
 - 2026-12-11: `{nvrtc}` gives NVRTC-compiling runners the NVRTC of xOllama's
   own CUDA 13 payload (solidPC has no unversioned `libnvrtc.so` on the path).
+- 2026-12-12: inline reasoning is declared per architecture in the manifest
+  (`inline_reasoning`), never inferred: review found that splitting every
+  reply that starts with content would move a whole answer into thinking on a
+  runner that splits but answers a turn with no reasoning.
+- 2026-12-12: runner releases share mann1x/xollama: `--latest=false`
+  (install.sh reads `releases/latest`), `discord-announce` announces only
+  `v*`, the updater reads 100 releases a page, the feed follows pages.
+- 2026-12-12: review fixes: a runner's load is not priced as opencoti's,
+  `XOLLAMA_ENGINE=llamacpp` claims nothing, the executable is re-hashed
+  before every start, `add --force` waits for loaded models, `--prerelease`
+  works, built-in backend switches are refused.

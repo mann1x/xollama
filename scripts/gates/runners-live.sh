@@ -48,6 +48,9 @@ for n in claimed; do
   echo "=== claimed: $n ($f), no engine stated"
   mk $n "$f"
   chat $n ',"messages":[{"role":"user","content":"Write a detailed explanation of how a hash map works, with collisions and resizing."}]' | summ
+  # Thinking on, room to finish: the reasoning must arrive as thinking and
+  # the answer as content (inline_reasoning, when the manifest lists it).
+  chat $n ',"think":true,"messages":[{"role":"user","content":"What is 17*23? Answer briefly."}],"options":{"temperature":0,"num_predict":1024,"num_ctx":8192}' | summ
   $X ps
   $X stop $n; sleep 3
 done

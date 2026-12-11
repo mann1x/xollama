@@ -1325,6 +1325,15 @@ loaded. A CLAIMED model, of an architecture the pinned opencoti lacks and the
 runner claims, must be served by the runner with no engine stated (320
 tokens), and go back to stock with `--claims=false`.
 
+- **Last run** (dev `339ab3da4`, 2026-12-12, the published
+  `runner-rustingstrata-1.8.2` manifest with `inline_reasoning: [raon1]`,
+  3090, c14 r30): CONTROL Qwen3.5-4B 320 tokens 95.4 tok/s, thinking 661
+  chars then "391", the tool call `get_weather{"city":"Rome"}`; raw generate
+  and embed refused by name, remove refused (1 loaded). CLAIMED Raon-1 mini:
+  320 tokens 30.6 tok/s with 211 chars of reasoning in thinking and the answer
+  in content (the first run had all of it in content); thinking on, "17*23":
+  47 chars of thinking, content "391". Claims off: stock, which cannot load
+  it (unchanged). Log: `/srv/ml/runners/rustingstrata/g13.log`.
 - **Baseline** (dev, 2026-12-11, RustingStrata 1.8.2 built in AlmaLinux 8,
   3090, c14 r30): CONTROL Qwen3.5-4B Q6_K on the runner, 320 tokens 95.8 tok/s
   (think off), thinking 661 chars then "391" (think on), the tool call
@@ -1334,7 +1343,7 @@ tokens), and go back to stock with `--claims=false`.
   runner"), 320 tokens 30.0 tok/s, greedy; its reasoning comes back inside
   the content (RustingStrata does not split Raon's). With claims off it went
   to stock, and stock llama.cpp b12973 cannot load that file ("wrong number of
-  tensors; expected 736, got 731"). Logs: `/srv/ml/runners/live/`.
+  tensors; expected 736, got 731").
 
 ## The first release
 
