@@ -78,8 +78,8 @@ func CustomRunnerManifest(engineName string) (runners.Manifest, bool) {
 	return in.Manifest, true
 }
 
-// backendOf maps a discovered device's library to a manifest backend.
-func backendOf(library string) string {
+// RunnerBackend maps a discovered device's library to a manifest backend.
+func RunnerBackend(library string) string {
 	switch library {
 	case "CUDA":
 		return runners.BackendCUDA
@@ -106,7 +106,7 @@ func customLaunchPlan(m runners.Manifest, enabled []string, gpus []ml.DeviceInfo
 			return "", nil, nil, fmt.Errorf("runner %s: a load across two backends (%s and %s) is not supported", m.Name, lib, g.Library)
 		}
 	}
-	backend = backendOf(lib)
+	backend = RunnerBackend(lib)
 	if !slices.Contains(enabled, backend) {
 		why := "has no " + backend + " backend"
 		if m.HasBackend(backend) {
@@ -154,7 +154,7 @@ func startCustomRunner(launch llamaServerLaunchConfig, engineName string, out io
 		return nil, 0, fmt.Errorf("model's engine is the custom runner %q: %w", engineName, err)
 	}
 	m := in.Manifest
-	exe, err := in.Executable()
+	exe, err := in.VerifiedExecutable()
 	if err != nil {
 		return nil, 0, err
 	}
@@ -171,9 +171,6 @@ func startCustomRunner(launch llamaServerLaunchConfig, engineName string, out io
 		return nil, 0, err
 	}
 	runnerPort := freePort()
-	if runnerPort == 0 {
-		return nil, 0, fmt.Errorf("runner %s: no free port", m.Name)
-	}
 	parallel := launch.numParallel
 	if parallel < 1 {
 		parallel = 1
@@ -210,7 +207,7 @@ func startCustomRunner(launch llamaServerLaunchConfig, engineName string, out io
 	}
 	cmd.SysProcAttr = LlamaServerSysProcAttr
 
-	shim, port, err := startRunnerShim(m, runnerPort, launch.opts.NumCtx, parallel)
+	shim, port, err := startRunnerShim(m, runnerPort, launch.opts.NumCtx, parallel, m.ReasonsInline(launch.modelArch))
 	if err != nil {
 		return nil, 0, err
 	}
@@ -267,7 +264,11 @@ func shimRoutes(m runners.Manifest) map[string]struct{ job, route string } {
 		"/tokenize":            {"tokenize", r.Tokenize},
 		"/detokenize":          {"detokenize", r.Detokenize},
 		"/props":               {"props", r.Props},
-		"/apply-template":      {"rendering its chat template for xOllama", ""},
+		// /api/generate renders its prompt here before /completion, and a
+		// chat with shift false counts its prompt here.
+		"/apply-template": {"raw-prompt completion (/api/generate) or a chat with shift false (both need its chat template rendered for xOllama)", ""},
+		"/v1/systemone":   {"decision scoring (/v1/systemone)", ""},
+		"/tts":            {"speech (/tts)", ""},
 	}
 }
 
@@ -315,7 +316,9 @@ func toOpenAIChat(r *http.Request) (bool, error) {
 }
 
 // startRunnerShim listens on a free loopback port and forwards to the runner.
-func startRunnerShim(m runners.Manifest, runnerPort, numCtx, parallel int) (*http.Server, int, error) {
+// inline is set for a model whose reasoning the runner returns inside content
+// (runners.Manifest.ReasonsInline): the shim then splits it (runner_reasoning.go).
+func startRunnerShim(m runners.Manifest, runnerPort, numCtx, parallel int, inline bool) (*http.Server, int, error) {
 	target := &url.URL{Scheme: "http", Host: "127.0.0.1:" + strconv.Itoa(runnerPort)}
 	routes := shimRoutes(m)
 	proxy := &httputil.ReverseProxy{
@@ -323,12 +326,16 @@ func startRunnerShim(m runners.Manifest, runnerPort, numCtx, parallel int) (*htt
 			pr.SetURL(target)
 			pr.Out.URL.Path = routes[pr.In.URL.Path].route
 			pr.Out.URL.RawPath = ""
+			// The transport then asks for gzip itself and hands the shim the
+			// body decompressed, which the reasoning split has to read.
+			pr.Out.Header.Del("Accept-Encoding")
 		},
 		FlushInterval:  -1,
 		ModifyResponse: splitThinkingResponse,
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
 			// The runner is not up yet, or gone: llama-server's client reads a
 			// 503 on /health as "still loading".
+			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusServiceUnavailable)
 			_ = json.NewEncoder(w).Encode(map[string]any{"error": map[string]any{"message": "runner " + m.Name + ": " + err.Error(), "code": 503}})
 		},
@@ -340,11 +347,12 @@ func startRunnerShim(m runners.Manifest, runnerPort, numCtx, parallel int) (*htt
 			if r.URL.Path == "/v1/chat/completions" && m.Protocol == runners.ProtocolOpenAIChat {
 				thinking, err := toOpenAIChat(r)
 				if err != nil {
+					w.Header().Set("Content-Type", "application/json")
 					w.WriteHeader(http.StatusBadRequest)
 					_ = json.NewEncoder(w).Encode(map[string]any{"error": map[string]any{"message": err.Error(), "code": 400}})
 					return
 				}
-				if thinking {
+				if thinking && inline {
 					r = withSplitThinking(r)
 				}
 			}

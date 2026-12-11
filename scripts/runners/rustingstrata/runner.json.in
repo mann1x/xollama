@@ -34,6 +34,9 @@
     "kolibri1",
     "raon1"
   ],
+  "inline_reasoning": [
+    "raon1"
+  ],
   "launch": {
     "args": [
       "serve",

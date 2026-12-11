@@ -3367,10 +3367,10 @@ const (
 )
 
 func chatModeForModel(m *Model) chatExecutionMode {
-	// xollama-hook: runners — a custom runner that takes chat but no raw
-	// prompt renders and parses itself (server/xollama_runner_route.go).
-	if runnerChatOnly(m) {
-		return chatExecutionModeNative
+	// xollama-hook: runners — a custom runner with only one of chat and raw
+	// prompt decides the path (server/xollama_runner_route.go).
+	if mode, ok := runnerChatMode(m); ok {
+		return mode
 	}
 	if m.IsMLX() || usesOllamaRenderedChat(m) {
 		return chatExecutionModeRendered

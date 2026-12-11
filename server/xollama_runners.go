@@ -91,6 +91,10 @@ func (s *Server) changeRunners(ctx context.Context, req api.RunnersRequest) ([]s
 			in  runners.Installed
 			err error
 		)
+		opts := runners.InstallOptions{
+			Force: req.Force, Prerelease: req.Prerelease,
+			Busy: func(name string) bool { return runnerInUse(s, name) > 0 },
+		}
 		switch {
 		case req.File != "" && req.Dir != "":
 			return nil, http.StatusBadRequest, errors.New("give an archive or a directory, not both")
@@ -98,20 +102,23 @@ func (s *Server) changeRunners(ctx context.Context, req api.RunnersRequest) ([]s
 			if !filepath.IsAbs(req.File) {
 				return nil, http.StatusBadRequest, fmt.Errorf("%s: the archive's path must be absolute", req.File)
 			}
-			in, err = st.InstallArchive(req.File, req.Force)
+			in, err = st.InstallArchive(req.File, opts)
 		case req.Dir != "":
 			if !filepath.IsAbs(req.Dir) {
 				return nil, http.StatusBadRequest, fmt.Errorf("%s: the directory's path must be absolute", req.Dir)
 			}
-			in, err = st.InstallDir(req.Dir, req.Force)
+			in, err = st.InstallDir(req.Dir, opts)
 		case builtinRunner(req.Name):
-			return nil, http.StatusBadRequest, fmt.Errorf("%s ships with xOllama: modify its backends instead", req.Name)
+			return nil, http.StatusBadRequest, fmt.Errorf("%s ships with xOllama: it is always installed", req.Name)
 		case req.Name != "":
 			dctx, cancel := context.WithTimeout(ctx, 30*time.Minute)
 			defer cancel()
-			in, err = st.InstallPublished(dctx, runnerFeed(), req.Name, req.Version, req.Force)
+			in, err = st.InstallPublished(dctx, runnerFeed(), req.Name, req.Version, opts)
 		default:
 			return nil, http.StatusBadRequest, errors.New("add needs a runner name, an archive or a directory")
+		}
+		if errors.Is(err, runners.ErrBusy) {
+			return nil, http.StatusConflict, err
 		}
 		if err != nil {
 			return nil, http.StatusBadRequest, err
@@ -124,7 +131,7 @@ func (s *Server) changeRunners(ctx context.Context, req api.RunnersRequest) ([]s
 
 	case api.RunnerRemove:
 		if builtinRunner(req.Name) {
-			return nil, http.StatusBadRequest, fmt.Errorf("%s ships with xOllama and cannot be removed; modify can turn its backends off", req.Name)
+			return nil, http.StatusBadRequest, fmt.Errorf("%s ships with xOllama and cannot be removed", req.Name)
 		}
 		if n := runnerInUse(s, req.Name); n > 0 {
 			return nil, http.StatusConflict, fmt.Errorf("runner %s serves %d loaded model(s): stop them first", req.Name, n)
@@ -164,6 +171,12 @@ func (s *Server) modifyRunner(ctx context.Context, req api.RunnersRequest) ([]st
 		return nil, http.StatusNotFound, fmt.Errorf("no runner %q (xollama runners lists them)", req.Name)
 	}
 	var done []string
+	if info.Kind == runners.KindBuiltin && len(req.Enable)+len(req.Disable) > 0 {
+		// Routing does not read a built-in's switches yet: refusing beats
+		// a switch that says off and changes nothing.
+		return nil, http.StatusBadRequest, fmt.Errorf("%s is a built-in engine: turning its backends on or off is not applied yet; "+
+			"choose a GPU's backend with xollama tweak server gpu --backend, or turn a GPU off with --disable", req.Name)
+	}
 	for _, b := range append(slices.Clone(req.Enable), req.Disable...) {
 		if !slices.ContainsFunc(info.Backends, func(x api.RunnerBackend) bool { return x.Name == b }) {
 			return nil, http.StatusBadRequest, fmt.Errorf("runner %s has no backend %q", req.Name, b)

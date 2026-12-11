@@ -110,9 +110,11 @@ func shimChat(t *testing.T, shimPort int, body string) (content, reasoning strin
 	return content, reasoning, all.String()
 }
 
+// The manifest names the architecture (inline_reasoning), as RustingStrata
+// 1.8.2's does for raon1.
 func TestTheShimMovesInlineReasoningToTheThinkingChannel(t *testing.T) {
 	port, _ := inlineRunner(t)
-	shim, shimPort, err := startRunnerShim(shimManifest(), port, 4096, 1)
+	shim, shimPort, err := startRunnerShim(shimManifest(), port, 4096, 1, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,10 +132,30 @@ func TestTheShimMovesInlineReasoningToTheThinkingChannel(t *testing.T) {
 		t.Fatalf("whole reply: content %q reasoning %q %s", content, reasoning, raw)
 	}
 
+	// A model the manifest does not name: the reply is the runner's, even
+	// with thinking on (a runner that splits may answer with no reasoning).
+	other, otherPort, err := startRunnerShim(shimManifest(), port, 4096, 1, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer other.Close()
+	if content, reasoning, _ := shimChat(t, otherPort, `{"stream":true,"messages":[],`+think+`}`); content != "plan</think>\n\nHi" || reasoning != "" {
+		t.Fatalf("an undeclared model: content %q reasoning %q", content, reasoning)
+	}
+
 	// Thinking not asked for: the reply is the runner's, untouched.
 	for _, body := range []string{`{"stream":true,"messages":[]}`, `{"stream":true,"messages":[],"chat_template_kwargs":{"enable_thinking":false}}`} {
 		if content, reasoning, _ := shimChat(t, shimPort, body); content != "plan</think>\n\nHi" || reasoning != "" {
 			t.Fatalf("%s: content %q reasoning %q", body, content, reasoning)
 		}
+	}
+}
+
+// SSE allows "data:" without the space; the split writes it back with one.
+func TestTheSplitReadsAnEventWithoutTheSpace(t *testing.T) {
+	var ts thinkSplit
+	out, ok := splitThinkingEvent(&ts, []byte(`data:{"choices":[{"index":0,"delta":{"content":"plan</think>Hi"}}]}`+"\n"))
+	if !ok || !strings.HasPrefix(string(out), "data: ") || !strings.Contains(string(out), `"reasoning_content":"plan"`) || !strings.Contains(string(out), `"content":"Hi"`) {
+		t.Fatalf("%q %v", out, ok)
 	}
 }

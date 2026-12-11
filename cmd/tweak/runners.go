@@ -24,7 +24,7 @@ func RunnersCommand(opts Options) *cobra.Command {
 		Long: `List, add, change and remove the runners that serve models.
 
   xollama runners                              every runner, its version and backends
-  xollama runners add rustingstrata            the newest published release
+  xollama runners add rustingstrata            the newest published release (--prerelease: pre-releases too)
   xollama runners add rustingstrata@1.8.2      one version
   xollama runners add --file runner.tar.zst    a local archive (.tar.zst, .tar.gz, .zip)
   xollama runners add --dir ./my-runner        a local directory with a runner.json
@@ -34,10 +34,11 @@ func RunnersCommand(opts Options) *cobra.Command {
   xollama runners modify --claim-order rustingstrata,other
   xollama runners remove rustingstrata[@1.8.2]
 
-opencoti, llamacpp and mlx ship with xOllama: they can be modified, not added
-or removed. A custom runner serves a model whose own engine names it
-(xollama tweak model --engine), and the GGUF architectures it claims that the
-pinned opencoti does not serve, ahead of stock llama.cpp.`,
+opencoti, llamacpp and mlx ship with xOllama: they can be reset, not added,
+removed or switched (xollama tweak server gpu chooses each GPU's backend). A
+custom runner serves a model whose own engine names it (xollama tweak model
+--engine), and the architectures it claims that stock llama.cpp would serve
+because the pinned opencoti does not yet, ahead of stock llama.cpp.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error { return runRunnersList(cmd, opts) },
 	}
@@ -111,8 +112,8 @@ pinned opencoti does not serve, ahead of stock llama.cpp.`,
 		},
 	}
 	modify.Flags().String("active", "", "The installed version loads use")
-	modify.Flags().StringSlice("enable", nil, "Turn backends on (cuda, cuda12, vulkan, hip, metal)")
-	modify.Flags().StringSlice("disable", nil, "Turn backends off")
+	modify.Flags().StringSlice("enable", nil, "Turn a custom runner's backends on (cuda, vulkan, hip, metal)")
+	modify.Flags().StringSlice("disable", nil, "Turn a custom runner's backends off")
 	modify.Flags().Bool("claims", true, "Let the runner serve the architectures it claims (--claims=false: only models that name it)")
 	modify.Flags().StringSlice("claim-order", nil, "The order custom runners claiming one architecture are asked in")
 	modify.Flags().Bool("reset", false, "Delete what the runner measured and cached (kernels, calibration, benchmarks, records)")

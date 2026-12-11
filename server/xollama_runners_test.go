@@ -46,7 +46,7 @@ func withRunner(t *testing.T, name string, completion bool, archs ...string) *ru
 	os.WriteFile(filepath.Join(dir, runners.ManifestFile), data, 0o644)
 	os.WriteFile(filepath.Join(dir, "run"), bin, 0o755)
 	os.WriteFile(filepath.Join(dir, "LICENSE"), []byte("licence"), 0o644)
-	if _, err := st.InstallDir(dir, false); err != nil {
+	if _, err := st.InstallDir(dir, runners.InstallOptions{}); err != nil {
 		t.Fatal(err)
 	}
 	return st
@@ -133,5 +133,94 @@ func TestRunnerWritesAreLoopbackOnly(t *testing.T) {
 	s.RunnersHandler(c)
 	if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "ships with xOllama") {
 		t.Fatalf("removing a built-in: %d %s", w.Code, w.Body.String())
+	}
+}
+
+// Off means off: with XOLLAMA_ENGINE=llamacpp the vanilla A/B keeps stock,
+// a runner installed or not.
+func TestNoClaimUnderTheStockEngineSelector(t *testing.T) {
+	withArchServed(t, false, "linux")
+	withRunner(t, "strata", false, "lfm3")
+	t.Setenv("XOLLAMA_ENGINE", xollama.EngineLlamaCpp)
+	if got := runnerClaim(archModel(t, "lfm3"), nil); got != nil {
+		t.Fatalf("claimed under XOLLAMA_ENGINE=llamacpp: %+v", got)
+	}
+}
+
+func TestNoRunnerInstalledClaimsNothing(t *testing.T) {
+	withArchServed(t, false, "linux")
+	st := runners.NewStore(t.TempDir())
+	old := llm.CustomRunnerStore
+	llm.CustomRunnerStore = func() *runners.Store { return st }
+	t.Cleanup(func() { llm.CustomRunnerStore = old })
+	if got := runnerClaim(archModel(t, "lfm3"), nil); got != nil {
+		t.Fatalf("claimed with no runner: %+v", got)
+	}
+	if runnerChatOnly(archModel(t, "lfm3")) {
+		t.Fatal("chat-only with no runner")
+	}
+}
+
+func runnersPost(t *testing.T, s *Server, body string) *httptest.ResponseRecorder {
+	t.Helper()
+	gin.SetMode(gin.TestMode)
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Request = httptest.NewRequest(http.MethodPost, api.XollamaRunnersPath, strings.NewReader(body))
+	c.Request.RemoteAddr = "127.0.0.1:5000"
+	s.RunnersHandler(c)
+	return w
+}
+
+// A built-in's backend switch is not read by routing yet: refused, never a
+// switch that says off and changes nothing.
+func TestABuiltinsBackendsAreNotSwitchedYet(t *testing.T) {
+	withRunner(t, "strata", false)
+	w := runnersPost(t, &Server{}, `{"action":"modify","name":"llamacpp","disable":["vulkan"]}`)
+	if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "not applied yet") {
+		t.Fatalf("%d %s", w.Code, w.Body.String())
+	}
+}
+
+// add --force never replaces a version under loaded models.
+func TestAForcedAddWaitsForTheRunnersModels(t *testing.T) {
+	st := withRunner(t, "strata", false)
+	in, err := st.Active("strata")
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := t.TempDir()
+	for _, f := range []string{runners.ManifestFile, "run", "LICENSE"} {
+		b, _ := os.ReadFile(filepath.Join(in.Dir, f))
+		os.WriteFile(filepath.Join(src, f), b, 0o755)
+	}
+	old := runnerInUse
+	runnerInUse = func(*Server, string) int { return 1 }
+	t.Cleanup(func() { runnerInUse = old })
+	body := `{"action":"add","dir":` + strconvQuote(src) + `,"force":true}`
+	if w := runnersPost(t, &Server{}, body); w.Code != http.StatusConflict {
+		t.Fatalf("busy: %d %s", w.Code, w.Body.String())
+	}
+	runnerInUse = func(*Server, string) int { return 0 }
+	if w := runnersPost(t, &Server{}, body); w.Code != http.StatusOK {
+		t.Fatalf("idle: %d %s", w.Code, w.Body.String())
+	}
+}
+
+func strconvQuote(s string) string { b, _ := json.Marshal(s); return string(b) }
+
+// A raw-prompt runner without a chat route gets chats xOllama renders.
+func TestARawPromptOnlyRunnerTakesXollamasRendering(t *testing.T) {
+	withArchServed(t, false, "linux")
+	st := withRunner(t, "strata", true, "lfm3")
+	in, _ := st.Active("strata")
+	data, _ := os.ReadFile(filepath.Join(in.Dir, runners.ManifestFile))
+	var m runners.Manifest
+	json.Unmarshal(data, &m)
+	m.Routes.Chat = ""
+	data, _ = json.Marshal(m)
+	os.WriteFile(filepath.Join(in.Dir, runners.ManifestFile), data, 0o644)
+	if mode, ok := runnerChatMode(archModel(t, "lfm3")); !ok || mode != chatExecutionModeRendered {
+		t.Fatalf("mode %v %v, want rendered", mode, ok)
 	}
 }

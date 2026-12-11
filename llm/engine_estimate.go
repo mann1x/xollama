@@ -166,5 +166,8 @@ func wouldUseOpencoti(cfg LlamaServerConfig, gpus []ml.DeviceInfo) bool {
 	if cfg.enginePin() == xollama.EngineLlamaCpp {
 		return false
 	}
+	if IsCustomRunner(cfg.enginePin()) { // its own engine: neither opencoti's numbers nor its rules
+		return false
+	}
 	return engine.Resolve(engine.Host(), engineDevices(gpus), envconfig.Var(engine.EnvSelector)).Kind == engine.KindOpencoti
 }

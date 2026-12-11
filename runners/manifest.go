@@ -74,10 +74,15 @@ type Manifest struct {
 	Files         []File   `json:"files"`
 	Backends      []string `json:"backends"`
 	Architectures []string `json:"architectures,omitempty"`
-	Launch        Launch   `json:"launch"`
-	Routes        Routes   `json:"routes"`
-	Reset         []string `json:"reset,omitempty"`
-	VersionArgs   []string `json:"version_args,omitempty"`
+	// InlineReasoning lists the architectures on which the runner returns a
+	// model's reasoning inside content, after a prompt that opened the think
+	// block, instead of in reasoning_content. xOllama's shim splits it at
+	// </think> for them (openai-chat only).
+	InlineReasoning []string `json:"inline_reasoning,omitempty"`
+	Launch          Launch   `json:"launch"`
+	Routes          Routes   `json:"routes"`
+	Reset           []string `json:"reset,omitempty"`
+	VersionArgs     []string `json:"version_args,omitempty"`
 }
 
 // License names the licence text shipped with the runner and the credit line
@@ -147,6 +152,9 @@ func (m Manifest) Validate() error {
 		}
 	default:
 		bad("protocol %q: want %s or %s", m.Protocol, ProtocolOpenAIChat, ProtocolLlamaServer)
+	}
+	if len(m.InlineReasoning) > 0 && m.Protocol != ProtocolOpenAIChat {
+		bad("inline_reasoning is for protocol %s: xOllama parses a %s runner's output itself", ProtocolOpenAIChat, ProtocolLlamaServer)
 	}
 	if m.Routes.Health == "" {
 		bad("routes.health is required")
@@ -238,6 +246,10 @@ func relPath(p string) error {
 	if filepath.IsAbs(p) || strings.HasPrefix(p, "/") || strings.HasPrefix(p, `\`) {
 		return fmt.Errorf("%q must be relative to the runner directory", p)
 	}
+	// A drive ("C:x") or an alternate data stream ("a:b") on Windows.
+	if strings.Contains(p, ":") {
+		return fmt.Errorf("%q has a ':'", p)
+	}
 	for _, part := range strings.FieldsFunc(p, func(r rune) bool { return r == '/' || r == '\\' }) {
 		if part == ".." {
 			return fmt.Errorf("%q leaves the runner directory", p)
@@ -263,6 +275,12 @@ func (m Manifest) HasBackend(b string) bool { return slices.Contains(m.Backends,
 // list claims none: a runner serves any architecture only for models that
 // name it.
 func (m Manifest) Claims(arch string) bool { return slices.Contains(m.Architectures, arch) }
+
+// ReasonsInline reports whether the runner returns this architecture's
+// reasoning inside content (InlineReasoning).
+func (m Manifest) ReasonsInline(arch string) bool {
+	return m.Protocol == ProtocolOpenAIChat && arch != "" && slices.Contains(m.InlineReasoning, arch)
+}
 
 // ParseManifest reads and validates a manifest.
 func ParseManifest(data []byte) (Manifest, error) {

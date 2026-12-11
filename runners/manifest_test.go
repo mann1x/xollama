@@ -53,6 +53,11 @@ func TestManifestRefusals(t *testing.T) {
 		"version with a slash": func(m *Manifest) { m.Version = "1.8/../2" },
 		"wrong schema":         func(m *Manifest) { m.Schema = 2 },
 		"platform named twice": func(m *Manifest) { m.Files = append(m.Files, m.Files[0]) },
+		"a drive in a path":    func(m *Manifest) { m.Files[0].Path = "C:rustingstrata.exe" },
+		"a data stream":        func(m *Manifest) { m.License.File = "LICENSE.md:hidden" },
+		"inline reasoning on llama-server": func(m *Manifest) {
+			m.Protocol, m.Routes.Completion, m.InlineReasoning = ProtocolLlamaServer, "/completion", []string{"raon1"}
+		},
 	}
 	for name, mutate := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -87,5 +92,16 @@ func TestExpandDropsAnAbsentPlaceholderWithItsFlag(t *testing.T) {
 	}
 	if env := m.Launch.ExpandEnv(Values{"state": "/s"}); !slices.Equal(env, []string{"XDG_CACHE_HOME=/s/cache"}) {
 		t.Fatalf("env %q", env)
+	}
+}
+
+func TestInlineReasoningIsPerArchitecture(t *testing.T) {
+	m := goodManifest()
+	m.InlineReasoning = []string{"raon1"}
+	if err := m.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	if !m.ReasonsInline("raon1") || m.ReasonsInline("qwen35") || m.ReasonsInline("") {
+		t.Fatal("ReasonsInline names other architectures")
 	}
 }

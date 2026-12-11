@@ -31,12 +31,14 @@ paths:
   llama-server's chat body into OpenAI's for an `openai-chat` runner
   (`n_predict` becomes `max_tokens`, a negative `seed` is dropped). Never
   special-case a runner in `llama_server.go`.
-- **Inline reasoning is split in the shim** (`llm/runner_reasoning.go`): for a
-  request with `enable_thinking: true` whose reply starts with `content`, the
-  text up to `</think>` becomes `reasoning_content` (stream and whole reply),
-  as llama-server does for a think block the prompt opened. A reply that
-  starts with `reasoning_content` is passed through. RustingStrata 1.8.2's
-  Raon path needs it. Guard: `TestTheShimMovesInlineReasoningToTheThinkingChannel`
+- **Inline reasoning is the manifest's to declare** (`inline_reasoning`,
+  `Manifest.ReasonsInline`, `llm/runner_reasoning.go`): for an architecture it
+  lists and a request with `enable_thinking: true`, the shim splits content at
+  `</think>` into `reasoning_content` (stream and whole reply), as llama-server
+  does for a think block the prompt opened. Never guess it for other models:
+  a runner that splits may answer a turn with no reasoning, and the answer
+  would vanish into the thinking channel (review, 2026-12-12). RustingStrata
+  1.8.2 lists `raon1`. Guard: `TestTheShimMovesInlineReasoningToTheThinkingChannel`
   (fails without `ModifyResponse`).
 - **Publishing a runner release**: `--latest=false` (install.sh reads
   `releases/latest`), `--target` a commit whose `discord-announce.yaml` skips
@@ -46,8 +48,20 @@ paths:
   serves; then `runnerClaim` (before `archEngine` in `launchXollama`): the
   first runner in claim order that claims the architecture and has an enabled
   backend among the discovered ones; then stock. A claim is logged at Warn.
-  A chat-only runner's chats take the native path (`runnerChatOnly` in
-  `chatModeForModel`).
+  A runner with only one of chat and raw prompt decides the chat path
+  (`runnerChatMode` in `chatModeForModel`).
+- **A runner's load is never opencoti's**: `wouldUseOpencoti` is false for a
+  runner pin, so the estimate, eviction and slot rules are upstream's
+  (`TestACustomRunnerIsNotPricedAsOpencoti`). `XOLLAMA_ENGINE=llamacpp`
+  claims nothing (`TestNoClaimUnderTheStockEngineSelector`); `Store.Empty`
+  makes every per-request check one directory read with no runner installed.
+- **The executable is checked before every start** (`VerifiedExecutable`,
+  sha256 cached by size and mtime). `add --force` never replaces a version
+  serving loaded models (`InstallOptions.Busy`, 409, `ErrBusy`); a release is
+  checked to hold its name and version before anything is replaced.
+- **Built-in backends are not switched here** until routing reads the
+  switch: `modify opencoti --disable cuda` is refused, pointing at `xollama
+  tweak server gpu`.
 - **No silent fallback**: a runner that is not installed, or whose backends
   do not match the load's GPUs, refuses the load by name
   (`customLaunchPlan`). A manifest claims only what that version serves,

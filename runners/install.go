@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"github.com/klauspost/compress/zstd"
 
@@ -36,6 +37,52 @@ func (i Installed) Executable() (string, error) {
 		return "", fmt.Errorf("runner %s %s has no build for %s", i.Manifest.Name, i.Manifest.Version, HostPlatform())
 	}
 	return filepath.Join(i.Dir, filepath.FromSlash(f.Path)), nil
+}
+
+// execStamp is what a verified executable looked like when it was hashed.
+type execStamp struct {
+	size  int64
+	mtime int64
+	sha   string
+}
+
+var (
+	verifiedMu   sync.Mutex
+	verifiedExec = map[string]execStamp{}
+)
+
+// VerifiedExecutable is Executable, checked against the manifest's sha256
+// before every start: what runs is what was installed. A file whose size and
+// modification time match the last check is not hashed again.
+func (i Installed) VerifiedExecutable() (string, error) {
+	path, err := i.Executable()
+	if err != nil {
+		return "", err
+	}
+	f, _ := i.Manifest.FileFor(HostPlatform())
+	st, err := os.Stat(path)
+	if err != nil {
+		return "", fmt.Errorf("runner %s %s: %w", i.Manifest.Name, i.Manifest.Version, err)
+	}
+	stamp := execStamp{size: st.Size(), mtime: st.ModTime().UnixNano(), sha: f.SHA256}
+	verifiedMu.Lock()
+	seen := verifiedExec[path] == stamp
+	verifiedMu.Unlock()
+	if seen {
+		return path, nil
+	}
+	got, err := fileSHA256(path)
+	if err != nil {
+		return "", fmt.Errorf("runner %s %s: %w", i.Manifest.Name, i.Manifest.Version, err)
+	}
+	if got != f.SHA256 {
+		return "", fmt.Errorf("runner %s %s: %s has sha256 %s, its manifest says %s; it changed since it was installed (xollama runners add %s --force reinstalls it)",
+			i.Manifest.Name, i.Manifest.Version, path, got, f.SHA256, i.Manifest.Name)
+	}
+	verifiedMu.Lock()
+	verifiedExec[path] = stamp
+	verifiedMu.Unlock()
+	return path, nil
 }
 
 // VerifyDir checks a runner directory against its manifest: the manifest
@@ -92,14 +139,39 @@ func fileSHA256(path string) (string, error) {
 
 // InstallDir verifies a runner directory and copies it into the store as
 // <root>/<name>/<version>. An installed version is replaced only with force.
-func (s *Store) InstallDir(src string, force bool) (Installed, error) {
+// InstallOptions are how an install may proceed.
+type InstallOptions struct {
+	// Force replaces an installed copy of the same version.
+	Force bool
+	// Prerelease lets a published install pick a pre-release as the newest.
+	Prerelease bool
+	// Busy, when set, reports whether a runner serves loaded models: a
+	// version is never replaced under them.
+	Busy func(name string) bool
+
+	want *Manifest // the name and version a release must hold
+}
+
+// ErrBusy is an install that would replace a runner serving loaded models.
+var ErrBusy = errors.New("serves loaded models")
+
+func (s *Store) InstallDir(src string, o InstallOptions) (Installed, error) {
 	m, err := VerifyDir(src)
 	if err != nil {
 		return Installed{}, err
 	}
+	// Before anything on disk changes: a release must hold what it is named.
+	if o.want != nil && (m.Name != o.want.Name || m.Version != o.want.Version) {
+		return Installed{}, fmt.Errorf("release %s holds %s %s", Tag(o.want.Name, o.want.Version), m.Name, m.Version)
+	}
 	dst := s.versionDir(m.Name, m.Version)
-	if _, err := os.Stat(dst); err == nil && !force {
-		return Installed{}, fmt.Errorf("runner %s %s is already installed (replace it with --force)", m.Name, m.Version)
+	if _, err := os.Stat(dst); err == nil {
+		if !o.Force {
+			return Installed{}, fmt.Errorf("runner %s %s is already installed (replace it with --force)", m.Name, m.Version)
+		}
+		if o.Busy != nil && o.Busy(m.Name) {
+			return Installed{}, fmt.Errorf("runner %s %s %w: stop them before replacing it", m.Name, m.Version, ErrBusy)
+		}
 	}
 	if err := fsowner.MkdirAll(s.root, 0o755); err != nil {
 		return Installed{}, err
@@ -119,6 +191,8 @@ func (s *Store) InstallDir(src string, force bool) (Installed, error) {
 	if exe, err := (Installed{Manifest: m, Dir: tmp}).Executable(); err == nil {
 		_ = os.Chmod(exe, 0o755)
 	}
+	// MkdirTemp made it 0700; it becomes the version's directory.
+	_ = os.Chmod(tmp, 0o755)
 	if err := fsowner.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 		return Installed{}, err
 	}
@@ -135,7 +209,7 @@ func (s *Store) InstallDir(src string, force bool) (Installed, error) {
 // InstallArchive unpacks a .tar.zst, .tar.gz, .tgz or .zip and installs the
 // runner it holds: runner.json at the archive's root, or inside its single
 // top-level directory.
-func (s *Store) InstallArchive(path string, force bool) (Installed, error) {
+func (s *Store) InstallArchive(path string, o InstallOptions) (Installed, error) {
 	if err := fsowner.MkdirAll(s.root, 0o755); err != nil {
 		return Installed{}, err
 	}
@@ -151,7 +225,7 @@ func (s *Store) InstallArchive(path string, force bool) (Installed, error) {
 	if err != nil {
 		return Installed{}, fmt.Errorf("%s: %w", filepath.Base(path), err)
 	}
-	return s.InstallDir(dir, force)
+	return s.InstallDir(dir, o)
 }
 
 func manifestRoot(dir string) (string, error) {

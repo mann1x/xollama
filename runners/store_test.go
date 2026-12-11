@@ -69,13 +69,13 @@ func tarZst(t *testing.T, dir, prefix string) []byte {
 
 func TestInstallFromADirectoryAndList(t *testing.T) {
 	s := NewStore(t.TempDir())
-	if _, err := s.InstallDir(fakeRunner(t, "strata", "1.8.2"), false); err != nil {
+	if _, err := s.InstallDir(fakeRunner(t, "strata", "1.8.2"), InstallOptions{}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.InstallDir(fakeRunner(t, "strata", "1.10.0"), false); err != nil {
+	if _, err := s.InstallDir(fakeRunner(t, "strata", "1.10.0"), InstallOptions{}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.InstallDir(fakeRunner(t, "strata", "1.8.2"), false); err == nil {
+	if _, err := s.InstallDir(fakeRunner(t, "strata", "1.8.2"), InstallOptions{}); err == nil {
 		t.Fatal("reinstalled without force")
 	}
 	vers, broken := s.Versions()
@@ -99,12 +99,12 @@ func TestInstallFromADirectoryAndList(t *testing.T) {
 func TestATamperedRunnerIsRefused(t *testing.T) {
 	dir := fakeRunner(t, "strata", "1.8.2")
 	os.WriteFile(filepath.Join(dir, "bin", "strata"), []byte("evil"), 0o755)
-	if _, err := NewStore(t.TempDir()).InstallDir(dir, false); err == nil || !strings.Contains(err.Error(), "sha256") {
+	if _, err := NewStore(t.TempDir()).InstallDir(dir, InstallOptions{}); err == nil || !strings.Contains(err.Error(), "sha256") {
 		t.Fatalf("err = %v", err)
 	}
 	dir = fakeRunner(t, "strata", "1.8.2")
 	os.Remove(filepath.Join(dir, "LICENSE.md"))
-	if _, err := NewStore(t.TempDir()).InstallDir(dir, false); err == nil || !strings.Contains(err.Error(), "licence") {
+	if _, err := NewStore(t.TempDir()).InstallDir(dir, InstallOptions{}); err == nil || !strings.Contains(err.Error(), "licence") {
 		t.Fatalf("err = %v", err)
 	}
 }
@@ -114,7 +114,7 @@ func TestInstallFromArchives(t *testing.T) {
 	src := fakeRunner(t, "strata", "1.8.2")
 	p := filepath.Join(t.TempDir(), "r.tar.zst")
 	os.WriteFile(p, tarZst(t, src, "runner-strata-1.8.2/"), 0o644)
-	if _, err := s.InstallArchive(p, false); err != nil {
+	if _, err := s.InstallArchive(p, InstallOptions{}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -136,7 +136,7 @@ func TestInstallFromArchives(t *testing.T) {
 	zw.Close()
 	zp := filepath.Join(t.TempDir(), "r.zip")
 	os.WriteFile(zp, buf.Bytes(), 0o644)
-	if _, err := s.InstallArchive(zp, false); err != nil {
+	if _, err := s.InstallArchive(zp, InstallOptions{}); err != nil {
 		t.Fatal(err)
 	}
 	if vers, _ := s.Versions(); len(vers) != 2 {
@@ -172,8 +172,8 @@ func TestAnArchiveCannotWriteOutsideItsDirectory(t *testing.T) {
 
 func TestClaimOrderBackendsAndRemove(t *testing.T) {
 	s := NewStore(t.TempDir())
-	s.InstallDir(fakeRunner(t, "alpha", "1.0", "minicpm5_moe"), false)
-	s.InstallDir(fakeRunner(t, "beta", "1.0", "minicpm5_moe", "kolibri1"), false)
+	s.InstallDir(fakeRunner(t, "alpha", "1.0", "minicpm5_moe"), InstallOptions{})
+	s.InstallDir(fakeRunner(t, "beta", "1.0", "minicpm5_moe", "kolibri1"), InstallOptions{})
 
 	if in, ok := s.Claimant("minicpm5_moe", []string{BackendCUDA}); !ok || in.Manifest.Name != "alpha" {
 		t.Fatalf("claimant %v %v", in.Manifest.Name, ok)
@@ -210,7 +210,7 @@ func TestClaimOrderBackendsAndRemove(t *testing.T) {
 
 func TestResetStaysInTheStateDirectory(t *testing.T) {
 	s := NewStore(t.TempDir())
-	in, _ := s.InstallDir(fakeRunner(t, "strata", "1.0"), false)
+	in, _ := s.InstallDir(fakeRunner(t, "strata", "1.0"), InstallOptions{})
 	cache := filepath.Join(s.StateDir("strata"), "cache", "kernels")
 	os.MkdirAll(cache, 0o755)
 	os.WriteFile(filepath.Join(cache, "k.bin"), []byte("k"), 0o644)
@@ -257,7 +257,12 @@ func TestInstallPublished(t *testing.T) {
 		t.Fatalf("latest with prereleases %q", v)
 	}
 	s := NewStore(t.TempDir())
-	in, err := s.InstallPublished(context.Background(), f, "strata", "", false)
+	// --prerelease reaches the choice of the newest (1.9.0-rc1 is published
+	// with no archive here, so the fetch names it).
+	if _, err := s.InstallPublished(context.Background(), f, "strata", "", InstallOptions{Prerelease: true}); err == nil || !strings.Contains(err.Error(), "1.9.0-rc1") {
+		t.Fatalf("--prerelease: %v", err)
+	}
+	in, err := s.InstallPublished(context.Background(), f, "strata", "", InstallOptions{})
 	if err != nil || in.Manifest.Version != "1.8.2" {
 		t.Fatalf("install %v %v", in.Manifest.Version, err)
 	}
@@ -274,7 +279,7 @@ func TestInstallPublished(t *testing.T) {
 	mux.HandleFunc("/dl/runner-strata-1.7.0/"+AssetName("strata", "1.7.0", HostPlatform()), func(w http.ResponseWriter, r *http.Request) {
 		w.Write(archive)
 	})
-	if _, err := s.InstallPublished(context.Background(), f, "strata", "1.7.0", false); err == nil || !strings.Contains(err.Error(), "sha256") {
+	if _, err := s.InstallPublished(context.Background(), f, "strata", "1.7.0", InstallOptions{}); err == nil || !strings.Contains(err.Error(), "sha256") {
 		t.Fatalf("a bad sum installed: %v", err)
 	}
 }
@@ -287,5 +292,47 @@ func TestCompareVersions(t *testing.T) {
 		if got := CompareVersions(c.a, c.b); got != c.want {
 			t.Errorf("Compare(%s,%s)=%d want %d", c.a, c.b, got, c.want)
 		}
+	}
+}
+
+// What runs is what was installed: a binary changed after install is refused
+// at start, and a check that passed is not repeated for the same file.
+func TestTheExecutableIsCheckedBeforeEveryStart(t *testing.T) {
+	s := NewStore(t.TempDir())
+	in, err := s.InstallDir(fakeRunner(t, "strata", "1.0"), InstallOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	exe, err := in.VerifiedExecutable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(exe, []byte("#!/bin/sh\necho swapped\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := in.VerifiedExecutable(); err == nil || !strings.Contains(err.Error(), "changed since it was installed") {
+		t.Fatalf("a swapped binary: %v", err)
+	}
+}
+
+// A release that holds another runner is refused before anything installed
+// is touched, --force or not.
+func TestAMislabelledReleaseTouchesNothing(t *testing.T) {
+	s := NewStore(t.TempDir())
+	if _, err := s.InstallDir(fakeRunner(t, "strata", "1.0"), InstallOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	archive := tarZst(t, fakeRunner(t, "strata", "1.0"), "")
+	p := filepath.Join(t.TempDir(), "x.tar.zst")
+	os.WriteFile(p, archive, 0o644)
+	_, err := s.InstallArchive(p, InstallOptions{Force: true, want: &Manifest{Name: "other", Version: "2.0"}})
+	if err == nil || !strings.Contains(err.Error(), "holds strata 1.0") {
+		t.Fatalf("%v", err)
+	}
+	if _, err := s.Active("strata"); err != nil {
+		t.Fatalf("the installed runner went: %v", err)
+	}
+	if _, err := s.InstallPublished(context.Background(), Feed{}, "strata", "../1", InstallOptions{}); err == nil || !strings.Contains(err.Error(), "not a version") {
+		t.Fatalf("a bad version: %v", err)
 	}
 }

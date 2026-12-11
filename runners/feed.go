@@ -220,12 +220,15 @@ func (f Feed) getPage(ctx context.Context, url string) ([]byte, string, error) {
 
 // InstallPublished fetches a runner version from the feed (the newest when
 // version is empty) and installs it.
-func (s *Store) InstallPublished(ctx context.Context, f Feed, name, version string, force bool) (Installed, error) {
+func (s *Store) InstallPublished(ctx context.Context, f Feed, name, version string, o InstallOptions) (Installed, error) {
 	if !ValidName(name) {
 		return Installed{}, fmt.Errorf("%q is not a runner name", name)
 	}
+	if version != "" && !versionRE.MatchString(version) {
+		return Installed{}, fmt.Errorf("%q is not a version", version)
+	}
 	if version == "" {
-		v, err := f.Latest(ctx, name, false)
+		v, err := f.Latest(ctx, name, o.Prerelease)
 		if err != nil {
 			return Installed{}, err
 		}
@@ -239,13 +242,6 @@ func (s *Store) InstallPublished(ctx context.Context, f Feed, name, version stri
 		return Installed{}, err
 	}
 	defer os.Remove(path)
-	in, err := s.InstallArchive(path, force)
-	if err != nil {
-		return Installed{}, err
-	}
-	if in.Manifest.Name != name || in.Manifest.Version != version {
-		_, _ = s.Remove(in.Manifest.Name, in.Manifest.Version)
-		return Installed{}, fmt.Errorf("release %s holds %s %s", Tag(name, version), in.Manifest.Name, in.Manifest.Version)
-	}
-	return in, nil
+	o.want = &Manifest{Name: name, Version: version}
+	return s.InstallArchive(path, o)
 }

@@ -107,8 +107,22 @@ func (s *Store) Update(fn func(*Registry) error) error {
 	return s.saveRegistry(r)
 }
 
-// Versions lists every installed version of every runner, verified. A version
-// whose directory fails its check is returned in broken, with the reason.
+// Empty reports whether no runner is installed: one directory read, for the
+// paths that ask on every request.
+func (s *Store) Empty() bool {
+	names, _ := os.ReadDir(s.root)
+	for _, n := range names {
+		if n.IsDir() && ValidName(n.Name()) {
+			return false
+		}
+	}
+	return true
+}
+
+// Versions lists every installed version of every runner with a manifest
+// that parses and names its directory. A version that does not is returned
+// in broken, with the reason. The executable's sha256 is checked at install
+// and again before every start (Installed.VerifiedExecutable).
 func (s *Store) Versions() (ok []Installed, broken map[string]error) {
 	broken = map[string]error{}
 	names, _ := os.ReadDir(s.root)

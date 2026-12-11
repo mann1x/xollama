@@ -12,14 +12,15 @@ import (
 )
 
 // An openai-chat runner should return a model's reasoning in
-// reasoning_content. Some return it inline: RustingStrata 1.8.2's Raon path
-// writes everything to content, after a prompt that already opened the think
-// block. llama-server splits such a reply at </think>; the shim does the same,
-// so the reasoning reaches xOllama's thinking channel whichever runner serves.
+// reasoning_content. Some return it inline for some models: RustingStrata
+// 1.8.2's Raon path writes everything to content, after a prompt that already
+// opened the think block. A manifest names those architectures
+// (inline_reasoning), and for them the shim splits the reply at </think> as
+// llama-server does, so the reasoning reaches xOllama's thinking channel.
 //
-// It acts only when xOllama asked for thinking (chat_template_kwargs
-// enable_thinking true) and the runner's first delta is content: a runner that
-// splits answers with reasoning_content first and is passed on untouched.
+// It acts only for a request that asked for thinking (chat_template_kwargs
+// enable_thinking true), on a model the manifest names. A reply that starts
+// with reasoning_content anyway is passed on untouched.
 
 const (
 	thinkOpen  = "<think>"
@@ -182,10 +183,12 @@ func splitThinkingStream(src io.Reader, dst io.Writer) error {
 // splitThinkingEvent rewrites one "data: {...}" line. A chunk that ends the
 // reply (finish_reason set) or [DONE] carries what was still held.
 func splitThinkingEvent(t *thinkSplit, line []byte) ([]byte, bool) {
-	payload, ok := bytes.CutPrefix(bytes.TrimRight(line, "\r\n"), []byte("data: "))
+	// SSE allows "data:" with or without the space.
+	payload, ok := bytes.CutPrefix(bytes.TrimRight(line, "\r\n"), []byte("data:"))
 	if !ok {
 		return nil, false
 	}
+	payload = bytes.TrimPrefix(payload, []byte(" "))
 	if bytes.Equal(payload, []byte("[DONE]")) {
 		if p := t.flush(); p != "" {
 			chunk, _ := json.Marshal(map[string]any{"choices": []any{map[string]any{"index": 0, "delta": map[string]any{"reasoning_content": p}}}})

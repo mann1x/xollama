@@ -23,7 +23,9 @@ rustingstrata  custom   1.8.2          openai-chat   cuda vulkan hip         cha
 ```
 
 A backend shown as `-vulkan` is turned off, and `cuda?` means its files are
-missing on this machine.
+missing on this machine. The built-in runners' backends cannot be switched
+here yet: `xollama tweak server gpu` chooses each GPU's backend, or turns a GPU
+off.
 
 ## Which runner serves a model
 
@@ -34,19 +36,24 @@ missing on this machine.
 2. **opencoti**, for every architecture its pinned build serves.
 3. **A custom runner that claims the architecture.** A runner lists the GGUF
    architectures it serves (`xollama runners` shows them). For an architecture
-   opencoti does not serve yet, the first installed runner that claims it and
-   has a backend for this machine's GPUs serves the model, ahead of stock
-   llama.cpp. When two runners claim one architecture, `xollama runners
+   that stock llama.cpp has and the pinned opencoti does not serve yet (the
+   ones xOllama would otherwise send to stock), the first installed runner
+   that claims it and has a backend for this machine's GPUs serves the model,
+   ahead of stock llama.cpp. An architecture xOllama does not know at all
+   goes to opencoti, which refuses it by name; pin such a model to the runner
+   with `--engine`. When two runners claim one architecture, `xollama runners
    modify --claim-order a,b` sets who goes first. `--claims=false` stops a
    runner from claiming anything: it then serves only models that name it.
 4. **Stock llama.cpp**, for the rest.
 
-The server log says at Warn which runner took a model and why.
+The server log says at Warn which runner took a model and why. With
+`XOLLAMA_ENGINE=llamacpp` no runner claims anything, so that A/B stays
+xOllama against stock ollama. A model pinned to a runner still runs there.
 
 ## Adding a runner
 
 ```sh
-xollama runners add rustingstrata            # the newest published release
+xollama runners add rustingstrata            # the newest published release (--prerelease: pre-releases too)
 xollama runners add rustingstrata@1.8.2      # one version
 xollama runners add --file runner.tar.zst    # a local archive: .tar.zst, .tar.gz, .tgz or .zip
 xollama runners add --dir ./my-runner        # a local directory holding runner.json
@@ -66,18 +73,29 @@ Every source gets the same checks before anything is installed:
 - the archive holds only files and directories (no links, nothing outside its
   directory, at most 8 GiB).
 
-The copy is checked again after it lands. Runners are installed into
+The copy is checked again after it lands, and the executable's sha256 is
+checked again before every start: a binary changed after install is refused
+by name. `--force` replaces an installed version, never while it serves a
+loaded model. Runners are installed into
 `~/.ollama/runners` of the account the server runs as (`XOLLAMA_RUNNERS`
 moves it), one directory per version. A local archive or directory is read by
 the server, so give one its account can read. Installing, changing and
 removing runners is answered only on the server's own machine, never through a
 proxy.
 
+<Warning>
+A runner is a program the server runs, as the server's account. Anyone who
+can reach the server from its own machine can install one, as they can change
+its settings. On a machine shared with accounts you do not trust, set an API
+key (`xollama tweak server --api-key`): every route, this one included, then
+needs it.
+</Warning>
+
 ## Changing a runner
 
 ```sh
 xollama runners modify rustingstrata --active 1.8.2       # the version loads use (default: the newest)
-xollama runners modify rustingstrata --disable vulkan     # backends off, or --enable them again
+xollama runners modify rustingstrata --disable vulkan     # a custom runner's backends off, or --enable them again
 xollama runners modify rustingstrata --claims=false
 xollama runners modify rustingstrata --reset              # cached kernels, calibration and benchmarks
 xollama runners modify opencoti --reset                   # every model's measured records
@@ -101,7 +119,7 @@ xollama runners remove rustingstrata          # every version
 xollama runners remove rustingstrata@1.8.2    # one version
 ```
 
-The built-in runners can be modified, not added or removed.
+The built-in runners can be reset, not added, removed or switched.
 
 ## RustingStrata
 
@@ -167,6 +185,7 @@ a loopback port that xOllama picks, and it is described by a manifest,
   ],
   "backends": ["cuda", "vulkan", "hip"],
   "architectures": ["deepseek41", "glm5-next", "hy_v4_flash", "inkling2", "inkling2_loop", "kolibri1", "raon1"],
+  "inline_reasoning": ["raon1"],
   "launch": {
     "args": ["serve", "--model", "{model}", "--addr", "127.0.0.1:{port}", "--gpu", "--backend", "{backend}",
              "--device", "{devices}", "--ctx", "{num_ctx}", "--parallel", "{parallel}", "--mmproj", "{mmproj}",
@@ -194,10 +213,11 @@ a loopback port that xOllama picks, and it is described by a manifest,
 | `files` | yes | One executable per platform: `linux-amd64`, `linux-arm64`, `windows-amd64`, `darwin-arm64`, each a path in the directory and its sha256. An archive for one platform may leave the others out. |
 | `backends` | yes | What it runs on: `cpu`, `cuda`, `vulkan`, `hip`, `metal`. |
 | `architectures` | no | The GGUF `general.architecture` values it claims (see "Which runner serves a model"). Empty claims none. |
+| `inline_reasoning` | no | `openai-chat` only: the architectures on which the runner returns the reasoning inside `content`, after a prompt that opened the think block, instead of in `reasoning_content`. The shim splits it for them (below). Remove an architecture once the runner splits it. |
 | `launch.args`, `launch.env` | yes | The command line and environment of one load, with placeholders. `args` must name `{model}` and `{port}`. |
 | `routes` | yes | The runner's HTTP routes, each a path from `/`. `health` is required. |
 | `reset` | no | Paths under `{state}` that `modify --reset` deletes. |
-| `upstream`, `version_args` | no | Where the runner comes from, and how to ask its version. |
+| `upstream`, `version_args` | no | Where the runner comes from, and how to ask its version (`version_args` is not read yet). |
 
 ### Placeholders
 
@@ -236,7 +256,8 @@ for that job alone, naming the runner and the job:
 **`openai-chat`**: the runner renders its own chat template and parses its
 own output. Every chat to it goes through `chat`, whatever template or parser
 the model carries. **`llama-server`**: the runner takes raw prompts on
-`completion`, and xOllama renders and parses as it does for its own engines.
+`completion`, and xOllama renders and parses as it does for its own engines;
+one with no `chat` route gets every chat that way.
 
 ### How xOllama talks to it
 
@@ -247,13 +268,15 @@ The runner never sees a request for a job it did not declare.
 
 To an `openai-chat` runner the shim speaks OpenAI's dialect: llama-server's
 `n_predict` becomes `max_tokens`, and a negative `seed` (llama-server's
-"random") is left out. When xOllama asks for thinking
-(`chat_template_kwargs.enable_thinking: true`) and the runner's reply starts
-with `content` rather than `reasoning_content`, the shim takes the reply as
-reasoning written inline after a prompt that opened the think block, as
-llama-server does: everything up to `</think>` goes to `reasoning_content`, a
-leading `<think>` is dropped, and a reply cut before `</think>` is all
-reasoning. A runner that splits its own reasoning is passed on untouched. The runner's
+"random") is left out. For a model whose architecture
+the manifest lists under `inline_reasoning`, when xOllama asks for thinking
+(`chat_template_kwargs.enable_thinking: true`), the shim splits the reply as
+llama-server does for a think block the prompt opened: everything up to
+`</think>` goes to `reasoning_content`, a leading `<think>` is dropped, and a
+reply cut before `</think>` is all reasoning. A reply that starts with
+`reasoning_content` is passed on untouched. Any other model's reply is the
+runner's own: the shim never guesses, since a runner that splits may answer a
+turn with no reasoning at all. The runner's
 process joins the same job object as xOllama's own engines, so it ends with
 the server, and xOllama stops it the way it stops them. The `unload` route is
 declared for later use; xOllama does not call it yet.

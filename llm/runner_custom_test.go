@@ -13,6 +13,7 @@ import (
 
 	"github.com/ollama/ollama/ml"
 	"github.com/ollama/ollama/runners"
+	"github.com/ollama/ollama/types/xollama"
 )
 
 func shimManifest() runners.Manifest {
@@ -48,7 +49,7 @@ func fakeRunner(t *testing.T) (int, *[]string) {
 
 func TestTheShimMapsRoutesAndRefusesWhatTheRunnerLacks(t *testing.T) {
 	port, seen := fakeRunner(t)
-	shim, shimPort, err := startRunnerShim(shimManifest(), port, 8192, 2)
+	shim, shimPort, err := startRunnerShim(shimManifest(), port, 8192, 2, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -119,7 +120,7 @@ func TestTheShimUsesCompletionAndEmbeddingWhenDeclared(t *testing.T) {
 	port, seen := fakeRunner(t)
 	m := shimManifest()
 	m.Routes.Completion, m.Routes.Embedding = "/raw", "/v1/embed"
-	shim, shimPort, err := startRunnerShim(m, port, 4096, 1)
+	shim, shimPort, err := startRunnerShim(m, port, 4096, 1, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -180,7 +181,7 @@ func TestTheShimSpeaksOpenAIToAChatRunner(t *testing.T) {
 	defer srv.Close()
 	_, port, _ := net.SplitHostPort(strings.TrimPrefix(srv.URL, "http://"))
 	p, _ := strconv.Atoi(port)
-	shim, shimPort, err := startRunnerShim(shimManifest(), p, 4096, 1)
+	shim, shimPort, err := startRunnerShim(shimManifest(), p, 4096, 1, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -199,5 +200,15 @@ func TestTheShimSpeaksOpenAIToAChatRunner(t *testing.T) {
 	post(`{"messages":[],"n_predict":-1,"seed":7}`)
 	if got["max_tokens"] != nil || got["seed"] != float64(7) {
 		t.Fatalf("unlimited reply or a real seed changed: %v", got)
+	}
+}
+
+// A model on a custom runner is never priced, placed or evicted by
+// opencoti's rules, even where opencoti would serve it.
+func TestACustomRunnerIsNotPricedAsOpencoti(t *testing.T) {
+	t.Setenv("XOLLAMA_ENGINE", "opencoti")
+	cfg := LlamaServerConfig{Xollama: &xollama.Config{Engine: "rustingstrata"}}
+	if wouldUseOpencoti(cfg, nil) {
+		t.Fatal("a runner's load was read as opencoti's")
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"sync"
 
 	"github.com/ollama/ollama/discover"
+	"github.com/ollama/ollama/envconfig"
 	"github.com/ollama/ollama/llm"
 	"github.com/ollama/ollama/llm/engine"
 	"github.com/ollama/ollama/runners"
@@ -23,6 +24,10 @@ var runnerClaimSaid sync.Map
 // --claim-order).
 func runnerClaim(m *Model, cfg *xollama.Config) *xollama.Config {
 	if m == nil || m.IsMLX() || (cfg != nil && cfg.Engine != "") {
+		return cfg
+	}
+	// Off means off: XOLLAMA_ENGINE=llamacpp is the vanilla A/B.
+	if envconfig.Var(engine.EnvSelector) == xollama.EngineLlamaCpp || runnerStore().Empty() {
 		return cfg
 	}
 	arch := m.metadata.String("general.architecture")
@@ -57,37 +62,43 @@ func usableRunnerBackends() []string {
 	}
 	out := []string{runners.BackendCPU}
 	for _, d := range devs {
-		var b string
-		switch d.Library {
-		case "CUDA":
-			b = runners.BackendCUDA
-		case "Vulkan":
-			b = runners.BackendVulkan
-		case "ROCm":
-			b = runners.BackendHIP
-		case "Metal":
-			b = runners.BackendMetal
-		}
-		if b != "" && !slices.Contains(out, b) {
+		if b := llm.RunnerBackend(d.Library); !slices.Contains(out, b) {
 			out = append(out, b)
 		}
 	}
 	return out
 }
 
-// runnerChatOnly reports whether a model runs on a custom runner that takes
-// chat but no raw prompt: its chats then take the native path (the runner
-// renders and parses), whatever template or parser the model carries.
-func runnerChatOnly(m *Model) bool {
-	if m == nil || m.IsMLX() {
-		return false
+// runnerChatMode is the chat path a model on a custom runner takes, when the
+// runner decides it: a runner with chat but no raw prompt renders and parses
+// itself (native), one with a raw prompt but no chat takes xOllama's
+// rendering. ok is false otherwise, and xOllama's own rule applies.
+func runnerChatMode(m *Model) (mode chatExecutionMode, ok bool) {
+	// Every chat asks: with no runner installed it costs one directory read.
+	if m == nil || m.IsMLX() || runnerStore().Empty() {
+		return 0, false
 	}
 	cfg := launchXollama(m)
 	if cfg == nil || !llm.IsCustomRunner(cfg.Engine) {
-		return false
+		return 0, false
 	}
-	man, ok := llm.CustomRunnerManifest(cfg.Engine)
-	return ok && man.Routes.Chat != "" && man.Routes.Completion == ""
+	man, found := llm.CustomRunnerManifest(cfg.Engine)
+	switch {
+	case !found:
+		return 0, false
+	case man.Routes.Chat != "" && man.Routes.Completion == "":
+		return chatExecutionModeNative, true
+	case man.Routes.Chat == "" && man.Routes.Completion != "":
+		return chatExecutionModeRendered, true
+	}
+	return 0, false
+}
+
+// runnerChatOnly reports whether a model runs on a custom runner that takes
+// chat but no raw prompt.
+func runnerChatOnly(m *Model) bool {
+	mode, ok := runnerChatMode(m)
+	return ok && mode == chatExecutionModeNative
 }
 
 func init() {
