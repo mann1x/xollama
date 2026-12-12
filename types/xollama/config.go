@@ -129,6 +129,13 @@ type Config struct {
 	// field and the model runs the same, only unloading after the server's
 	// default.
 	KeepAlive string `json:"keep_alive,omitempty"`
+
+	// ThinkDefault is the thinking level a request gets when it names none,
+	// or asks for thinking with true (think_default.go): true, false or one
+	// of the renderer's levels. It wins over the model's think_default
+	// parameter, which is the publisher's. Empty leaves the parameter, then
+	// the renderer, in charge. Like keep_alive it raises no schema version.
+	ThinkDefault string `json:"think_default,omitempty"`
 }
 
 // Slots holds this model's serving-capacity settings.
@@ -426,6 +433,9 @@ func (c *Config) Validate() error {
 	if _, _, err := ParseKeepAlive(c.KeepAlive); err != nil {
 		return err
 	}
+	if _, _, err := ParseThinkDefault(c.ThinkDefault); err != nil {
+		return err
+	}
 	if c.Devices != nil {
 		if err := c.Devices.validate(); err != nil {
 			return err
@@ -681,6 +691,7 @@ func (c *Config) IsZero() bool {
 	return c.Engine == "" &&
 		c.FlashAttention == "" &&
 		c.KeepAlive == "" &&
+		c.ThinkDefault == "" &&
 		c.Draft.IsZero() &&
 		c.Notices.IsZero() &&
 		(c.KV == nil || c.KV.RollingWindow == "") &&

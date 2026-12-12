@@ -56,7 +56,7 @@ sets and which settings need which others.`,
 			return cmd.Help()
 		},
 	}
-	tweakCmd.AddCommand(modelCommand(opts), serverCommand(opts), envsCommand(opts), showCommand(opts))
+	tweakCmd.AddCommand(modelCommand(opts), makeAgenticCommand(opts), serverCommand(opts), envsCommand(opts), showCommand(opts))
 	return tweakCmd
 }
 

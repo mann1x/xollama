@@ -104,6 +104,63 @@ that hit the context wall from **5 to 0**, and mean wall time roughly halved.
   shipping one, and leave it unset if you have not.
 </Warning>
 
+## A model's default thinking level
+
+A renderer with named levels has a default of its own: qwen3.8 thinks at
+`medium` unless the request names a level, and a client that sends
+`think: true` gets `medium` too. A model trained and measured at another level
+states it with `think_default`:
+
+```dockerfile
+FROM bonsai:27b
+
+PARAMETER think_default xhigh
+```
+
+| The request sends | It gets |
+|---|---|
+| no `think` | the model's `think_default` |
+| `think: true` | the model's `think_default` |
+| a level the renderer serves (`"low"`, `"medium"`, `"xhigh"`), or an OpenAI `reasoning_effort` | that level |
+| a level the renderer lacks (`"high"` on qwen3.8) | the model's `think_default` |
+| `think: false` | no thinking |
+
+`/api/show` reports it as the model's `thinking.default`. The create refuses a
+level the model's renderer does not serve, naming the ones it does. A stock
+ollama ignores the parameter, so the tag still loads there, at the renderer's
+default.
+
+`xollama tweak model MODEL --think-default=low` sets the same thing in the
+model's xOllama settings, and wins over the parameter: the parameter is the
+publisher's choice, the setting the operator's.
+
+## Setting all three: make-agentic
+
+```sh
+xollama tweak make-agentic bonsai:27b
+```
+
+asks for the default level (the renderer's own), the budget (the shares above,
+or a token count) and the wrap-up message, showing what the model has now. The
+messages it offers are the two in use on the published tags:
+
+- **agentic**: *"I have used my thinking budget. I must stop analysing now and
+  act on what I have: make the tool call, or give a short final answer if no
+  call is needed. I'll be more terse and concise now and maybe I need to
+  consider a different approach."* A coding agent needs the call, not prose.
+- **generic**: Qwen's own wording, *"Considering the limited time by the user, I
+  have to give the solution based on the thinking directly now."*
+
+or one of your own (`\n` for a new line). They are written as the model's
+parameters, so a tag pushed afterwards carries them. Flags skip the questions:
+
+```sh
+xollama tweak make-agentic bonsai:27b --think-default=xhigh --think-budget=medium --cap=agentic -y
+```
+
+The Warning above still holds: these messages were measured on the families
+they ship with, not on every model.
+
 ## What the response tells you
 
 A bounded completion reports both the budget and what it resolved to:

@@ -840,6 +840,11 @@ type Options struct {
 	// rather than being cut off mid-sentence with no explanation. Empty means
 	// force the bare closing tag. Only meaningful alongside a budget.
 	ThinkBudgetMessage string `json:"think_budget_message,omitempty"`
+
+	// ThinkDefault is the model's thinking level for a request that names
+	// none or sends true: `PARAMETER think_default xhigh`. A level the
+	// request names, or false, wins. xollama-hook: think-default
+	ThinkDefault *ThinkValue `json:"think_default,omitempty"`
 }
 
 // Runner options which must be set when the model is loaded into memory

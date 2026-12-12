@@ -466,6 +466,28 @@ var fields = []field{
 		},
 	},
 	{
+		name:  "think-default",
+		path:  "think_default",
+		title: "Default thinking level — what a request that names none, or sends true, gets",
+		help: "true, false, or one of the renderer's levels (qwen3.8: low, medium, xhigh;\n" +
+			"gpt-oss: low, medium, high). A request that names a level the renderer serves,\n" +
+			"or false, keeps its own; an OpenAI reasoning_effort is such a level. It wins\n" +
+			"over the model's PARAMETER think_default, the publisher's choice. The create\n" +
+			"refuses a level the renderer does not serve. Unset leaves the parameter, then\n" +
+			"the renderer's default (medium on qwen3.8), in charge.",
+		kind:    kindOpenChoice,
+		choices: func(*xollama.Config) []string { return []string{"low", "medium", "high", "xhigh", "true", "false"} },
+		get:     func(c *xollama.Config) string { return c.ThinkDefault },
+		set: func(c *xollama.Config, v string) error {
+			s, err := xollama.NormalizeThinkDefault(open(v))
+			if err != nil {
+				return err
+			}
+			c.ThinkDefault = s
+			return nil
+		},
+	},
+	{
 		name:  "kv-k",
 		env:   "XOLLAMA_K_CACHE_TYPE",
 		path:  "kv.k",

@@ -535,6 +535,7 @@ func (s *Server) GenerateHandler(c *gin.Context) {
 
 	requestedThink := req.Think
 	think := renderers.ResolveThinking(requestedThink, thinking)
+	think = thinkTrueAsDefault(m, requestedThink, think, thinking) // xollama-hook: think-default
 	req.Think = think
 	modelCaps := m.Capabilities()
 	if slices.Contains(modelCaps, model.CapabilityThinking) {
@@ -3704,6 +3705,7 @@ func (s *Server) ChatHandler(c *gin.Context) {
 
 	requestedThink := req.Think
 	think := renderers.ResolveThinking(requestedThink, thinking)
+	think = thinkTrueAsDefault(m, requestedThink, think, thinking) // xollama-hook: think-default
 	req.Think = think
 	modelCaps := m.Capabilities()
 	if slices.Contains(modelCaps, model.CapabilityThinking) {

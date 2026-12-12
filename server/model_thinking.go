@@ -65,7 +65,7 @@ func (m *Model) Thinking() *model.Thinking {
 		return nil
 	}
 	if shouldUseHarmony(m) {
-		return renderers.ThinkingForRenderer("harmony")
+		return withThinkDefault(m, renderers.ThinkingForRenderer("harmony")) // xollama-hook: think-default
 	}
 	if name := resolveRendererName(m); name != "" {
 		thinking := renderers.ThinkingForRenderer(name)
@@ -84,11 +84,11 @@ func (m *Model) Thinking() *model.Thinking {
 		if name == "qwen3.8" {
 			thinking.Default = "medium"
 		}
-		return thinking
+		return withThinkDefault(m, thinking) // xollama-hook: think-default
 	}
 	if shouldUseGoTemplate(m) {
 		if thinking, ok := legacyThinking[m.templateDigest]; ok {
-			return thinking.Clone()
+			return withThinkDefault(m, thinking.Clone()) // xollama-hook: think-default
 		}
 	}
 	return nil

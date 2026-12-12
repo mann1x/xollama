@@ -333,6 +333,10 @@ func (s *Server) CreateHandler(c *gin.Context) {
 		config.AddCapabilities(r.Capabilities...)
 
 		if err := createModel(reqCtx, r, name, baseLayers, config, fn); err != nil {
+			if isBadThinkDefault(err) { // xollama-hook: think-default
+				send(gin.H{"error": err.Error(), "status": http.StatusBadRequest})
+				return
+			}
 			if errors.Is(err, create.ErrBadTemplate) || errors.Is(err, create.ErrInvalidRequires) || errors.Is(err, create.ErrInvalidLicense) || errors.Is(err, errInvalidSplitGGUF) {
 				send(gin.H{"error": err.Error(), "status": http.StatusBadRequest})
 				return
@@ -940,6 +944,10 @@ func createModel(ctx context.Context, r api.CreateRequest, name model.Name, base
 		Xollama: r.Xollama,
 	})
 	if err != nil {
+		return err
+	}
+	// xollama-hook: think-default — a level the renderer does not serve is refused here
+	if err := checkThinkDefault(config, r.Parameters, r.Xollama); err != nil {
 		return err
 	}
 	// xollama-hook: template-swallowed — never carry on a template that swallowed directives
