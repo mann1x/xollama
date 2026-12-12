@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/ollama/ollama/api"
+	gguftest "github.com/ollama/ollama/internal/testutil/gguf"
 	"github.com/ollama/ollama/llm"
 	"github.com/ollama/ollama/types/model"
 	"github.com/ollama/ollama/types/xollama"
@@ -115,5 +116,67 @@ func TestACreateRefusesAThinkDefaultTheRendererLacks(t *testing.T) {
 	// true is accepted where the renderer has levels: it keeps the renderer's.
 	if err := checkThinkDefault(&model.ConfigV2{Renderer: "qwen3.8"}, map[string]any{"think_default": "true"}, nil); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// The two template forms seen in published GGUFs (qwen3.8's official
+// template, gpt-oss's), and a template that states none.
+func TestTheTemplateStatesItsDefaultEffort(t *testing.T) {
+	for tmpl, want := range map[string]string{
+		"{%- if enable_thinking is undefined or enable_thinking is true %}\n{%- set resolved_reasoning_effort = reasoning_effort|default('xhigh') %}": "xhigh",
+		"{%- set resolved_reasoning_effort = reasoning_effort | default(\"medium\") %}":                                                               "medium",
+		"{%- if reasoning_effort is not defined %}\n    {%- set reasoning_effort = \"medium\" %}\n{%- endif %}":                                       "medium",
+		"{%- if enable_thinking is defined and enable_thinking is false %}<think>\n\n</think>{%- endif %}":                                            "",
+		"": "",
+	} {
+		if got := templateThinkDefault(tmpl); got != want {
+			t.Fatalf("%q: %q, want %q", tmpl, got, want)
+		}
+	}
+}
+
+// A qwen3.8 model whose GGUF template defaults to xhigh is served at xhigh,
+// not upstream's hard-coded medium; its parameter beats the template (the
+// Omnimerge v6 tags state medium); XOLLAMA_ENGINE=llamacpp keeps upstream's.
+func TestTheGGUFTemplatesDefaultEffortBeatsTheHardCodedOne(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	t.Setenv("OLLAMA_MODELS", t.TempDir())
+	t.Setenv("OLLAMA_CONTEXT_LENGTH", "4096")
+	mock := mockRunner{CompletionResponse: llm.CompletionResponse{Content: "reason</think>answer", Done: true, DoneReason: llm.DoneReasonStop}}
+	s := newServerWithMockRunner(t, &mock)
+	qwenTemplate := "{%- if enable_thinking is undefined or enable_thinking is true %}{%- set resolved_reasoning_effort = reasoning_effort|default('xhigh') %}{%- endif %}"
+	createMinimalGGUFModel(t, s, "qwen38-base", gguftest.KV{"tokenizer.chat_template": qwenTemplate}, "{{ .Prompt }}", nil)
+	for _, req := range []api.CreateRequest{
+		{Model: "qwen38", From: "qwen38-base", Renderer: "qwen3.8", Parser: "qwen3.5", Stream: &stream},
+		{Model: "v6", From: "qwen38-base", Renderer: "qwen3.8", Parser: "qwen3.5", Parameters: map[string]any{"think_default": "medium"}, Stream: &stream},
+	} {
+		if w := createRequest(t, s.CreateHandler, req); w.Code != http.StatusOK {
+			t.Fatalf("create %s: %s", req.Model, w.Body.String())
+		}
+	}
+	xhigh := func(name string, think any) bool {
+		return strings.Contains(thinkPrompt(t, s, &mock, "chat", name, think), "Reasoning effort is set to xhigh")
+	}
+	for _, think := range []any{nil, true} {
+		if !xhigh("qwen38", think) {
+			t.Fatalf("think %v on the template's xhigh: not xhigh", think)
+		}
+		if xhigh("v6", think) {
+			t.Fatalf("think %v on a model stating medium: xhigh", think)
+		}
+	}
+	if xhigh("qwen38", "medium") {
+		t.Fatal("a request naming medium got xhigh")
+	}
+	show, err := GetModelInfo(api.ShowRequest{Model: "qwen38"})
+	if err != nil || show.Thinking == nil || show.Thinking.Default != "xhigh" {
+		t.Fatalf("show: %#v %v", show.Thinking, err)
+	}
+
+	t.Setenv("XOLLAMA_ENGINE", "llamacpp")
+	for _, think := range []any{nil, true} {
+		if xhigh("qwen38", think) {
+			t.Fatalf("XOLLAMA_ENGINE=llamacpp, think %v: xhigh; upstream serves medium", think)
+		}
 	}
 }

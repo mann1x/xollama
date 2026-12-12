@@ -1,8 +1,11 @@
 package server
 
 // A model's default thinking level (think-default hook): the model's config
-// (`xollama tweak model --think-default`) or its `think_default` parameter
-// (the publisher's, in the params layer) replaces the renderer's default.
+// (`xollama tweak model --think-default`), its `think_default` parameter (the
+// publisher's, in the params layer), or the level its GGUF chat template
+// defaults to replaces the renderer's default. Upstream hard-codes qwen3.8's
+// medium while Qwen's own template defaults to xhigh (owner, 2026-12-12: "another
+// wrong default from upstream"); the template is the model's own statement.
 // A request that names no level, or sends true, gets it. A request that
 // names a level the renderer serves, or false, keeps its own. Without either
 // setting nothing here changes a thing, so upstream's resolution stands.
@@ -11,9 +14,13 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"regexp"
+	"strings"
 	"sync"
 
 	"github.com/ollama/ollama/api"
+	"github.com/ollama/ollama/envconfig"
+	"github.com/ollama/ollama/llm/engine"
 	"github.com/ollama/ollama/model/renderers"
 	"github.com/ollama/ollama/types/model"
 	"github.com/ollama/ollama/types/xollama"
@@ -44,7 +51,43 @@ func modelThinkDefault(m *Model) (any, string) {
 			return v, "parameter"
 		}
 	}
+	if envconfig.Var(engine.EnvSelector) == xollama.EngineLlamaCpp {
+		return nil, "" // off means off: upstream's hard-coded default
+	}
+	if level := templateThinkDefault(m.metadata.String("tokenizer.chat_template")); level != "" {
+		return level, "template"
+	}
 	return nil, ""
+}
+
+// The two ways a chat template states its default reasoning effort:
+// Qwen3.8's `reasoning_effort|default('xhigh')` and gpt-oss's
+// `if reasoning_effort is not defined` / `set reasoning_effort = "medium"`.
+var templateEffortRE = []*regexp.Regexp{
+	regexp.MustCompile(`reasoning_effort\s*\|\s*default\(\s*['"]([A-Za-z0-9_-]+)['"]\s*\)`),
+	regexp.MustCompile(`if\s+reasoning_effort\s+is\s+not\s+defined\s*-?%\}\s*\{%-?\s*set\s+reasoning_effort\s*=\s*['"]([A-Za-z0-9_-]+)['"]`),
+}
+
+var templateThinkDefaults sync.Map // chat template -> level ("" for none)
+
+// templateThinkDefault is the reasoning effort a chat template uses when the
+// request names none, or "" when it states none. Parsed once per template.
+func templateThinkDefault(tmpl string) string {
+	if tmpl == "" {
+		return ""
+	}
+	if v, ok := templateThinkDefaults.Load(tmpl); ok {
+		return v.(string)
+	}
+	level := ""
+	for _, re := range templateEffortRE {
+		if m := re.FindStringSubmatch(tmpl); m != nil {
+			level = strings.ToLower(m[1])
+			break
+		}
+	}
+	templateThinkDefaults.Store(tmpl, level)
+	return level
 }
 
 // thinkDefaultFits says whether the contract takes v as its default. true
@@ -71,8 +114,8 @@ func withThinkDefault(m *Model, t *model.Thinking) *model.Thinking {
 		return t
 	}
 	fits, keep := thinkDefaultFits(t, v)
-	if keep {
-		return t
+	if keep || (!fits && source == "template") {
+		return t // a template's level the renderer does not name is not ours to warn about
 	}
 	if !fits {
 		key := fmt.Sprintf("%s\x00%v", m.Digest, v)

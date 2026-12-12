@@ -5,6 +5,11 @@ release tags, measurements) and what is left. The fixed sections below the
 entries are rewritten in place so they always describe *now*. Plans are
 indexed in [`plans/MASTER_PLAN.md`](plans/MASTER_PLAN.md).
 
+> **2026-12-12 — The GGUF chat template's default reasoning effort replaces upstream's hard-coded one (owner 19:50: "another wrong default from upstream ollama that is causing massive damage").**
+> - Checked the 61 GGUFs on solidPC plus gpt-oss's on HF: every qwen3.8-family template (stock qwen3.8, Bonsai 2, Omnimerge v6) says `reasoning_effort|default('xhigh')`; upstream's renderer hard-codes medium. gpt-oss's template says medium (same as upstream). Gemma 4's only states `enable_thinking` false; not applied.
+> - Order now: `tweak model --think-default`, `PARAMETER think_default`, the template's default (`templateThinkDefault`, from the metadata already in memory), the renderer's. Not read under `XOLLAMA_ENGINE=llamacpp`.
+> - Owner: the Omnimerge v6 HF GGUFs already carry a medium template; the v6 Ollama tags get republished from them (all quants) once this ships, so they stay at medium.
+
 > **2026-12-12 — A model's default thinking level, and `xollama tweak make-agentic` (owner 18:54: "agreed fine … in the params and also in xollama tweak model"; 18:57: "add also an xollama tweak make-agentic <modelname>"; request via backup_models #2810 for the Bonsai 2.5 tags, measured at xhigh).**
 > - `think_default`, as a parameter (the publisher's) and as `xollama tweak model --think-default` (the operator's, wins), replaces the renderer's default in `Model.Thinking()`. So `/api/show`, chat, generate and the OpenAI/Anthropic lookups all report and use it. A request's `think: true` and a level the renderer lacks get it; a level the renderer serves, or false, wins. The create refuses a level the renderer lacks with a 400. With neither set, behaviour is upstream's. Hook `think-default` (8 markers, Registry row).
 > - `xollama tweak make-agentic MODEL`: a wizard (or flags) for `think_default`, `think_budget` and `think_budget_message`, written as parameters. It offers the two cap messages in use on the local tags (agentic on 28 of 31, Qwen's generic wording) or a custom one.

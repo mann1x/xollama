@@ -106,10 +106,16 @@ that hit the context wall from **5 to 0**, and mean wall time roughly halved.
 
 ## A model's default thinking level
 
-A renderer with named levels has a default of its own: qwen3.8 thinks at
-`medium` unless the request names a level, and a client that sends
-`think: true` gets `medium` too. A model trained and measured at another level
-states it with `think_default`:
+A renderer with named levels has a default of its own. Upstream Ollama
+hard-codes qwen3.8's as `medium`, for a request that names no level and for
+`think: true` alike, although Qwen's own chat template defaults to `xhigh`.
+xOllama takes the default the model's GGUF chat template states
+(`reasoning_effort|default('xhigh')`, or gpt-oss's `set reasoning_effort =
+"medium"` when none is given), so a qwen3.8 model with Qwen's template thinks
+at `xhigh` and one whose template was changed to `medium` at `medium`. With
+`XOLLAMA_ENGINE=llamacpp` the hard-coded default stays, as upstream.
+
+A model can also state it with `think_default`, which wins over the template:
 
 ```dockerfile
 FROM bonsai:27b
@@ -132,7 +138,8 @@ default.
 
 `xollama tweak model MODEL --think-default=low` sets the same thing in the
 model's xOllama settings, and wins over the parameter: the parameter is the
-publisher's choice, the setting the operator's.
+publisher's choice, the setting the operator's. The order is the setting, the
+parameter, the GGUF template's default, then the renderer's.
 
 ## Setting all three: make-agentic
 
