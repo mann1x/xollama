@@ -235,7 +235,7 @@ func (r *Qwen35Renderer) Render(messages []api.Message, tools []api.Tool, think 
 		sb.WriteString("# Tools\n\nYou have access to the following functions:\n\n<tools>")
 		for _, tool := range tools {
 			sb.WriteString("\n")
-			if b, err := marshalWithSpaces(tool); err == nil {
+			if b, err := qwen35ToolJSON(tool); err == nil { // xollama-hook: qwen35-tojson
 				sb.Write(b)
 			}
 		}
@@ -334,7 +334,7 @@ func (r *Qwen35Renderer) Render(messages []api.Message, tools []api.Tool, think 
 					sb.WriteString("<tool_call>\n<function=" + toolCall.Function.Name + ">\n")
 					for name, value := range toolCall.Function.Arguments.All() {
 						sb.WriteString("<parameter=" + name + ">\n")
-						sb.WriteString(formatToolCallArgument(value))
+						sb.WriteString(qwen35ToolArgument(value)) // xollama-hook: qwen35-tojson
 						sb.WriteString("\n</parameter>\n")
 					}
 					sb.WriteString("</function>\n</tool_call>")

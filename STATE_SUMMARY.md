@@ -5,6 +5,10 @@ release tags, measurements) and what is left. The fixed sections below the
 entries are rewritten in place so they always describe *now*. Plans are
 indexed in [`plans/MASTER_PLAN.md`](plans/MASTER_PLAN.md).
 
+> **2026-12-12 — qwen3.5/3.6/3.8 renderer: tool-call arguments and tools written as the template's tojson (backup_models #2819: Bonsai 2.5 at 59 min on pandorum vs 25 min on eleven2go's jinja rendering).**
+> - Confirmed on their real request (24 messages, 15 tools): upstream's renderer wrote array arguments with `json.Marshal`, so the model read its own past commands HTML-escaped (`cd /w \u0026\u0026 ./run 2\u003e\u00261`; 68 escapes in the prompt, the template has 1, inside a command's own text) and compact; tools escaped too. Now `PythonJSON` (json.dumps ensure_ascii=False): 68 -> 1, matching the template; byte-identical to the Jinja template in a VERIFY_JINJA2 test. Hook `qwen35-tojson`; `XOLLAMA_ENGINE=llamacpp` keeps upstream's.
+> - Still differs from the template: key order (tools' `required` before `properties`, nested argument objects sorted). The client's order is not kept by the api types (upstream TODO); open, owner's call. Also seen: the OpenAI route reads only `reasoning`, not `reasoning_content` (upstream). Not proven that the escapes caused Bonsai's long thinking; v6 runs the same path.
+
 > **2026-12-12 — The GGUF chat template's default reasoning effort replaces upstream's hard-coded one (owner 19:50: "another wrong default from upstream ollama that is causing massive damage").**
 > - Checked the 61 GGUFs on solidPC plus gpt-oss's on HF: every qwen3.8-family template (stock qwen3.8, Bonsai 2, Omnimerge v6) says `reasoning_effort|default('xhigh')`; upstream's renderer hard-codes medium. gpt-oss's template says medium (same as upstream). Gemma 4's only states `enable_thinking` false; not applied.
 > - Order now: `tweak model --think-default`, `PARAMETER think_default`, the template's default (`templateThinkDefault`, from the metadata already in memory), the renderer's. Not read under `XOLLAMA_ENGINE=llamacpp`.
