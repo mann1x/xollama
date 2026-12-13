@@ -23,7 +23,9 @@ permissions: {}
 jobs:
   gate:
     # Drafts and bots are never reviewed, and the label opts a pull request out.
+    # xollama-hook: review-agent -- feeds upstream's review bot only
     if: >-
+      github.repository == 'ollama/ollama' &&
       github.event.pull_request.draft == false &&
       !endsWith(github.event.pull_request.user.login, '[bot]') &&
       !contains(github.event.pull_request.labels.*.name, 'skip-review')

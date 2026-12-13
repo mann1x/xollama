@@ -19,13 +19,15 @@ jobs:
     # A gate run that was skipped (push, draft, bot) or is still waiting for
     # approval must not lead to a review; only a successful run does. A
     # comment must be on a pull request, come from a person, and be `/review`.
+    # xollama-hook: review-agent -- upstream's review bot needs upstream's app and key; never on the fork
     if: >-
+      github.repository == 'ollama/ollama' && (
       (github.event_name == 'workflow_run' &&
        github.event.workflow_run.conclusion == 'success') ||
       (github.event_name == 'issue_comment' &&
        github.event.issue.pull_request &&
        github.event.sender.type != 'Bot' &&
-       github.event.comment.body == '/review')
+       github.event.comment.body == '/review'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     concurrency:
