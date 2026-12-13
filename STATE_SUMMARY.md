@@ -5,6 +5,13 @@ release tags, measurements) and what is left. The fixed sections below the
 entries are rewritten in place so they always describe *now*. Plans are
 indexed in [`plans/MASTER_PLAN.md`](plans/MASTER_PLAN.md).
 
+> **2026-12-13 — dev synced to upstream v0.40.22 (owner 06:58: "sync to .22 and release"; fork bump #2788/#2790/#2795/#2797).**
+> - Upstream tag merge (clean), then the fork's 33 patches at manifest `609b9129` (the 32 plus `up-deepseek41-tags`: DeepSeek V4.1's thinking and tool-call tags, so the think budget arms on a deepseek41 GGUF), each its own `--no-ff` merge; record and proof in `docs/protocols/CARRIED-PATCHES.md` (our delta over integration `ad075a8e` equals our delta over `5b0a071e` in all 1014 files but the fork's own two).
+> - Pins: Linux amd64/arm64 CPU runtimes of `v0.40.22-thinkbudget` (built `0941b294`, inputs `e4f0f346` = this tree's), upstream v0.40.22 GPU archives, macOS and Windows MLX at MLX `14e9a565` / MLX-C `3a683463`. The Windows CPU runtime pin follows from `xollama-runtime.yaml` (llama.cpp b12973 -> b13085). No new llama.cpp architecture; `deepseek41` keeps its row (stock until `arch_deepseek41_v1`).
+> - Upstream's new bench/launch tests set `OLLAMA_HOST` and reached the live server on 22434 (read-only calls) before I stopped them; pointed at `XOLLAMA_HOST` (bug-405, as bug-292).
+> - Also on the branch: the OpenAI route takes `reasoning_content` as an assistant message's earlier reasoning (owner 07:08: "yes add it"); backup_models' req9, as sent, now renders byte-identical to the Qwen3.8 template.
+> - Next: Windows runtime pin, then `v0.40.22-rc.1.xollama` (impact analysis, PR, dry run, gates).
+
 > **2026-12-13 — qwen3.5/3.6/3.8 prompts keep the client's JSON key order (owner 06:49: "make these changes to the prompts", after backup_models #2821).**
 > - Tools in `<tools>` and object arguments of past tool calls are written in the client's key order, as the template's tojson writes them: the api types keep the client's bytes beside the decoded values (`tool-key-order` hook, `api/xollama_tool_order.go`, three marked lines in `api/types.go`), used only while the value is unchanged since decoding. Nothing decodes or marshals differently.
 > - backup_models' req9 (24 messages, 15 tools) now renders byte-identical to the Jinja template (with its `reasoning_content` renamed to `reasoning`, the only field the OpenAI route reads). Guards: `TestQwen38KeepsTheClientsKeyOrder` (VERIFY_JINJA2 against the client's own JSON; fails with either half removed), `TestAChangedToolOrArgumentIsNotWrittenFromTheClientsJSON`, `TestQwen38KeepsUpstreamsKeyOrderUnderTheStockSelector`.
