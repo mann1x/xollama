@@ -185,10 +185,11 @@ func runnersPost(t *testing.T, s *Server, body string) *httptest.ResponseRecorde
 }
 
 // A built-in's backend switch is not read by routing yet: refused, never a
-// switch that says off and changes nothing.
+// switch that says off and changes nothing. opencoti, because every platform
+// lists it: macOS ships no stock llama-server, so llamacpp is not there.
 func TestABuiltinsBackendsAreNotSwitchedYet(t *testing.T) {
 	withRunner(t, "strata", false)
-	w := runnersPost(t, &Server{}, `{"action":"modify","name":"llamacpp","disable":["vulkan"]}`)
+	w := runnersPost(t, &Server{}, `{"action":"modify","name":"opencoti","disable":["cuda"]}`)
 	if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "not applied yet") {
 		t.Fatalf("%d %s", w.Code, w.Body.String())
 	}
