@@ -334,7 +334,7 @@ func (r *Qwen35Renderer) Render(messages []api.Message, tools []api.Tool, think 
 					sb.WriteString("<tool_call>\n<function=" + toolCall.Function.Name + ">\n")
 					for name, value := range toolCall.Function.Arguments.All() {
 						sb.WriteString("<parameter=" + name + ">\n")
-						sb.WriteString(qwen35ToolArgument(value)) // xollama-hook: qwen35-tojson
+						sb.WriteString(qwen35ToolArgument(&toolCall.Function.Arguments, name, value)) // xollama-hook: qwen35-tojson
 						sb.WriteString("\n</parameter>\n")
 					}
 					sb.WriteString("</function>\n</tool_call>")

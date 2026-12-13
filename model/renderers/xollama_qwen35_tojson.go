@@ -22,8 +22,11 @@ func qwen35Stock() bool {
 	return envconfig.Var("XOLLAMA_ENGINE") == "llamacpp"
 }
 
-// qwen35ToolArgument is one argument value as the template's tojson writes it.
-func qwen35ToolArgument(value any) string {
+// qwen35ToolArgument is one argument value as the template's tojson writes
+// it, an object in the client's key order (tool-key-order hook,
+// api/xollama_tool_order.go) where the arguments were decoded from the
+// client and the value is unchanged.
+func qwen35ToolArgument(args *api.ToolCallFunctionArguments, name string, value any) string {
 	if qwen35Stock() || value == nil {
 		return formatToolCallArgument(value)
 	}
@@ -32,6 +35,11 @@ func qwen35ToolArgument(value any) string {
 		if _, isBytes := value.([]byte); isBytes {
 			break
 		}
+		if raw, ok := args.ClientValue(name); ok {
+			if s, err := PythonJSON(raw, 0); err == nil {
+				return s
+			}
+		}
 		if s, err := PythonJSON(value, 0); err == nil {
 			return s
 		}
@@ -39,12 +47,17 @@ func qwen35ToolArgument(value any) string {
 	return formatToolCallArgument(value)
 }
 
-// qwen35ToolJSON is one tool as the template's tojson writes it. The key
-// order stays the one api.Tool marshals in: the client's order is not kept
-// by the api types (upstream's TODO in api/types.go).
+// qwen35ToolJSON is one tool as the template's tojson writes it: the client's
+// own JSON, in its key order, while the tool is unchanged since it was
+// decoded; otherwise the order api.Tool marshals in.
 func qwen35ToolJSON(tool api.Tool) ([]byte, error) {
 	if qwen35Stock() {
 		return marshalWithSpaces(tool)
+	}
+	if raw, ok := tool.ClientJSON(); ok {
+		if s, err := PythonJSON(raw, 0); err == nil {
+			return []byte(s), nil
+		}
 	}
 	s, err := PythonJSON(tool, 0)
 	return []byte(s), err

@@ -60,12 +60,16 @@ paths:
   object argument and each tool in `<tools>` go through `PythonJSON(v, 0)`
   (no HTML escaping, `", "` / `": "`), never `json.Marshal`: the model read its
   own `&&` back as `\u0026\u0026` (Bonsai 2.5, backup_models #2819,
-  2026-12-12). Key order is still the api types' (tools: `required` before
-  `properties`; nested argument objects sorted), unlike the template, which
-  keeps the client's: open, needs the raw JSON kept (upstream TODO in
-  `api/types.go`). `XOLLAMA_ENGINE=llamacpp` keeps upstream's. Check a change
-  with `VERIFY_JINJA2=1 go test ./model/renderers -run 'Qwen38|ToJSON'` (uv
-  fetches transformers 5).
+  2026-12-12). **Key order is the client's** (`tool-key-order` hook,
+  `api/xollama_tool_order.go`, owner 2026-12-13): a decoded tool keeps its
+  bytes (`Tool.ClientJSON`), decoded arguments each value's
+  (`ClientValue`), given out only while the value is unchanged since
+  decoding; a tool or argument built or changed in Go is written from its
+  fields (`required` before `properties`, nested objects sorted). backup_models'
+  req9 (24 messages, 15 tools) renders byte-identical to the template.
+  `XOLLAMA_ENGINE=llamacpp` keeps upstream's. Check a change with
+  `VERIFY_JINJA2=1 go test ./model/renderers -run 'Qwen38|ToJSON|KeyOrder'`
+  (uv fetches transformers 5).
 - Declare tags as file-local consts (e.g. `qwen35ThinkOpenTag` in
   `model/renderers/qwen35.go`). Reuse `renderContentWithImageTags` from
   `model/renderers/image_tags.go` instead of re-implementing image placeholders.

@@ -308,6 +308,8 @@ type ToolCallFunction struct {
 // ToolCallFunctionArguments holds tool call arguments in insertion order.
 type ToolCallFunctionArguments struct {
 	om *orderedmap.Map[string, any]
+
+	client *clientArguments // xollama-hook: tool-key-order (api/xollama_tool_order.go)
 }
 
 // NewToolCallFunctionArguments creates a new empty ToolCallFunctionArguments.
@@ -368,7 +370,11 @@ func (t *ToolCallFunctionArguments) String() string {
 
 func (t *ToolCallFunctionArguments) UnmarshalJSON(data []byte) error {
 	t.om = orderedmap.New[string, any]()
-	return json.Unmarshal(data, t.om)
+	if err := json.Unmarshal(data, t.om); err != nil {
+		return err
+	}
+	t.client = clientArgumentsOf(data, t.om) // xollama-hook: tool-key-order
+	return nil
 }
 
 func (t ToolCallFunctionArguments) MarshalJSON() ([]byte, error) {
@@ -429,6 +435,8 @@ func (pt PropertyType) String() string {
 // ToolPropertiesMap holds tool properties in insertion order.
 type ToolPropertiesMap struct {
 	om *orderedmap.Map[string, ToolProperty]
+
+	client *clientTool // xollama-hook: tool-key-order (api/xollama_tool_order.go)
 }
 
 // NewToolPropertiesMap creates a new empty ToolPropertiesMap.

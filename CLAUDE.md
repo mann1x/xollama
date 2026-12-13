@@ -160,7 +160,8 @@ A GGUF architecture stock llama.cpp has and the pinned opencoti lacks (`lfm3`, l
 `LLAMA_CPP_VERSION` move that adds an architecture with no row — see `.claude/rules/arch-engine.md`.
 **Prompting**: `model/renderers/` (per-model `Render`) ↔ `model/parsers/`
 (streaming output), plus `template/`, `thinking/`, `harmony/`; a model's named
-thinking efforts are `types/model/thinking.go`, a `think_budget` `types/model/think_budget.go`.
+thinking efforts are `types/model/thinking.go`, a `think_budget` `types/model/think_budget.go`;
+a decoded tool and its call's arguments keep the client's key order for a renderer's tojson (`tool-key-order` hook, `api/xollama_tool_order.go`) — see `.claude/rules/model-prompting.md`.
 **API shims**: `api/types.go`, `openai/openai.go`, `anthropic/anthropic.go`,
 `middleware/` (`middleware/thinking.go` maps OpenAI/Anthropic efforts). **Config**: `envconfig/config.go` holds every `OLLAMA_*` var;
 the listen address is `envconfig.DefaultPort` (22434), read from `XOLLAMA_HOST`
