@@ -37,11 +37,11 @@
 # (built 0e85a55c), inputs c3f7c881. The gpu rows are upstream v0.40.9's arm64
 # tarballs; the jetpack ones were rebuilt too.
 repo      mann1x/ollama
-tag       v0.40.21-thinkbudget
+tag       v0.40.22-thinkbudget
 asset     ollama-linux-arm64-runtime.tgz
-sha256    ea8664a9abd0fb8098a4725fcedee8be3282da48db4d99f33b6ac58abdbb0a41
-inputs    f50d594ead1347a8eb9d3641aabcf034fa370e7fdb85fb35ca3daf3f7f45e525
-built     d67bd51328b6bac35ddaddca46211f7e97bcf3ba
-upstream  v0.40.21
-gpu       ollama-linux-arm64.tar.zst           3c1ea88ea926ff2996ded5d2062a4fca3cccde198b2b3997603b10d121a8be67
-gpu       ollama-linux-arm64-jetpack6.tar.zst  321d71ea2a9ca295245ecbd8036c5ecdf02e4b491dc1c98d6b0d47eb6af378d8
+sha256    3b548ae9ceb35a5894e79299b6e357604f2a8c6db38164845e451ae014fa73d4
+inputs    e4f0f3460963717786d0cceb73dfe9def04b12dfe8774fdbafe1bf9374863152
+built     0941b29483981cb09d126b295f75c5125f3c0555
+upstream  v0.40.22
+gpu       ollama-linux-arm64.tar.zst           4bb660af9bfc4314f88ee6645860b95c261be56a1c8eaf1614cc97330dbaad1a
+gpu       ollama-linux-arm64-jetpack6.tar.zst  dc843eda02010f0012e79711070620c78031e6cef7e7b2bac2f230950857a7a7
