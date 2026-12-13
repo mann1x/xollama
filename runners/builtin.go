@@ -217,6 +217,9 @@ func CustomInfo(s *Store, reg Registry, name string, vers []Installed) Info {
 	info.Version, info.Protocol, info.Dir = m.Version, string(m.Protocol), in.Dir
 	info.Architectures, info.Credit, info.Upstream = m.Architectures, m.License.Credit, m.Upstream
 	info.Jobs = Jobs(m)
+	if m.TakesDraftTokens() {
+		info.DraftDefault = reg.DraftDefaultOf(m)
+	}
 	if len(m.Reset) > 0 {
 		info.Reset = strings.ReplaceAll(strings.Join(m.Reset, ", "), "{state}", s.StateDir(name))
 	}

@@ -105,3 +105,22 @@ func TestInlineReasoningIsPerArchitecture(t *testing.T) {
 		t.Fatal("ReasonsInline names other architectures")
 	}
 }
+
+func TestADraftDefaultIsCheckedAndReadThroughTheOverride(t *testing.T) {
+	m := Manifest{Name: "r", Launch: Launch{Args: []string{"{model}", "{port}", "--draft", "{draft_tokens}"}}}
+	if !m.TakesDraftTokens() {
+		t.Fatal("{draft_tokens} not seen")
+	}
+	var reg Registry
+	if got := reg.DraftDefaultOf(m); got != DraftDefaultServer {
+		t.Fatalf("unstated: %q, want server", got)
+	}
+	m.DraftDefault = DraftDefaultAuto
+	if got := reg.DraftDefaultOf(m); got != DraftDefaultAuto {
+		t.Fatalf("manifest: %q", got)
+	}
+	reg.Runners = map[string]Choice{"r": {DraftDefault: DraftDefaultServer}}
+	if got := reg.DraftDefaultOf(m); got != DraftDefaultServer {
+		t.Fatalf("override: %q", got)
+	}
+}

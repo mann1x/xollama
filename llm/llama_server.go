@@ -702,6 +702,8 @@ func startLlamaServer(launch llamaServerLaunchConfig, out io.Writer) (cmd *exec.
 	}
 	// xollama-hook: drafter — see docs/features/gemma4-drafter.md
 	args = appendDraftOffArgs(args, launch.draftType, launch.config.DraftOff && launch.opts.DraftNumPredict <= 0, usedOpencoti)
+	// xollama-hook: draft-default — the server's draft length, stock llama.cpp only (llm/engine_draft_default.go).
+	args = applyDraftDefault(args, launch.draftType, launch.config.DraftModelPath, launch.opts, usedOpencoti)
 	// xollama-hook: notices -- the model's notice templates (llm/engine_notice.go).
 	args = appendNoticeTemplatesArgs(args, launch.config.NoticeTemplatesPath, usedOpencoti)
 

@@ -116,6 +116,7 @@ because the pinned opencoti does not yet, ahead of stock llama.cpp.`,
 			req.Disable, _ = cmd.Flags().GetStringSlice("disable")
 			req.ClaimOrder, _ = cmd.Flags().GetStringSlice("claim-order")
 			req.Reset, _ = cmd.Flags().GetBool("reset")
+			req.DraftDefault, _ = cmd.Flags().GetString("draft-default")
 			if cmd.Flags().Changed("claims") {
 				v, _ := cmd.Flags().GetBool("claims")
 				req.Claims = &v
@@ -123,8 +124,8 @@ because the pinned opencoti does not yet, ahead of stock llama.cpp.`,
 			if req.Name == "" && len(req.ClaimOrder) == 0 {
 				return errors.New("modify needs a runner name (or only --claim-order)")
 			}
-			if req.Active == "" && len(req.Enable)+len(req.Disable)+len(req.ClaimOrder) == 0 && req.Claims == nil && !req.Reset {
-				return errors.New("nothing to change: --active, --enable, --disable, --claims, --claim-order or --reset")
+			if req.Active == "" && len(req.Enable)+len(req.Disable)+len(req.ClaimOrder) == 0 && req.Claims == nil && !req.Reset && req.DraftDefault == "" {
+				return errors.New("nothing to change: --active, --enable, --disable, --claims, --claim-order, --draft-default or --reset")
 			}
 			return changeRunners(cmd, opts, req)
 		},
@@ -134,6 +135,7 @@ because the pinned opencoti does not yet, ahead of stock llama.cpp.`,
 	modify.Flags().StringSlice("disable", nil, "Turn a custom runner's backends off")
 	modify.Flags().Bool("claims", true, "Let the runner serve the architectures it claims (--claims=false: only models that name it)")
 	modify.Flags().StringSlice("claim-order", nil, "The order custom runners claiming one architecture are asked in")
+	modify.Flags().String("draft-default", "", "With no draft length stated, a runner taking {draft_tokens} gets: server (the server's default, xollama tweak server --draft-tokens), auto (the runner's own), manifest (what its runner.json says)")
 	modify.Flags().Bool("reset", false, "Delete what the runner measured and cached (kernels, calibration, benchmarks, records)")
 
 	remove := &cobra.Command{
@@ -252,6 +254,12 @@ func printRunners(out io.Writer, resp *api.RunnersResponse) {
 				state = " (claims off)"
 			}
 			notes = append(notes, "claims "+strings.Join(r.Architectures, ", ")+state)
+		}
+		switch r.DraftDefault {
+		case "server":
+			notes = append(notes, "draft length: as stated, else the server's default (xollama tweak server --draft-tokens)")
+		case "auto":
+			notes = append(notes, "draft length: as stated, else the runner's own")
 		}
 		if r.Credit != "" {
 			notes = append(notes, r.Credit)

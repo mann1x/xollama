@@ -109,6 +109,8 @@ func drafterTokens(m *Model, attached bool) (int, string) {
 	switch {
 	case set:
 		return opts.DraftNumPredict, "model"
+	case opts.DraftServerDefault != nil:
+		return *opts.DraftServerDefault, "server"
 	case attached:
 		return opts.DraftNumPredict, "default"
 	default:

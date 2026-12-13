@@ -184,6 +184,8 @@ func tokensState(c *xollama.Config) []string {
 		} else {
 			lines = append(lines, fmt.Sprintf("today: %d tokens per step, set on this model", d.Tokens))
 		}
+	case "server":
+		lines = append(lines, fmt.Sprintf("today: the server's default, %d tokens per step, on stock llama.cpp and custom runners; opencoti picks its own", d.Tokens))
 	case "default":
 		lines = append(lines, fmt.Sprintf("today: %d tokens per step, the default for an attached drafter", d.Tokens))
 	case "engine":
@@ -381,6 +383,8 @@ func DrafterRows(d *api.DrafterInfo) (out [][]string) {
 		} else {
 			out = append(out, []string{"", "draft tokens", strconv.Itoa(d.Tokens) + " (set on the model)"})
 		}
+	case "server":
+		out = append(out, []string{"", "draft tokens", strconv.Itoa(d.Tokens) + " (server default: llama.cpp and runners; opencoti picks its own)"})
 	case "default":
 		out = append(out, []string{"", "draft tokens", strconv.Itoa(d.Tokens) + " (default)"})
 	case "engine":

@@ -51,6 +51,14 @@ then the built-in default apply.
     xollama tweak server --slots              walk only the slot settings
     xollama tweak server --clear              remove every default
 
+--draft-tokens is the draft length for a load where neither the model nor the
+request states one. Stock llama.cpp takes it in place of upstream's (4 for an
+attached drafter; none for a head built into the weights, which then drafts at
+this length), and so does a custom runner whose runner.json takes
+{draft_tokens} (xollama runners modify NAME --draft-default auto|server).
+opencoti picks its own drafter and depth and never reads it; MLX sizes its own
+depth.
+
 A default a given model cannot act on -- a KVarN cache for a model pinned to
 stock llama.cpp -- is left out for that model and logged, never a reason to
 refuse it. Models already loaded keep what they were loaded with; the command

@@ -255,6 +255,14 @@ func (s *Server) modifyRunner(ctx context.Context, req api.RunnersRequest) ([]st
 	if req.Active != "" && !slices.Contains(info.Versions, req.Active) {
 		return nil, http.StatusBadRequest, fmt.Errorf("runner %s has no installed version %s (installed: %v)", req.Name, req.Active, info.Versions)
 	}
+	if req.DraftDefault != "" {
+		if info.Kind == runners.KindBuiltin {
+			return nil, http.StatusBadRequest, fmt.Errorf("%s is a built-in engine: the server's default draft length (xollama tweak server --draft-tokens) applies to stock llama.cpp, and opencoti picks its own", req.Name)
+		}
+		if req.DraftDefault != runners.DraftDefaultManifest && !slices.Contains(runners.DraftDefaults, req.DraftDefault) {
+			return nil, http.StatusBadRequest, fmt.Errorf("draft default %q: want one of %v, or %s to keep the manifest's", req.DraftDefault, runners.DraftDefaults, runners.DraftDefaultManifest)
+		}
+	}
 	if req.Claims != nil && info.Kind == runners.KindBuiltin {
 		return nil, http.StatusBadRequest, fmt.Errorf("%s is a built-in engine: its routing is xOllama's own", req.Name)
 	}
@@ -286,8 +294,15 @@ func (s *Server) modifyRunner(ctx context.Context, req api.RunnersRequest) ([]st
 			ch.NoClaims = !*req.Claims
 			done = append(done, fmt.Sprintf("%s: architecture claims %s", req.Name, map[bool]string{true: "on", false: "off"}[*req.Claims]))
 		}
+		if req.DraftDefault != "" {
+			ch.DraftDefault = req.DraftDefault
+			if ch.DraftDefault == runners.DraftDefaultManifest {
+				ch.DraftDefault = ""
+			}
+			done = append(done, fmt.Sprintf("%s: draft default %s", req.Name, req.DraftDefault))
+		}
 		if req.Name != "" {
-			if ch.Active == "" && len(ch.Disabled) == 0 && !ch.NoClaims {
+			if ch.Active == "" && len(ch.Disabled) == 0 && !ch.NoClaims && ch.DraftDefault == "" {
 				delete(r.Runners, req.Name)
 			} else {
 				r.Runners[req.Name] = ch

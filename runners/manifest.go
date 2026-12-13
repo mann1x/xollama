@@ -83,6 +83,11 @@ type Manifest struct {
 	Routes          Routes   `json:"routes"`
 	Reset           []string `json:"reset,omitempty"`
 	VersionArgs     []string `json:"version_args,omitempty"`
+	// DraftDefault says what a runner whose launch takes {draft_tokens} gets
+	// when nobody stated a draft length: "server" (the default) is the
+	// server's own default length (xollama tweak server --draft-tokens),
+	// "auto" leaves it to the runner. A stated length always reaches it.
+	DraftDefault string `json:"draft_default,omitempty"`
 }
 
 // License names the licence text shipped with the runner and the credit line
@@ -211,6 +216,9 @@ func (m Manifest) Validate() error {
 				bad("launch: unknown placeholder {%s} (known: %v)", p, knownPlaceholders)
 			}
 		}
+	}
+	if m.DraftDefault != "" && !slices.Contains(DraftDefaults, m.DraftDefault) {
+		bad("draft_default %q: want one of %v", m.DraftDefault, DraftDefaults)
 	}
 	for _, r := range m.Reset {
 		if !strings.HasPrefix(r, "{state}") {
