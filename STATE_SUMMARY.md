@@ -5,6 +5,12 @@ release tags, measurements) and what is left. The fixed sections below the
 entries are rewritten in place so they always describe *now*. Plans are
 indexed in [`plans/MASTER_PLAN.md`](plans/MASTER_PLAN.md).
 
+> **2026-12-13 — `v0.40.22-xollama` released and promoted Latest (owner 06:58: "sync to .22 and release").**
+> - `v0.40.22-rc.1.xollama`: PR #90 (head `7e52b4d20`), merge `f7f658ff1`, release run 49087875409, payload `9f3dbb8e`, pre-release. Every gate the impact analysis named passed (G1, G2, G3, G4, G8, G9, G10, G11, G12, G13 and the targeted checks); figures in `docs/protocols/VALIDATION.md`. G10 arm64 ran on dietpi5 inside its 08:00-22:00 window (I first read the quiet hours backwards and queued it for 22:00; corrected, cerebrum Do-Not-Repeat).
+> - `v0.40.22-xollama`: empty cut commit `c640aa2fe` (tree `ca722dfe7` = rc.1's), PR #91, merge `73540d861`, release run 49090747932, payload `9f3dbb8e`. Short check on eleven2go: `xOllamaUpdate.exe` over rc.1 result 0 in 7 s, `0.40.22-xollama`, `PAYLOAD_ID` unchanged, `/api/xollama` answers, `qwen3:8b` 512 tokens at 125.6 tok/s on opencoti, the stock ollama on 11434 untouched. Promoted Latest (Discord announced); image run 49097547265 on the tag moved `:latest` to `:0.40.22-xollama` (Docker Hub `e9e7ba23`, amd64 + arm64).
+> - Drafter (owner 10:05, during the release): xOllama and upstream do not force a drafter by default; the Neuromancer tag's own `PARAMETER draft_num_predict 3` asked for n-max 3, and a template's value counts as the model's request. opencoti drifts from upstream here (its own auto drafter), llama.cpp and MLX keep upstream's behaviour. Next cut (`xo-56`, owner 10:08): `xollama tweak server` sets a default draft length for llama.cpp and for custom runners that take one, configurable per runner; the server default must not force opencoti; MLX has no `draft_num_predict` (it sizes its own depth).
+> - Not ours, parked: an OpenWolf upgrade's edits to `CLAUDE.md`, `.claude/rules/openwolf.md` and `.claude/settings.json`, stashed during the cut ("openwolf upgrade edits (not ours)"); the owner decides whether to restore them.
+
 > **2026-12-13 — `v0.40.22-rc.1.xollama`: impact analysis (written before any gate; RELEASE.md rule 8). Diff `origin/main..origin/dev` (main = `v0.40.21-xollama.4`), 459 paths; engine pin unchanged (c14 r30).**
 > - Custom-runner round: RustingStrata up to date (1.8.2). Security: Dependabot 131 (unchanged), govulncheck none; nothing on a line the fork changed.
 > - **Runners** (`8f2877789`: `runners update`, `ps` engine, store from memory; `66cd2fa8a`): `runners/`, `llm/runner_custom*`, `server/xollama_runner*`, `cmd/tweak/runners*`, `app/updater/fork.go` (100 per page) -> G13; `llm/` -> G3, G4, G8; the updater -> G9. Targeted: G13's live run includes `runners update --check` and `ps` naming the engine.
@@ -3505,21 +3511,14 @@ indexed in [`plans/MASTER_PLAN.md`](plans/MASTER_PLAN.md).
 
 ## Where we are
 
-`v0.40.16-xollama.2` is the latest release (promoted Latest 2026-11-19). It is
-`v0.40.16-xollama.1` on opencoti c14 r17 (`2611191220001`) with the fork's
-v0.40.16 bump `8c188d0d`: a thinking budget now holds on Ripple, whose
-`<think>` tags are ordinary text (bug-4370, `reasoning_tags_text_v1`; the
-runner arms such a budget only on an engine declaring that row, so stock
-llama-server leaves it off), and `tool_choice: none` ends a Ripple reply where
-a call would start. The base is unchanged: upstream v0.40.16, the fork's
-`v0.40.16-thinkbudget`, llama.cpp b12177. eleven2go runs it (the G8 install,
-then the published update installer at G12), and so does solidPC's
-`ollama.service` (owner: "update solidpc directly to .2"; backup
-`.bak-20261119-175934`). Open: a response still reports a thinking budget the
-runner left off (stock llama-server, MLX; the fork's known gap), upstream
-v0.40.17-rc0. Every release's gates are picked by the impact analysis
-(RELEASE.md rule 8); xollama follows the fork to every new upstream with a
-release.
+`v0.40.22-xollama` is the latest release (promoted Latest 2026-12-13): upstream
+v0.40.22 with the fork's 33 carried patches, opencoti c14 r30, stock llama.cpp
+b13085. `dev` equals its tree plus records. Next cut: `xo-56` (a server default
+draft length for llama.cpp and custom runners) and, when opencoti's r31 lands,
+its KVarN width in `ps` and the membw pin row. The next release name is
+`v0.40.22-xollama.1` unless the fork moves to a newer upstream first (RELEASE.md
+rule 7). Every release's gates are picked by the impact analysis (RELEASE.md
+rule 8).
 
 ## What exists today
 

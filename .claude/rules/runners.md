@@ -40,6 +40,16 @@ paths:
   would vanish into the thinking channel (review, 2026-12-12). RustingStrata
   1.8.2 lists `raon1`. Guard: `TestTheShimMovesInlineReasoningToTheThinkingChannel`
   (fails without `ModifyResponse`).
+- **Draft length** (`draft_default`, `runners/draft.go`, `draft-default`
+  hook): a launch with `{draft_tokens}` (`Manifest.TakesDraftTokens`) gets a
+  stated length always (model, PARAMETER or request; 0 is off); with none,
+  `server` (the default) gives the server's `xollama tweak server
+  --draft-tokens`, `auto` drops the argument and leaves it to the runner
+  (`runnerDraftTokens`, `llm/runner_custom_draft.go`). The operator's
+  override beats the manifest's (`Registry.DraftDefaultOf`). The carrier is
+  `api.DraftDefault` (`api/xollama_draft_default.go`), never serialized; on
+  stock llama.cpp `applyDraftDefault` (`llm/engine_draft_default.go`) applies
+  the server default, and opencoti is never forced one (owner, 2026-12-13).
 - **Publishing a runner release**: `--latest=false` (install.sh reads
   `releases/latest`), `--target` a commit whose `discord-announce.yaml` skips
   non-`v*` tags; the updater reads 100 releases per page, `runners.Feed`
@@ -100,7 +110,7 @@ paths:
 
 ```sh
 go test ./runners/
-go test ./llm/ -run 'Shim|LaunchPlan|CustomRunner|Reasoning'
-go test ./server/ -run 'Runner|Claims|ChatOnly'
+go test ./llm/ -run 'Shim|LaunchPlan|CustomRunner|Reasoning|DraftDefault'
+go test ./server/ -run 'Runner|Claims|ChatOnly|DraftDefault'
 go test ./cmd/tweak/ -run 'EngineSetting'
 ```
