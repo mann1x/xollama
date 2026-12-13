@@ -46,6 +46,35 @@ func (p *DeepSeekV41Parser) ThinkingClose() []string {
 	return nil
 }
 
+// deepseek41ThinkOpen opens the thinking block. The renderer ends a thinking
+// prompt with it, so the model's output starts inside the block and never
+// emits it; a runner arms the budget from the prompt instead.
+const deepseek41ThinkOpen = "<think>"
+
+// deepseek41CallsStart is the token sequence a tool-call block opens with:
+// deepseek41CallsOpen without its closing ">". In the DeepSeek-V4.1 vocab
+// "<", "｜DSML｜" (128825, an added token) and " calls" are tokens 30, 128825
+// and 10699 wherever the tag appears, but the ">" merges with the newline the
+// renderer writes after it into ">\n" (1018). A runner matching the whole tag
+// as a token sequence would never see it in real output, so the tag stops
+// before the ">". The closer begins with "</" (1718), never with "<" 30.
+const deepseek41CallsStart = "<｜DSML｜ calls"
+
+// ThinkingTags reports the delimiters of this parser's thinking block so a
+// thinking-token budget can force the block closed. Both are single added
+// tokens in the DeepSeek-V4.1 vocab (128821 and 128822), so a runner matches
+// them as tokens.
+func (p *DeepSeekV41Parser) ThinkingTags() (string, string) {
+	return deepseek41ThinkOpen, deepseek41ThinkClose
+}
+
+// ToolCallTags reports the delimiters of this parser's tool calls, so a
+// response-wide thinking budget can forgive what was spent getting to one.
+// The opening is deepseek41CallsStart, not the whole tag; see there.
+func (p *DeepSeekV41Parser) ToolCallTags() (string, string) {
+	return deepseek41CallsStart, deepseek41CallsClose
+}
+
 func (p *DeepSeekV41Parser) Init(tools []api.Tool, lastMessage *api.Message, think *api.ThinkValue) []api.Tool {
 	p.buffer, p.callIndex = "", 0
 	p.state = deepseek41Reasoning
