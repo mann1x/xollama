@@ -332,7 +332,7 @@ func TestBenchmarkChatConcurrency(t *testing.T) {
 				}
 			}))
 			t.Cleanup(server.Close)
-			t.Setenv("OLLAMA_HOST", server.URL)
+			t.Setenv("XOLLAMA_HOST", server.URL)
 			opts := createTestFlagOptions()
 			opts.concurrency = testIntPtr(2)
 			*opts.epochs, *opts.timeout = 4, 1
@@ -400,7 +400,7 @@ func TestBenchmarkChatWarmupPhases(t *testing.T) {
 				}
 			}))
 			t.Cleanup(server.Close)
-			t.Setenv("OLLAMA_HOST", server.URL)
+			t.Setenv("XOLLAMA_HOST", server.URL)
 			opts := createTestFlagOptions()
 			*opts.concurrency, *opts.epochs, *opts.warmup, *opts.timeout = 2, 2, 2, 2
 			if transport == "openai" {
@@ -447,7 +447,7 @@ func TestBenchmarkChatWarmupContinuesAfterFailure(t *testing.T) {
 				}
 			}))
 			t.Cleanup(server.Close)
-			t.Setenv("OLLAMA_HOST", server.URL)
+			t.Setenv("XOLLAMA_HOST", server.URL)
 			opts := createTestFlagOptions()
 			*opts.warmup = 2
 			*opts.retries = 0
@@ -498,7 +498,7 @@ func TestBenchmarkChatValidation(t *testing.T) {
 				onChat:        func(api.ChatRequest) { requests.Add(1) },
 			})
 			t.Cleanup(server.Close)
-			t.Setenv("OLLAMA_HOST", server.URL)
+			t.Setenv("XOLLAMA_HOST", server.URL)
 			opts := createTestFlagOptions()
 			tc.change(opts)
 			captureOutput(func() {
@@ -1445,7 +1445,7 @@ func TestBenchmarkModel_RunnerPinFallback(t *testing.T) {
 		}
 	}))
 	t.Cleanup(server.Close)
-	t.Setenv("OLLAMA_HOST", server.URL)
+	t.Setenv("XOLLAMA_HOST", server.URL)
 
 	opts := createTestFlagOptions()
 	runner, concurrency := "mlx", 2
@@ -1481,7 +1481,7 @@ func TestBenchmarkModel_RunnerPinOtherErrorNotRetried(t *testing.T) {
 		fmt.Fprintln(w, `{}`)
 	}))
 	t.Cleanup(server.Close)
-	t.Setenv("OLLAMA_HOST", server.URL)
+	t.Setenv("XOLLAMA_HOST", server.URL)
 
 	opts := createTestFlagOptions()
 	runner := "mlx"
@@ -2070,7 +2070,7 @@ func TestNativeChatReasoningCount(t *testing.T) {
 		}},
 	}})
 	t.Cleanup(server.Close)
-	t.Setenv("OLLAMA_HOST", server.URL)
+	t.Setenv("XOLLAMA_HOST", server.URL)
 
 	client, err := api.ClientFromEnvironment()
 	if err != nil {
@@ -2417,7 +2417,7 @@ func TestBenchmarkChatPrintsEachRequestAsItFinishes(t *testing.T) {
 		},
 	})
 	t.Cleanup(server.Close)
-	t.Setenv("OLLAMA_HOST", server.URL)
+	t.Setenv("XOLLAMA_HOST", server.URL)
 	opts := createTestFlagOptions()
 	*opts.epochs = 2
 

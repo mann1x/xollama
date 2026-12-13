@@ -174,7 +174,7 @@ func TestClaudeResolveAutomaticContext(t *testing.T) {
 				}
 			}))
 			defer srv.Close()
-			t.Setenv("OLLAMA_HOST", srv.URL)
+			t.Setenv("XOLLAMA_HOST", srv.URL)
 
 			models := []LaunchModel{{Name: "gemma4:latest", ContextLength: 262144, claudeContextFormat: tc.format, manifestDigest: tc.digest, ServingContextLength: tc.fixed}}
 			got := claudeResolveAutomaticContext(models[0].Name, models)
