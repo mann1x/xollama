@@ -15,6 +15,7 @@ var referenceSections = []struct{ section, heading string }{
 	{"kv", "KV cache"},
 	{"slots", "Concurrent requests"},
 	{"keep_alive", "Staying loaded"},
+	{"think_default", "Thinking"},
 	{"session", "Sessions and shared prefixes"},
 	{"dca", "Long context (DCA)"},
 	{"fit", "Fitting the model in memory"},

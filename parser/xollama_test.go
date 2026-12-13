@@ -72,7 +72,7 @@ func TestParseXollamaDirectiveRejects(t *testing.T) {
 		modelfile string
 		wantErr   string
 	}{
-		{name: "unknown engine", modelfile: "FROM foo\nXOLLAMA {\"version\":1,\"engine\":\"vllm\"}\n", wantErr: "unknown engine"},
+		{name: "unknown engine", modelfile: "FROM foo\nXOLLAMA {\"version\":1,\"engine\":\"Not A Runner\"}\n", wantErr: "unknown engine"}, // "vllm" names a custom runner since 324209cfe
 		{name: "no version", modelfile: "FROM foo\nXOLLAMA {\"engine\":\"opencoti\"}\n", wantErr: "missing or invalid version"},
 		{name: "future schema", modelfile: "FROM foo\nXOLLAMA {\"version\":99}\n", wantErr: "newer than this build understands"},
 		{name: "malformed json", modelfile: "FROM foo\nXOLLAMA {\"version\":\n", wantErr: "xollama config:"},

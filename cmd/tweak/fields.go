@@ -403,14 +403,21 @@ var fields = []field{
 			"XOLLAMA_ENGINE selector then decides. Pin one only when the model genuinely\n" +
 			"runs on one engine -- a gemma-4 drafter carrying masked_embd_* tensors is\n" +
 			"rejected by stock llama.cpp's loader, so a model shipping one has to say so.\n" +
-			"Pinning llamacpp also puts every opencoti-only setting below out of reach.",
+			"Pinning llamacpp also puts every opencoti-only setting below out of reach.\n" +
+			"The name of a custom runner (xollama runners) runs the model on that runner.",
 		kind:    kindChoice,
 		choices: func(*xollama.Config) []string { return []string{xollama.EngineOpencoti, xollama.EngineLlamaCpp} },
 		get:     func(c *xollama.Config) string { return c.Engine },
 		set: func(c *xollama.Config, v string) error {
 			s, err := choice(v, []string{xollama.EngineOpencoti, xollama.EngineLlamaCpp})
 			if err != nil {
-				return err
+				// Not a built-in engine nor a clearing word: a custom
+				// runner's name, checked when the model loads.
+				name := strings.TrimSpace(v)
+				if !xollama.IsCustomEngine(name) {
+					return fmt.Errorf("%w, or a custom runner's name (xollama runners)", err)
+				}
+				s = name
 			}
 			c.Engine = s
 			return nil
@@ -455,6 +462,28 @@ var fields = []field{
 				return err
 			}
 			c.KeepAlive = s
+			return nil
+		},
+	},
+	{
+		name:  "think-default",
+		path:  "think_default",
+		title: "Default thinking level — what a request that names none, or sends true, gets",
+		help: "true, false, or one of the renderer's levels (qwen3.8: low, medium, xhigh;\n" +
+			"gpt-oss: low, medium, high). A request that names a level the renderer serves,\n" +
+			"or false, keeps its own; an OpenAI reasoning_effort is such a level. It wins\n" +
+			"over the model's PARAMETER think_default, the publisher's choice. The create\n" +
+			"refuses a level the renderer does not serve. Unset leaves the parameter, then\n" +
+			"the renderer's default (medium on qwen3.8), in charge.",
+		kind:    kindOpenChoice,
+		choices: func(*xollama.Config) []string { return []string{"low", "medium", "high", "xhigh", "true", "false"} },
+		get:     func(c *xollama.Config) string { return c.ThinkDefault },
+		set: func(c *xollama.Config, v string) error {
+			s, err := xollama.NormalizeThinkDefault(open(v))
+			if err != nil {
+				return err
+			}
+			c.ThinkDefault = s
 			return nil
 		},
 	},

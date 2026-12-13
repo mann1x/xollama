@@ -73,7 +73,8 @@ func TestParseRejects(t *testing.T) {
 			in:      fmt.Sprintf(`{"version":%d}`, SchemaVersion+1),
 			wantErr: "newer than this build understands",
 		},
-		{name: "unknown engine", in: `{"version":1,"engine":"vllm"}`, wantErr: `unknown engine "vllm"`},
+		{name: "unknown engine", in: `{"version":1,"engine":"vLLM"}`, wantErr: `unknown engine "vLLM"`},
+		{name: "built-in spelled another way", in: `{"version":1,"engine":"llama.cpp"}`, wantErr: `unknown engine "llama.cpp"`},
 		{name: "auto is not an engine", in: `{"version":1,"engine":"auto"}`, wantErr: `unknown engine "auto"`},
 		{name: "unknown spec type", in: `{"version":1,"draft":{"spec_type":"draft-nope"}}`, wantErr: "unknown draft.spec_type"},
 		{name: "not json", in: `{`, wantErr: "xollama config:"},
@@ -122,7 +123,7 @@ func TestMarshalStampsVersion(t *testing.T) {
 }
 
 func TestMarshalRejectsInvalid(t *testing.T) {
-	if _, err := (&Config{Engine: "nope"}).Marshal(); err == nil {
+	if _, err := (&Config{Engine: "No Pe"}).Marshal(); err == nil {
 		t.Fatal("Marshal accepted an unknown engine")
 	}
 }
@@ -535,5 +536,19 @@ func TestClientPoolsMustNotBeNegative(t *testing.T) {
 	c := &Config{Version: SchemaVersion, Session: &Session{ClientPools: 2}}
 	if err := c.Validate(); err != nil || c.IsZero() {
 		t.Fatalf("client_pools 2: err %v, zero %v", err, c.IsZero())
+	}
+}
+
+// A custom runner's name is an engine (plans/custom-runners.md): whether it
+// is installed is the load's question, not the schema's.
+func TestACustomRunnersNameIsAnEngine(t *testing.T) {
+	c, err := Parse([]byte(`{"version":1,"engine":"rustingstrata"}`))
+	if err != nil || c.Engine != "rustingstrata" {
+		t.Fatalf("Parse = %+v, %v", c, err)
+	}
+	for _, name := range []string{"mlx", "auto", "stock", "x", "Rusting"} {
+		if IsCustomEngine(name) {
+			t.Errorf("IsCustomEngine(%q) = true", name)
+		}
 	}
 }

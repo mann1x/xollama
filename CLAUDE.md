@@ -2,7 +2,7 @@
 
 @.wolf/OPENWOLF.md
 
-Soft fork of ollama. `dev` = upstream release v0.40.21 + fork changes (`main` is v0.40.21 since `v0.40.21-rc.1.xollama`), carrying the full upstream history so every `git merge upstream/main` has a real merge-base.
+Soft fork of ollama. `dev` = upstream release v0.40.22 + fork changes (`main` is v0.40.21 since `v0.40.21-rc.1.xollama`), carrying the full upstream history so every `git merge upstream/main` has a real merge-base.
 Shared agent notes: @./AGENTS.md · Upstream contribution rules: @./CONTRIBUTING.md
 
 ## Standing rules
@@ -57,7 +57,7 @@ Shared agent notes: @./AGENTS.md · Upstream contribution rules: @./CONTRIBUTING
   leaves nothing on disk (step 9): artifact-check downloads, host assemble
   trees, older `.bak-<ts>` service backups, gate images and large run-dir files
   go, and `df -h /` plus `df -h /srv/ml` on solidPC end it.
-- `docs/protocols/VALIDATION.md` — the gates of a release (G1 to G12): host,
+- `docs/protocols/VALIDATION.md` — the gates of a release (G1 to G13): host,
   steps, expected result and the last measured baseline of each; the first
   release passes all, a later one the delta its changes touch, and a gate that
   is run updates its row. Scripts as run: `scripts/gates/`.
@@ -141,6 +141,8 @@ Tool-call arguments that are not valid JSON (`tool-args` hook): on opencoti `bad
 How the engine used its prompt cache (`prompt-cache` hook, `prompt_cache_reasons_v1`, c14 r27): `promptCache` (`llm/engine_prompt_cache.go`) turns opencoti's final timings into `Metrics.PromptCache` (`api/xollama_prompt_cache.go`: source, reason, matched, planned, reprocessed) on the done chunk of generate and chat; never in `ps`; stock llama.cpp stays upstream's — see `.claude/rules/prompt-cache.md`.
 A SINQ GGUF (`beellama.qk_sinq.version`, `sinq` hook): on opencoti `sinqRefusal` (`llm/engine_sinq.go`) refuses it by name without `sinq_gguf_v1` in the pin, on a base other than qwen35, or with split mode row/tensor; stock keeps its own failure.
 A looped-core adapter (`loop-adapter` hook): a Modelfile ADAPTER whose GGUF says `adapter.type = looped` is accepted at create (`server/xollama_loop.go`, `cmd/xollama_loop.go`; upstream refuses every other adapter), launched on opencoti as `--loop-adapter` with the model's `loop` block (`types/xollama/loop.go`, schema v12), refused elsewhere and without `loop_adapter_v1`, and its extra passes priced (`llm/engine_loop.go`) — see `.claude/rules/loop-adapter.md` and `docs/xollama/loop-adapter.mdx`.
+**Custom runners** (`runners` hook, plan `plans/custom-runners.md`, `docs/xollama/runners.mdx`): a third-party engine installed beside the built-ins, described by its `runner.json` (`runners/manifest.go`: protocol `openai-chat` or `llama-server`, files by platform and sha256, backends, claimed architectures, launch args with placeholders, one route per job). `xollama runners` (`cmd/tweak/runners.go`) lists every runner (`runners.List`, built-ins from the pin and the payload in `runners/builtin.go`) and adds (a `runner-<name>-<version>` release of mann1x/xollama, `--file` archive or `--dir`; `runners/install.go`, `runners/feed.go`), modifies (active version, backends, claims, claim order, `--reset`: opencoti's records and MoE profiles, a runner's `reset` paths) and removes, through `/api/xollama/runners` (`server/xollama_runners.go`, writes loopback only); installed in `~/.ollama/runners` (`XOLLAMA_RUNNERS`). A model whose engine names a runner (`xollama.IsCustomEngine`), or whose architecture the pinned opencoti lacks and a runner claims (`runnerClaim` before `archEngine` in `launchXollama`, `server/xollama_runner_route.go`), starts in `startLlamaServer` through `startCustomRunner` (`llm/runner_custom.go`): the runner on a private port behind a shim that maps llama-server's routes onto the manifest's, speaks OpenAI to an `openai-chat` runner (`toOpenAIChat`), and refuses a job with no route by name; a chat-only runner's chats take the native path (`runnerChatOnly` in `chatModeForModel`). `xollama runners update` moves installed runners to the newest published release, and `scripts/runners/update.sh` checks, builds and publishes the ones we offer. `ps` names the serving engine in `engine` (`psEngine`), leaving upstream's `runner` alone. Per-request paths read the store's in-memory snapshot (`Store.Refresh` after a change by hand). RustingStrata is the first (`scripts/runners/rustingstrata/`, built in AlmaLinux 8).
+**Default thinking level** (`think-default` hook): a model's `think_default` (its config, `xollama tweak model --think-default`, over its `PARAMETER think_default`, over the level its GGUF chat template defaults to, `templateThinkDefault`) replaces the renderer's hard-coded default (upstream: qwen3.8 medium, Qwen's template: xhigh) in `Model.Thinking()` (`withThinkDefault`, `server/xollama_think_default.go`), and a request's `think: true` takes it (`thinkTrueAsDefault`); a level the request names wins; the create refuses a level the renderer lacks. `xollama tweak make-agentic` (`cmd/tweak/agentic.go`) sets `think_default`, `think_budget` and `think_budget_message` as parameters, offering the cap messages in use — see `.claude/rules/think-default.md` and `docs/xollama/think-budget.mdx`.
 **Decision scoring** (upstream v0.35.1, MLX scoring since v0.40.0): `/v1/systemone` (`SystemOneHandler` in
 `server/routes.go`) compiles typed questions with `decision/` (`systemone.go`,
 `clef.go`, `types.go`) and scores them through `llm.Scorer` (`llm/score.go`,
@@ -158,7 +160,8 @@ A GGUF architecture stock llama.cpp has and the pinned opencoti lacks (`lfm3`, l
 `LLAMA_CPP_VERSION` move that adds an architecture with no row — see `.claude/rules/arch-engine.md`.
 **Prompting**: `model/renderers/` (per-model `Render`) ↔ `model/parsers/`
 (streaming output), plus `template/`, `thinking/`, `harmony/`; a model's named
-thinking efforts are `types/model/thinking.go`, a `think_budget` `types/model/think_budget.go`.
+thinking efforts are `types/model/thinking.go`, a `think_budget` `types/model/think_budget.go`;
+a decoded tool and its call's arguments keep the client's key order for a renderer's tojson (`tool-key-order` hook, `api/xollama_tool_order.go`) — see `.claude/rules/model-prompting.md`.
 **API shims**: `api/types.go`, `openai/openai.go`, `anthropic/anthropic.go`,
 `middleware/` (`middleware/thinking.go` maps OpenAI/Anthropic efforts). **Config**: `envconfig/config.go` holds every `OLLAMA_*` var;
 the listen address is `envconfig.DefaultPort` (22434), read from `XOLLAMA_HOST`

@@ -45,6 +45,7 @@ import (
 	"github.com/ollama/ollama/logutil"
 	"github.com/ollama/ollama/manifest"
 	"github.com/ollama/ollama/middleware"
+	"github.com/ollama/ollama/mlxrunner"
 	"github.com/ollama/ollama/model/parsers"
 	"github.com/ollama/ollama/model/renderers"
 	"github.com/ollama/ollama/template"
@@ -535,6 +536,7 @@ func (s *Server) GenerateHandler(c *gin.Context) {
 
 	requestedThink := req.Think
 	think := renderers.ResolveThinking(requestedThink, thinking)
+	think = thinkTrueAsDefault(m, requestedThink, think, thinking) // xollama-hook: think-default
 	req.Think = think
 	modelCaps := m.Capabilities()
 	if slices.Contains(modelCaps, model.CapabilityThinking) {
@@ -1684,6 +1686,7 @@ func (s *Server) PullHandler(c *gin.Context) {
 	ch := make(chan any)
 	go func() {
 		defer close(ch)
+		defer recoverStreamPanic(c.Request.Context(), ch)
 		fn := func(r api.ProgressResponse) {
 			ch <- r
 		}
@@ -1738,6 +1741,7 @@ func (s *Server) PushHandler(c *gin.Context) {
 	ch := make(chan any)
 	go func() {
 		defer close(ch)
+		defer recoverStreamPanic(c.Request.Context(), ch)
 		fn := func(r api.ProgressResponse) {
 			ch <- r
 		}
@@ -2622,6 +2626,9 @@ func (s *Server) GenerateRoutes() (http.Handler, error) {
 	r.POST(api.XollamaMoECacheForgetPath, s.MoECacheForgetHandler)
 	r.POST(api.XollamaMediaPullPath, s.MediaPullHandler) // xollama-hook: media
 	r.POST(api.XollamaNoticePath, s.NoticeHandler)       // xollama-hook: notices
+	// xollama-hook: runners — see server/xollama_runners.go
+	r.GET(api.XollamaRunnersPath, s.RunnersHandler)
+	r.POST(api.XollamaRunnersPath, s.RunnersHandler)
 	r.GET("/api/status", s.StatusHandler)
 	// Codex uses this existing Ollama listener for both native and Ollama
 	// models. The proxy selects the upstream per request.
@@ -2810,6 +2817,12 @@ func Serve(ln net.Listener) error {
 		sched.unloadAllRunners()
 		done()
 	}()
+
+	if !envconfig.NoPrune() {
+		if err := mlxrunner.PruneCache(schedCtx); err != nil {
+			slog.Warn("KV cache cleanup deferred", "error", err)
+		}
+	}
 
 	s.sched.Run(schedCtx)
 
@@ -3120,6 +3133,7 @@ func (s *Server) PsHandler(c *gin.Context) {
 		// xollama-hook: drafter — see server/drafter_state.go
 		mr.Drafter = psDrafter(c.Request.Context(), v.llama)
 		mr.MoECache = psMoECache(c.Request.Context(), v.llama) // xollama-hook: moe-cache
+		mr.Engine = psEngine(v.llama)                          // xollama-hook: runners
 
 		models = append(models, mr)
 	}
@@ -3364,6 +3378,11 @@ const (
 )
 
 func chatModeForModel(m *Model) chatExecutionMode {
+	// xollama-hook: runners — a custom runner with only one of chat and raw
+	// prompt decides the path (server/xollama_runner_route.go).
+	if mode, ok := runnerChatMode(m); ok {
+		return mode
+	}
 	if m.IsMLX() || usesOllamaRenderedChat(m) {
 		return chatExecutionModeRendered
 	}
@@ -3695,6 +3714,7 @@ func (s *Server) ChatHandler(c *gin.Context) {
 
 	requestedThink := req.Think
 	think := renderers.ResolveThinking(requestedThink, thinking)
+	think = thinkTrueAsDefault(m, requestedThink, think, thinking) // xollama-hook: think-default
 	req.Think = think
 	modelCaps := m.Capabilities()
 	if slices.Contains(modelCaps, model.CapabilityThinking) {

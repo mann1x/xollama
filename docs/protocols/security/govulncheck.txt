@@ -1,11 +1,2 @@
-# govulncheck go1.26.12, tree 7acdfe4ee, 2026-12-11
-=== Symbol Results ===
+# govulncheck go1.26.12, tree 6dcda39c9, 2026-12-13
 No vulnerabilities found.
-=== Package Results ===
-=== Module Results ===
-Vulnerability #1: GO-2026-7038
-  Standard library
-    Found in: stdlib@go1.26.12
-    Fixed in: stdlib@go1.27.5
-Your code is affected by 0 vulnerabilities.
-This scan also found 0 vulnerabilities in packages you import and 1

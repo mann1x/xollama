@@ -76,7 +76,7 @@ func TestAServerDefaultsOnlyWhatIsNotAModelsOwn(t *testing.T) {
 		{DCA: &DCA{Enabled: bp(true)}},
 		{Devices: &Devices{Backend: "CUDA"}},
 		{Council: &Council{}},
-		{Engine: "nonsense"},
+		{Engine: "Nonsense!"},
 	} {
 		if c.ValidateDefaults() == nil {
 			t.Errorf("%+v accepted as a server default", c)

@@ -166,7 +166,7 @@ func (s *Server) CreateHandler(c *gin.Context) {
 			}
 		}
 		defer close(ch)
-		defer recoverCreatePanic(send)
+		defer recoverStreamPanic(reqCtx, ch)
 
 		fn := func(resp api.ProgressResponse) {
 			send(resp)
@@ -333,6 +333,10 @@ func (s *Server) CreateHandler(c *gin.Context) {
 		config.AddCapabilities(r.Capabilities...)
 
 		if err := createModel(reqCtx, r, name, baseLayers, config, fn); err != nil {
+			if isBadThinkDefault(err) { // xollama-hook: think-default
+				send(gin.H{"error": err.Error(), "status": http.StatusBadRequest})
+				return
+			}
 			if errors.Is(err, create.ErrBadTemplate) || errors.Is(err, create.ErrInvalidRequires) || errors.Is(err, create.ErrInvalidLicense) || errors.Is(err, errInvalidSplitGGUF) {
 				send(gin.H{"error": err.Error(), "status": http.StatusBadRequest})
 				return
@@ -360,10 +364,15 @@ func (s *Server) CreateHandler(c *gin.Context) {
 	streamResponse(c, ch)
 }
 
-func recoverCreatePanic(send func(any) bool) {
+// recoverStreamPanic reports a panic in a streaming handler's goroutine as an
+// error. gin only recovers panics in the handler goroutine itself.
+func recoverStreamPanic(ctx context.Context, ch chan<- any) {
 	if r := recover(); r != nil {
-		slog.Error("panic in create background goroutine", "panic", r, "stack", string(debug.Stack()))
-		send(gin.H{"error": "internal server error"})
+		slog.Error("panic in streaming handler", "panic", r, "stack", string(debug.Stack()))
+		select {
+		case ch <- gin.H{"error": "internal server error"}:
+		case <-ctx.Done():
+		}
 	}
 }
 
@@ -940,6 +949,10 @@ func createModel(ctx context.Context, r api.CreateRequest, name model.Name, base
 		Xollama: r.Xollama,
 	})
 	if err != nil {
+		return err
+	}
+	// xollama-hook: think-default — a level the renderer does not serve is refused here
+	if err := checkThinkDefault(config, r.Parameters, r.Xollama); err != nil {
 		return err
 	}
 	// xollama-hook: template-swallowed — never carry on a template that swallowed directives

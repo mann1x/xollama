@@ -39,6 +39,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name || inputs.tag }}
         run: |
+          if [[ "$TAG" != v* ]]; then
+            echo "$TAG is not an xOllama release (a runner-<name>-<version> release is an asset store for xollama runners add) and is never announced"
+            exit 0
+          fi
           if [[ "$TAG" =~ -rc\.[0-9]+\.xollama$ ]]; then
             echo "::warning::$TAG is a release candidate and is never announced; if it was promoted by mistake, run: gh release edit $TAG --prerelease"
             exit 0

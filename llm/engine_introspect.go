@@ -181,6 +181,9 @@ func routeMatches(pattern, segs []string) bool {
 
 // EngineName reports which engine served this runner.
 func (s *llamaServerRunner) EngineName() string {
+	if pin := s.launch.config.enginePin(); IsCustomRunner(pin) {
+		return pin // a custom runner (llm/runner_custom.go)
+	}
 	if s.usedOpencoti {
 		return "opencoti"
 	}

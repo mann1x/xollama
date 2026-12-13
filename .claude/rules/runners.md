@@ -1,0 +1,106 @@
+---
+paths:
+  - runners/**
+  - llm/runner_custom*.go
+  - server/xollama_runner*.go
+  - cmd/tweak/runners*.go
+  - api/xollama_runners.go
+  - envconfig/xollama_runners.go
+  - scripts/runners/**
+  - scripts/gates/runners-*.sh
+  - docs/xollama/runners.mdx
+  - plans/custom-runners.md
+---
+
+# Custom runners (`runners` hook)
+
+- **A runner is described only by its `runner.json`** (`runners/manifest.go`,
+  schema 1). `Validate` and `VerifyDir` decide what may be installed: the host
+  platform's executable must match its sha256 and the licence must be there.
+  Every source (a release, `--file`, `--dir`) goes through `InstallDir`, and
+  the copy is verified again after it lands. Archives refuse links, devices,
+  `..` and more than 8 GiB.
+- **One job, one route, one wire format** (owner, 2026-12-11: "refuse only if
+  the runner doesn't support them, otherwise there must be the interface").
+  `shimRoutes` in `llm/runner_custom.go` maps llama-server's paths, the ones
+  xOllama's client calls, onto the manifest's routes. A missing route gets a
+  400 naming the runner and the job, in llama-server's error shape, and the
+  runner is never called. Add a job to the table, the manifest's `Routes` and
+  docs/xollama/runners.mdx together.
+- **The shim carries the dialect, not the callers.** `toOpenAIChat` turns
+  llama-server's chat body into OpenAI's for an `openai-chat` runner
+  (`n_predict` becomes `max_tokens`, a negative `seed` is dropped). Never
+  special-case a runner in `llama_server.go`.
+- **Inline reasoning is the manifest's to declare** (`inline_reasoning`,
+  `Manifest.ReasonsInline`, `llm/runner_reasoning.go`): for an architecture it
+  lists and a request with `enable_thinking: true`, the shim splits content at
+  `</think>` into `reasoning_content` (stream and whole reply), as llama-server
+  does for a think block the prompt opened. Never guess it for other models:
+  a runner that splits may answer a turn with no reasoning, and the answer
+  would vanish into the thinking channel (review, 2026-12-12). RustingStrata
+  1.8.2 lists `raon1`. Guard: `TestTheShimMovesInlineReasoningToTheThinkingChannel`
+  (fails without `ModifyResponse`).
+- **Publishing a runner release**: `--latest=false` (install.sh reads
+  `releases/latest`), `--target` a commit whose `discord-announce.yaml` skips
+  non-`v*` tags; the updater reads 100 releases per page, `runners.Feed`
+  follows `Link: next` (`maxFeedPages`).
+- **Routing**: a model's own engine first; then opencoti for what its pin
+  serves; then `runnerClaim` (before `archEngine` in `launchXollama`): the
+  first runner in claim order that claims the architecture and has an enabled
+  backend among the discovered ones; then stock. A claim is logged at Warn.
+  A runner with only one of chat and raw prompt decides the chat path
+  (`runnerChatMode` in `chatModeForModel`).
+- **A runner's load is never opencoti's**: `wouldUseOpencoti` is false for a
+  runner pin, so the estimate, eviction and slot rules are upstream's
+  (`TestACustomRunnerIsNotPricedAsOpencoti`). `XOLLAMA_ENGINE=llamacpp`
+  claims nothing (`TestNoClaimUnderTheStockEngineSelector`); `Store.Empty`
+  makes every per-request check one directory read with no runner installed.
+- **The executable is checked before every start** (`VerifiedExecutable`,
+  sha256 cached by size and mtime). `add --force` never replaces a version
+  serving loaded models (`InstallOptions.Busy`, 409, `ErrBusy`); a release is
+  checked to hold its name and version before anything is replaced.
+- **Built-in backends are not switched here** until routing reads the
+  switch: `modify opencoti --disable cuda` is refused, pointing at `xollama
+  tweak server gpu`.
+- **Per-request paths read memory**: `Store` keeps a snapshot (registry plus
+  every manifest), rebuilt after its own writes; `Refresh` (the GET list does
+  it) re-reads a change made by hand. `runnerClaim` asks the in-memory
+  architecture table before the store. Never add a disk read to
+  `runnerClaim`, `runnerChatMode` or `CustomRunnerManifest`: they run several
+  times per request (`llamaServerConfigForModel`, `needsReload`,
+  `chatModeForModel`). Guard: `TestTheStoreAnswersFromMemoryUntilItWrites`.
+- **`ps` names the engine** (`Engine` on `ProcessModelResponse`, `psEngine`),
+  never by rewriting `runner`, which is upstream's manifest variant a
+  request may send back. Empty for stock llama.cpp.
+- **Updates**: `xollama runners update [--check] [--prerelease] [name]`
+  (`Store.Updates`, `updateRunners`) installs the newest published version
+  beside the old one and moves an `--active` choice to it
+  (`TestUpdateMovesARunnerToItsNewestRelease`). Publishing a new version:
+  `scripts/runners/update.sh` (report, `--build DIR`, `--publish DIR`; each
+  runner's `scripts/runners/<name>/upstream` names its repository).
+- **No silent fallback**: a runner that is not installed, or whose backends
+  do not match the load's GPUs, refuses the load by name
+  (`customLaunchPlan`). A manifest claims only what that version serves,
+  checked on a real GGUF (RustingStrata 1.8.2 lists MiniCPM5 but refuses
+  OpenBMB's file, so its manifest does not claim it).
+- **One store per directory** (`llm.CustomRunnerStore`, `runnerStoreFor`), so
+  registry writes are serialized. Tests swap `llm.CustomRunnerStore`.
+- Writes to `/api/xollama/runners` are loopback only and refuse proxied
+  requests. Built-ins can be modified, never added or removed. Remove and
+  reset are refused while the runner serves a loaded model (`runnerInUse`,
+  through `EngineIntrospector.EngineName`, which names a custom runner).
+- `xollama tweak model --engine=<runner>`: the clearing words (`unset`,
+  `none`, ...) are tried before a runner name, since they match its pattern.
+- Release round: every release cycle starts by checking each published
+  runner against its upstream (`docs/protocols/RELEASE.md`). Build recipe:
+  `scripts/runners/<name>/`. Live gate: G13
+  (`scripts/gates/runners-wrap.sh`).
+- Registry row `runners` in `docs/protocols/UPSTREAM-SYNC.md`. Plan:
+  `plans/custom-runners.md`.
+
+```sh
+go test ./runners/
+go test ./llm/ -run 'Shim|LaunchPlan|CustomRunner|Reasoning'
+go test ./server/ -run 'Runner|Claims|ChatOnly'
+go test ./cmd/tweak/ -run 'EngineSetting'
+```

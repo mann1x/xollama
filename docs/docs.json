@@ -185,6 +185,7 @@
               "/xollama/media",
               "/xollama/preload",
               "/xollama/moe-cache",
+              "/xollama/runners",
               "/xollama/think-budget",
               "/xollama/tokenize",
               "/xollama/tool-call-progress",
