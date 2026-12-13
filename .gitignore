@@ -24,6 +24,13 @@ integration/testdata/models/
 # agent tooling (local state, not part of the fork)
 .caliber/
 .wolf/
+# OpenWolf's generated skill and commands, rewritten by every `openwolf update`
+# (.claude/rules/wolf-project.md)
+.claude/skills/openwolf/
+.claude/commands/designqc.md
+.claude/commands/handoff.md
+.claude/commands/reframe.md
+.claude/commands/security-audit.md
 # claude-hooks generated graph output (regenerated on demand)
 graphify-out/
 

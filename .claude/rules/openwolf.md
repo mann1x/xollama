@@ -1,14 +1,10 @@
 ---
-description: OpenWolf protocol — applies to every file
+description: OpenWolf protocol enforcement, active on all files
+globs: **/*
 ---
 
-# OpenWolf
-
-- Read `.wolf/anatomy.md` before opening a project file; if a file is missing
-  from it, add an entry after you touch it.
-- Check the Do-Not-Repeat list in `.wolf/cerebrum.md` before generating code.
-  Record corrections, conventions and decisions there as soon as you learn them.
-- Read `.wolf/buglog.json` before fixing an error, and append afterwards with
-  `error_message`, `root_cause`, `fix`, `tags`.
-- Append one line per significant action to `.wolf/memory.md`.
-- Editing the same file more than twice in a session means a bug — log it.
+- Use direct search or `openwolf find` as appropriate. Anatomy is optional; do not read the whole index or force a scan before ordinary work.
+- Retrieve relevant cerebrum knowledge on demand; save substantive preferences and recurring root causes, updating existing entries rather than duplicating them.
+- With active OpenWolf hooks, leave anatomy and automatic action bookkeeping to the hooks. In manual mode, keep only useful task summaries.
+- Search known fixes when relevant. Record established root causes; repeated edits alone are not proof of a bug.
+- Read `.wolf/STATUS.md` on resume as a starting point. Keep it compact and current; link detailed evidence. Historical observations are not current verification results.

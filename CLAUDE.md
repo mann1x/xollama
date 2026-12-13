@@ -1,6 +1,10 @@
 # CLAUDE.md — xollama
 
-@.wolf/OPENWOLF.md
+## OpenWolf
+
+This project uses OpenWolf for context management. The always-on rules live in `.claude/rules/openwolf.md`; the hooks handle bookkeeping (anatomy index, memory log, read tracking) automatically.
+
+For the full operating protocol (session handoff, memory discipline, bug logging), load the `openwolf` skill, or read `.wolf/OPENWOLF.md`. Regenerate the session handoff with `/handoff`. What is OpenWolf's and what is ours: `.claude/rules/wolf-project.md`.
 
 Soft fork of ollama. `dev` = upstream release v0.40.22 + fork changes (`main` is v0.40.21 since `v0.40.21-rc.1.xollama`), carrying the full upstream history so every `git merge upstream/main` has a real merge-base.
 Shared agent notes: @./AGENTS.md · Upstream contribution rules: @./CONTRIBUTING.md
