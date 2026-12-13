@@ -38,8 +38,9 @@ paths:
   route, which does not know the runner's engine (the fork's known gap, as on
   MLX).
 - **An OpenAI message's earlier reasoning is read as `reasoning_content` too**
-  (`Message.UnmarshalJSON` in `openai/xollama_reasoning_content.go`, owner
-  2026-12-13): upstream reads only `reasoning`, so a client sending
+  (`Message.UnmarshalJSON` in `openai/xollama_reasoning_content.go`, additive,
+  owner 2026-12-13): upstream reads only `reasoning`, so a client sending
   `reasoning_content` (llama-server, vLLM, DeepSeek) lost it from the prompt.
   `reasoning` wins when both are present; `XOLLAMA_ENGINE=llamacpp` decodes as
-  upstream. Guard: `openai/xollama_reasoning_content_test.go`.
+  upstream. Guard: `openai/xollama_reasoning_content_test.go` (fails with the
+  file removed).
