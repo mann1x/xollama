@@ -50,6 +50,14 @@ paths:
   `api.DraftDefault` (`api/xollama_draft_default.go`), never serialized; on
   stock llama.cpp `applyDraftDefault` (`llm/engine_draft_default.go`) applies
   the server default, and opencoti is never forced one (owner, 2026-12-13).
+- **`{nvrtc}` brings its directory** (`withNVRTCDir`, `runnerEnv` in
+  `llm/runner_custom_nvrtc.go`): on Linux the payload's `cuda_v13` goes first
+  on the runner's `LD_LIBRARY_PATH`, only when the manifest takes `{nvrtc}`
+  (`Manifest.TakesNVRTC`) and an NVRTC was found. libnvrtc opens
+  `libnvrtc-builtins.so.13.0` by name with no RUNPATH; without it every CUDA
+  load failed on a host without CUDA 13.0's toolkit (bug-411, hidden on
+  solidPC by a build tree with no payload NVRTC). Guard:
+  `TestTheRunnersLaunchEnvironmentCarriesTheNVRTCDirectory`.
 - **Publishing a runner release**: `--latest=false` (install.sh reads
   `releases/latest`), `--target` a commit whose `discord-announce.yaml` skips
   non-`v*` tags; the updater reads 100 releases per page, `runners.Feed`

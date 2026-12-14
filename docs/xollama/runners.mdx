@@ -250,7 +250,7 @@ a loopback port that xOllama picks, and it is described by a manifest,
 | `{mmproj}` | The vision projector, when the model has one. |
 | `{state}` | The runner's own directory for caches and data. It survives version changes. |
 | `{dir}`, `{lib}` | The runner's install directory, and xOllama's library directory. |
-| `{nvrtc}` | The NVRTC library of xOllama's CUDA 13 runtime, for a runner that compiles kernels at run time. |
+| `{nvrtc}` | The NVRTC library of xOllama's CUDA 13 runtime, for a runner that compiles kernels at run time. On Linux its directory also goes first on the runner's `LD_LIBRARY_PATH`, where NVRTC looks for its builtins library. |
 | `{draft_tokens}` | The draft length: the model's, a `PARAMETER draft_num_predict` or the request's when one is stated (`0` is off); otherwise the server's default when `draft_default` is `server`; otherwise nothing. |
 
 An argument whose placeholder has no value is dropped, and so is the flag

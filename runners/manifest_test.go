@@ -124,3 +124,19 @@ func TestADraftDefaultIsCheckedAndReadThroughTheOverride(t *testing.T) {
 		t.Fatalf("override: %q", got)
 	}
 }
+
+func TestTakesNVRTCReadsTheLaunchArgsAndEnv(t *testing.T) {
+	var m Manifest
+	if m.TakesNVRTC() {
+		t.Fatal("an empty launch takes no {nvrtc}")
+	}
+	m.Launch.Env = map[string]string{"STRATA_NVRTC": "{nvrtc}"}
+	if !m.TakesNVRTC() {
+		t.Error("{nvrtc} in the env is not seen")
+	}
+	m.Launch.Env = nil
+	m.Launch.Args = []string{"--nvrtc", "{nvrtc}"}
+	if !m.TakesNVRTC() {
+		t.Error("{nvrtc} in the args is not seen")
+	}
+}
