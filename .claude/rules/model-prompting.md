@@ -44,3 +44,9 @@ paths:
   `reasoning` wins when both are present; `XOLLAMA_ENGINE=llamacpp` decodes as
   upstream. Guard: `openai/xollama_reasoning_content_test.go` (fails with the
   file removed).
+- **A Windows path in a qwen array/object parameter** (`tool-path-backslash`
+  hook, `toolJSON` in `model/parsers/qwen3coder_paths.go`, called from
+  `parseTypedToolValue` in `model/parsers/qwen3coder.go`): a path's `\r \t \n`
+  keeps its backslash; text still not JSON, for a parameter that takes no
+  string, gets its invalid escapes (`\U`, `\m`) doubled once. Never repair other
+  text. Guard: `model/parsers/qwen3coder_paths_test.go`.
