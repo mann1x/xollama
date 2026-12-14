@@ -31,6 +31,13 @@ paths:
   llama-server's chat body into OpenAI's for an `openai-chat` runner
   (`n_predict` becomes `max_tokens`, a negative `seed` is dropped). Never
   special-case a runner in `llama_server.go`.
+- **Health is the status code** (`runnerHealthResponse`,
+  `llm/runner_health.go`): for an `openai-chat` runner the shim answers a 200
+  from its health route as llama-server's `{"status":"ok"}`, whatever the
+  body; xOllama's client took any other 200 body for an error and timed the
+  load out (Magnitude's `{"ready":true}`, 2026-12-14). A `llama-server`
+  runner's body is passed as it is. Guard:
+  `TestTheShimReadsARunnersHealthByItsStatus` (fails without the rewrite).
 - **Inline reasoning is the manifest's to declare** (`inline_reasoning`,
   `Manifest.ReasonsInline`, `llm/runner_reasoning.go`): for an architecture it
   lists and a request with `enable_thinking: true`, the shim splits content at
