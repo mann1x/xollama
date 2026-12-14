@@ -1,7 +1,8 @@
 #!/bin/bash
 # The custom-runner round (docs/protocols/RELEASE.md, step 1): for every
 # runner xOllama publishes (a directory scripts/runners/<name>/ with
-# package.sh and upstream), compare upstream's newest release with the newest
+# package.sh and upstream, which names the repository and, on a second
+# line, its tag prefix when that is not v), compare upstream's newest release with the newest
 # runner-<name>-<version> release of mann1x/xollama.
 #
 #   scripts/runners/update.sh [name...]                     report only
@@ -28,15 +29,18 @@ newest() { sort -V | tail -1; }
 published=$(gh release list -R "$REPO" -L 500 --json tagName --jq '.[].tagName')
 for n in "${names[@]}"; do
   [ -f "$HERE/$n/upstream" ] || { echo "$n: no scripts/runners/$n/upstream" >&2; exit 1; }
-  up=$(cat "$HERE/$n/upstream")
-  theirs=$(gh api "repos/$up/releases/latest" --jq .tag_name | sed 's/^v//')
+  # upstream: the repository, then optionally its tag prefix (default v).
+  up=$(sed -n 1p "$HERE/$n/upstream")
+  pre=$(sed -n 2p "$HERE/$n/upstream"); pre=${pre:-v}
+  theirs=$(gh api "repos/$up/releases/latest" --jq .tag_name)
+  theirs=${theirs#"$pre"}
   ours=$(printf '%s\n' "$published" | sed -n "s/^runner-$n-//p" | grep -v -- '-rc\|-beta\|-alpha' | newest || true)
   if [ -n "$ours" ] && [ "$(printf '%s\n%s\n' "$ours" "$theirs" | newest)" = "$ours" ]; then
     echo "$n: up to date ($ours; upstream $up $theirs)"
     continue
   fi
   echo "$n: upstream $up has $theirs, xOllama publishes ${ours:-nothing}"
-  echo "  changes: https://github.com/$up/compare/v${ours:-$theirs}...v$theirs"
+  echo "  changes: https://github.com/$up/compare/$pre${ours:-$theirs}...$pre$theirs"
   case $MODE in
     report) ;;
     build)

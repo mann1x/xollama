@@ -186,6 +186,39 @@ Uses RustingStrata by Vasyl Trefilov. RustingStrata is distributed under the
 RustingStrata License 1.0, which allows use, modification and distribution
 with credit, and does not allow selling RustingStrata itself.
 
+## Magnitude
+
+[Magnitude](https://github.com/magnitudedev/magnitude) is an inference
+engine in Rust, with its own GPU compiler (Seismic) that tunes its kernels for
+the machine and keeps the results. It runs on CUDA (its own NVRTC 12, bundled
+in the runner), Vulkan and the CPU. Upstream releases it only inside its app,
+which updates itself and keeps its own model store, so xOllama publishes its
+standalone engine, `magnitude-engine`, built from the release's tag, as
+`runner-magnitude-<version>`.
+
+- **Linux x86-64 only, glibc 2.34 or newer** (RHEL 9, Ubuntu 22.04, Debian
+  12): the engine needs it, upstream's build too. On an older system the
+  runner does not start.
+- **It claims nothing.** On an RTX 3090, 320 tokens, Muse-Glimmer-30B
+  UD-Q4_K_XL runs at 24.2 tok/s on it against 26.7 on stock llama.cpp, and
+  Qwen3.5-4B Q6_K at 88 against opencoti's 94.5. Pin a model to it with
+  `--engine magnitude`. Its model families: Qwen 3.5 and Qwen4exp, Gemma 4,
+  Llama, LFM2 and LFM3, Nemotron-H, Muse Glimmer, DeepSeek 4.1, GLM-5 Next,
+  Inkling 2 and Ergo.
+- **The first load of a model tunes its kernels**: about three minutes for
+  either model above, then 17 to 32 seconds. The tuning is kept in the
+  runner's state directory; `xollama runners modify magnitude --reset` deletes
+  it. A load at another context may tune again.
+- It uses one GPU. On CUDA that is the load's GPU; on Vulkan it is the first
+  discrete GPU the engine finds.
+- It renders the chat template itself and returns reasoning and tool calls
+  already parsed, as RustingStrata does. Raw `/api/generate` and embeddings
+  are refused by name.
+- Its trace export is turned off.
+
+Uses Magnitude's inference engine by Magnitude, under the Apache License 2.0.
+The runner also carries NVIDIA's NVRTC redistributable under NVIDIA's licence.
+
 ## Writing a runner
 
 A runner is a program xOllama starts once per loaded model. It answers HTTP on
@@ -267,7 +300,7 @@ for that job alone, naming the runner and the job:
 
 | Job | Route | Wire format |
 |---|---|---|
-| health | `health` | 200 when ready; 503 or no answer while loading. |
+| health | `health` | 200 when ready, whatever the body; 503 or no answer while loading. |
 | chat (`/api/chat`, `/v1/chat/completions`, `/v1/messages`) | `chat` | OpenAI chat completions with `stream`; reasoning as `reasoning_content`, tool calls as `tool_calls`, llama-server's `timings`. |
 | raw prompt (`/api/generate`, and every chat whose template xOllama renders) | `completion` | llama-server's `/completion`: `prompt`, `n_predict`, sampling, `stop`, `stream`; SSE `content`, `stop`, `timings`. |
 | embeddings (`/api/embed`, `/v1/embeddings`) | `embedding` | OpenAI embeddings: `input` (a string or a list), `data[].embedding`. |
@@ -290,7 +323,9 @@ The runner never sees a request for a job it did not declare.
 
 To an `openai-chat` runner the shim speaks OpenAI's dialect: llama-server's
 `n_predict` becomes `max_tokens`, and a negative `seed` (llama-server's
-"random") is left out. For a model whose architecture
+"random") is left out. Its health is its status code: a 200 reaches xOllama
+as llama-server's `{"status":"ok"}`, whatever the runner wrote (Magnitude
+answers `{"ready":true,...}`). For a model whose architecture
 the manifest lists under `inline_reasoning`, when xOllama asks for thinking
 (`chat_template_kwargs.enable_thinking: true`), the shim splits the reply as
 llama-server does for a think block the prompt opened: everything up to
@@ -314,7 +349,8 @@ release cycle starts by checking each published runner against its upstream
 
 A runner xOllama publishes has a directory `scripts/runners/<name>/`: its
 build recipe `package.sh`, `runner.json.in` and `upstream` (the upstream
-GitHub repository). `scripts/runners/update.sh` is the round:
+GitHub repository, and on a second line its release tag prefix when that is
+not `v`: Magnitude's tags are `@magnitudedev/cli@<version>`). `scripts/runners/update.sh` is the round:
 
 ```sh
 scripts/runners/update.sh                      # each runner: upstream's newest release against ours
