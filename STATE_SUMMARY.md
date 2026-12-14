@@ -5,6 +5,12 @@ release tags, measurements) and what is left. The fixed sections below the
 entries are rewritten in place so they always describe *now*. Plans are
 indexed in [`plans/MASTER_PLAN.md`](plans/MASTER_PLAN.md).
 
+> **2026-12-14 — `v0.40.22-xollama.1` released and promoted Latest (owner: "release it then, minimal gates according to the impact analysis and blast radius of the change").** bug-410 (an unescaped Windows path in a qwen tool call's array/object parameter decodes), bug-411 (a custom runner handed the payload's NVRTC gets its directory on `LD_LIBRARY_PATH`), xo-56 (the server's default draft length reaches stock llama.cpp and custom runners, never opencoti). Same engine c14 r30, runtimes and installers.
+> - PR #92, head `ae3a2e0a1`, dry run 49246974721 (the first dispatch was cancelled by the `xollama-release-<pr>` concurrency group when the PR's own events queued behind it), merge `28a80655c` (tree = the head's), release run 49340238719 (six jobs green), payload `9f3dbb8e` = `v0.40.22-xollama`'s. Promoted 18:43 CET; Discord run 49351184907; `:latest` re-run on the tag (docker-release 49351197943).
+> - Gates (rows in VALIDATION.md): G1, G2 (13 pass, 7 skipping; one upstream `mlxthreadtest` timeout re-run), G3 (77.79 / 78.93), G4 + T1 + T2, G13 (found bug-411, passed after the fix), G8 (eleven2go draft: 3090 128.2-128.3, 9070 XT 104.4-104.5, 105.0 after idle, kill 421 ms, iGPU 5.4, install check 128.4, update installer 0 in 6 s), G12 (14 sums, payload = draft's, `install.sh` 257.1-258.6 on the 3090, both image archs, the image on dietpi5 10.6-10.9 / 10.8-11.3 with speech 3/3, the published update installer on eleven2go 128.5). Not run: G5, G6, G7, G9, G10, G11 (reasons in the analysis entry below). Speech on Windows not run: no media path changed.
+> - dietpi5 is now a `claude-hooks-res` resource (`dietpi5`, defined 2026-12-14 at the owner's word): claim it before using the Pi.
+> - Left for the next cycle: RustingStrata 1.8.4; bug-411 on Windows is unmeasured (Windows resolves DLLs another way; the fix is Linux only).
+
 > **2026-12-14 — Qwen tool calls: an unescaped Windows path in an array or object parameter decodes (bug-410); `v0.40.22-xollama.1` impact analysis.**
 > - pandorum, Cerebriline on `omnimerge-v6-mtp_tb_27b` (qwen35 parser): the first `read_files` of a conversation arrived as a string, `[{"path": "c:\Users\manni\source\repos\test\manic_miner.html", ...}]` with single backslashes, copied from the prompt. `\U` and `\m` are invalid JSON, so the parser kept the raw text; Cerebriline split it into two missing paths. Not a regression of v0.40.22: the request logs show the same string-typed `files` on 2026-12-13 12:38 and 18:16, before the 01:13 install, and later calls in a conversation escape properly (the history is rendered with `tojson`). A second string-typed argument in the same trace (`search_codebase.paths`) is a parameter the tool does not declare: no type, so a string, as upstream.
 > - Fix in the `tool-path-backslash` hook (`toolJSON`, `model/parsers/qwen3coder_paths.go`): only when the first reading is not JSON and the parameter does not accept a string, double the backslashes that begin an invalid escape, re-apply the path rule (with `\u`), and use it if it is JSON. Unchanged: text that was JSON, a parameter that accepts a string, text still not JSON. Known limit, tested: a space ends a path token, so `\t` after `new folder` stays a tab (widening it would rewrite `printf "a b\tc"`). Guards: three new tests in `qwen3coder_paths_test.go` (11 failures without the fix), the trace's call among them.
@@ -3526,14 +3532,14 @@ indexed in [`plans/MASTER_PLAN.md`](plans/MASTER_PLAN.md).
 
 ## Where we are
 
-`v0.40.22-xollama` is the latest release (promoted Latest 2026-12-13): upstream
-v0.40.22 with the fork's 33 carried patches, opencoti c14 r30, stock llama.cpp
-b13085. `dev` equals its tree plus records. Next cut: `xo-56` (a server default
-draft length for llama.cpp and custom runners) and, when opencoti's r31 lands,
-its KVarN width in `ps` and the membw pin row. The next release name is
-`v0.40.22-xollama.1` unless the fork moves to a newer upstream first (RELEASE.md
-rule 7). Every release's gates are picked by the impact analysis (RELEASE.md
-rule 8).
+`v0.40.22-xollama.1` is the latest release (promoted Latest 2026-12-14):
+upstream v0.40.22 with the fork's 33 carried patches, opencoti c14 r30, stock
+llama.cpp b13085, plus bug-410, bug-411 and xo-56. `dev` equals its tree plus
+records. Next cut: RustingStrata 1.8.4 for the custom-runner round and, when
+opencoti's r31 lands, its KVarN width in `ps` and the membw pin row. The next
+release name is `v0.40.22-xollama.2` unless the fork moves to a newer upstream
+first (RELEASE.md rule 7). Every release's gates are picked by the impact
+analysis (RELEASE.md rule 8).
 
 ## What exists today
 
