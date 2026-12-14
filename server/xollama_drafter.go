@@ -14,6 +14,12 @@ import (
 // draft_num_predict; the result is whether anyone did, the model's config
 // included.
 //
+// The server's default (defaults.draft.tokens) is not a stated length: the
+// engine is not known here, and opencoti must keep choosing its own drafter
+// (owner, 2026-12-13). It goes to the load in opts.DraftDefault, which the
+// launch applies on stock llama.cpp (llm.applyDraftDefault) and hands to a
+// custom runner's {draft_tokens}.
+//
 // xollama-hook: drafter (called from modelOptionsWithEmbeddingBatchDefault)
 func applyDraftTokens(m *Model, opts *api.Options, set bool) bool {
 	if m == nil || set {
@@ -23,22 +29,46 @@ func applyDraftTokens(m *Model, opts *api.Options, set bool) bool {
 		opts.DraftNumPredict = n
 		return true
 	}
+	opts.DraftDefault = draftDefaultFor(m, serverDraftTokens())
 	return false
 }
 
-// configDraftTokens is the model's draft.tokens, or the server's default for
-// it. It is the merge launchXollama does, without its log line: this runs
-// for every request.
+// configDraftTokens is the model's own draft.tokens.
 func configDraftTokens(m *Model) (int, bool) {
-	cfg, _ := m.Xollama.WithDefaults(serverDefaults())
-	if cfg == nil || cfg.Draft == nil || cfg.Draft.Tokens == nil {
+	if m.Xollama == nil || m.Xollama.Draft == nil || m.Xollama.Draft.Tokens == nil {
 		return 0, false
 	}
-	return *cfg.Draft.Tokens, true
+	return *m.Xollama.Draft.Tokens, true
+}
+
+// serverDraftTokens is the server's default draft length, nil for none.
+func serverDraftTokens() *int {
+	d := serverDefaults()
+	if d == nil || d.Draft == nil || d.Draft.Tokens == nil {
+		return nil
+	}
+	n := *d.Draft.Tokens
+	return &n
+}
+
+// draftDefaultFor is what a load where nobody stated a length carries: set
+// only while it can matter, a server default or a custom runner (which hears
+// "nobody said" as leave it to the runner). Zero otherwise, so the runner
+// options compare as upstream's.
+func draftDefaultFor(m *Model, def *int) api.DraftDefault {
+	if def == nil {
+		cfg := runnerClaim(m, m.Xollama)
+		if cfg == nil || !xollama.IsCustomEngine(cfg.Engine) {
+			return api.DraftDefault{}
+		}
+	}
+	return api.DraftDefault{DraftUnstated: true, DraftServerDefault: def}
 }
 
 // draftTurnedOff reports whether the model itself says not to draft: a
-// PARAMETER draft_num_predict of 0, or with none, a draft.tokens of 0.
+// PARAMETER draft_num_predict of 0, or with none, its own draft.tokens of 0.
+// A server default of 0 is not the model's word: on opencoti it changes
+// nothing, and on stock llama.cpp the launch applies it.
 //
 // It exists because a draft length of 0 means two things by the time a load
 // reads it. A model with a head in its weights and nothing said also carries

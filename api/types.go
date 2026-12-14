@@ -864,6 +864,7 @@ type Runner struct {
 	UseMMap         *bool `json:"use_mmap,omitempty"`
 	NumThread       int   `json:"num_thread,omitempty"`
 	DraftNumPredict int   `json:"draft_num_predict,omitempty"`
+	DraftDefault          // xollama-hook: draft-default — api/xollama_draft_default.go
 }
 
 // SystemOneRequest is the request passed to [Client.SystemOne]. It asks a
@@ -1230,8 +1231,10 @@ type DrafterInfo struct {
 
 	// Tokens is the draft length the next load passes; 0 with a drafter
 	// means drafting is off. TokensFrom says who chose it: "model" (a
-	// PARAMETER or draft.tokens), "default" (upstream's, for an attached
-	// drafter) or "engine" (a built-in head left to opencoti).
+	// PARAMETER or draft.tokens), "server" (the server's default, which
+	// stock llama.cpp and custom runners take; opencoti picks its own),
+	// "default" (upstream's, for an attached drafter) or "engine" (a
+	// built-in head left to opencoti).
 	Tokens     int    `json:"tokens,omitempty"`
 	TokensFrom string `json:"tokens_from,omitempty"`
 

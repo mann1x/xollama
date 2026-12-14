@@ -34,6 +34,9 @@ type Choice struct {
 	// NoClaims turns the runner's architecture claims off: it then serves
 	// only models whose own engine names it.
 	NoClaims bool `json:"no_claims,omitempty"`
+	// DraftDefault overrides the manifest's draft_default: "server" or
+	// "auto"; empty keeps the manifest's.
+	DraftDefault string `json:"draft_default,omitempty"`
 }
 
 // Store is the runners directory: <root>/<name>/<version>/ plus the registry.

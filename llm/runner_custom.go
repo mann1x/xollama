@@ -189,6 +189,9 @@ func startCustomRunner(launch llamaServerLaunchConfig, engineName string, out io
 	if launch.opts.NumThread > 0 {
 		v["threads"] = strconv.Itoa(launch.opts.NumThread)
 	}
+	if t := runnerDraftTokens(reg.DraftDefaultOf(m), launch.opts); t != "" {
+		v["draft_tokens"] = t
+	}
 	v["lib"] = ml.LibOllamaPath
 	if backend == runners.BackendCUDA {
 		v["nvrtc"] = payloadNVRTC(ml.LibOllamaPath)
@@ -196,11 +199,7 @@ func startCustomRunner(launch llamaServerLaunchConfig, engineName string, out io
 	args := m.Launch.Expand(v)
 	cmd := exec.Command(exe, args...)
 	cmd.Dir = in.Dir
-	cmd.Env = envconfig.Environ()
-	for k, val := range envs {
-		cmd.Env = append(cmd.Env, k+"="+val)
-	}
-	cmd.Env = append(cmd.Env, m.Launch.ExpandEnv(v)...)
+	cmd.Env = runnerEnv(m, envconfig.Environ(), envs, v)
 	if out != nil {
 		cmd.Stdout = out
 		cmd.Stderr = out

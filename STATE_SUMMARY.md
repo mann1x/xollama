@@ -5,6 +5,27 @@ release tags, measurements) and what is left. The fixed sections below the
 entries are rewritten in place so they always describe *now*. Plans are
 indexed in [`plans/MASTER_PLAN.md`](plans/MASTER_PLAN.md).
 
+> **2026-12-14 — Qwen tool calls: an unescaped Windows path in an array or object parameter decodes (bug-410); `v0.40.22-xollama.1` impact analysis.**
+> - pandorum, Cerebriline on `omnimerge-v6-mtp_tb_27b` (qwen35 parser): the first `read_files` of a conversation arrived as a string, `[{"path": "c:\Users\manni\source\repos\test\manic_miner.html", ...}]` with single backslashes, copied from the prompt. `\U` and `\m` are invalid JSON, so the parser kept the raw text; Cerebriline split it into two missing paths. Not a regression of v0.40.22: the request logs show the same string-typed `files` on 2026-12-13 12:38 and 18:16, before the 01:13 install, and later calls in a conversation escape properly (the history is rendered with `tojson`). A second string-typed argument in the same trace (`search_codebase.paths`) is a parameter the tool does not declare: no type, so a string, as upstream.
+> - Fix in the `tool-path-backslash` hook (`toolJSON`, `model/parsers/qwen3coder_paths.go`): only when the first reading is not JSON and the parameter does not accept a string, double the backslashes that begin an invalid escape, re-apply the path rule (with `\u`), and use it if it is JSON. Unchanged: text that was JSON, a parameter that accepts a string, text still not JSON. Known limit, tested: a space ends a path token, so `\t` after `new folder` stays a tab (widening it would rewrite `printf "a b\tc"`). Guards: three new tests in `qwen3coder_paths_test.go` (11 failures without the fix), the trace's call among them.
+> - Not a bug: pandorum's `server.log` read 0 bytes in `dir` while 5.58 MB were in it (NTFS lazy directory-entry size for a file held open).
+> - **Impact analysis, `v0.40.22-xollama.1`** (`git diff --name-only origin/main origin/dev` + this change): xo-56 (`llm/llama_server.go`, `llm/engine_draft_default.go`, `server/`, `api/`, `cmd/tweak/`): `llm/`/launch row, G3, G4, G8; its runner half (`runners/`, `llm/runner_custom*.go`, `server/xollama_runners.go`, `cmd/tweak/runners.go`): G13. The parser (`model/parsers/`): no row, reached through the chat paths, G4. OpenWolf and records (`.claude/`, `CLAUDE.md`, docs): G1. Always: G1, G2, G12. Blast radius: the parser change reaches only an array/object tool parameter whose text was not JSON on a qwen3-coder/qwen3.5 parser; xo-56 reaches every stock launch's argv only when a server draft default is set, and custom runners taking `{draft_tokens}`. Targeted: T1 the parser on the captured call (unit test replays it; live, a qwen3.5 tool chat on G4's server), T2 xo-56 on the release bytes (stock with a server default gets the flags, opencoti none, no default = upstream argv). Not run: G5 (no council path), G6 (no media), G7 (pin unchanged), G9 (no `app/`), G10 (no image path), G11 (no macOS build path).
+> - **G13 found a shipped defect, fixed in this release (bug-411):** on the release payload a custom runner's CUDA load failed, `failed to open libnvrtc-builtins.so.13.0`, with the tree and with the released v0.40.22-xollama binary alike. xOllama hands the runner the payload's `libnvrtc.so` (`{nvrtc}`); libnvrtc opens its builtins by name, with no RUNPATH, and the runner's `LD_LIBRARY_PATH` lacked `cuda_v13`. So every Linux install without CUDA 13.0's toolkit was affected. Yesterday's G13 passed on a build tree with no payload NVRTC, so the runner used solidPC's CUDA 13.3 toolkit. Fix: `runnerEnv` / `withNVRTCDir` (`llm/runner_custom_nvrtc.go`) put the NVRTC's directory first on the runner's `LD_LIBRARY_PATH`, on Linux only, and only when the manifest takes `{nvrtc}`. Windows is unchanged (not measured). G13 after: control on the runner 96.0 / 95.7 / 92.2 tok/s with a tool call, claimed `raon1` 30.1 tok/s, refusals by name, claims off back to stock's own failure. Guard fails without the call.
+> - Gates so far, on the tree binary over v0.40.22-xollama's payload (`9f3dbb8e`, the draft's): G3 opencoti 8/8 77.79 tok/s, stock b13085 8/8 78.93 (baseline 78.25 / 78.52). G4 all PASS, kv refusals 0, foreign files 0. T1 qwen3.5:2b `read_files` on a Windows path, 6 seeds on the tree and the released binary: the model escaped it every time and both decoded the same array (the pathological text is the unit test's replay). T2 `mannix/omnimerge-v4-mtp:Q4_K_M`, 256 tokens: stock with server default 3 launched `--spec-type draft-mtp --spec-draft-n-max 3` (18.6 tok/s, log line), stock without a default argv identical to the released binary's (13.2 / 13.3), opencoti with and without a default argv identical (47.9 / 47.9). G2: `race (macos-latest)` failed once in upstream's `mlx/mlxthread/mlxthreadtest` (subprocess timeout), re-run.
+> - Custom-runner round: RustingStrata upstream 1.8.4 (2026-12-13 16:15Z, 224 commits over 1.8.2: MiniCPM5 MoE, RPC across machines, adaptive MTP depth, `--chat-template`) is **not moved** in this re-release: a new build and runner baseline widen a release the owner asked to keep minimal; it moves next cycle. Security check: Dependabot 131 (no delta), govulncheck 0; snapshot committed. G1 on `1c2ac9df7`: gofmt clean, build, every package ok, lint 0 issues, 82 hooks, compat-origin 0 commits.
+
+> **2026-12-13 — xo-56: the server's default draft length reaches stock llama.cpp and custom runners, never opencoti (owner 10:05/10:08).**
+> - `xollama tweak server --draft-tokens` already existed, but it counted as a stated length: it forced the drafter on opencoti, and a default of 0 turned opencoti's own drafter off. Now it is carried apart (`api.DraftDefault`, `draft-default` hook: one embedded line in `api.Runner`, one call after `appendDraftOffArgs`). Once the engine is known, stock llama.cpp takes it in place of upstream's length: 4 for an attached drafter, none for a built-in head, which then drafts at the default. opencoti ignores it. A model, PARAMETER or request that states a length wins everywhere.
+> - Custom runners: a new `{draft_tokens}` placeholder takes a stated length always. With none stated, it gets the server's default under `draft_default: server` (the manifest's default) and nothing under `auto`, which leaves the length to the runner. The operator overrides it with `xollama runners modify NAME --draft-default auto|server|manifest`, and `xollama runners` shows it. `show` reports a server default as `server`.
+> - MLX has no draft length (its depth adapts), so nothing there. Off means off: with no server default and no custom runner, both new fields stay zero and runner options compare and launch as upstream's.
+> - Guards: `server/xollama_draft_default_test.go`, `llm/engine_draft_default_test.go`, `runners/manifest_test.go`. Docs: `docs/xollama/tweak.mdx`, `docs/xollama/runners.mdx`.
+
+> **2026-12-13 — `v0.40.22-xollama` released and promoted Latest (owner 06:58: "sync to .22 and release").**
+> - `v0.40.22-rc.1.xollama`: PR #90 (head `7e52b4d20`), merge `f7f658ff1`, release run 49087875409, payload `9f3dbb8e`, pre-release. Every gate the impact analysis named passed (G1, G2, G3, G4, G8, G9, G10, G11, G12, G13 and the targeted checks); figures in `docs/protocols/VALIDATION.md`. G10 arm64 ran on dietpi5 inside its 08:00-22:00 window (I first read the quiet hours backwards and queued it for 22:00; corrected, cerebrum Do-Not-Repeat).
+> - `v0.40.22-xollama`: empty cut commit `c640aa2fe` (tree `ca722dfe7` = rc.1's), PR #91, merge `73540d861`, release run 49090747932, payload `9f3dbb8e`. Short check on eleven2go: `xOllamaUpdate.exe` over rc.1 result 0 in 7 s, `0.40.22-xollama`, `PAYLOAD_ID` unchanged, `/api/xollama` answers, `qwen3:8b` 512 tokens at 125.6 tok/s on opencoti, the stock ollama on 11434 untouched. Promoted Latest (Discord announced); image run 49097547265 on the tag moved `:latest` to `:0.40.22-xollama` (Docker Hub `e9e7ba23`, amd64 + arm64).
+> - Drafter (owner 10:05, during the release): xOllama and upstream do not force a drafter by default; the Neuromancer tag's own `PARAMETER draft_num_predict 3` asked for n-max 3, and a template's value counts as the model's request. opencoti drifts from upstream here (its own auto drafter), llama.cpp and MLX keep upstream's behaviour. Next cut (`xo-56`, owner 10:08): `xollama tweak server` sets a default draft length for llama.cpp and for custom runners that take one, configurable per runner; the server default must not force opencoti; MLX has no `draft_num_predict` (it sizes its own depth).
+> - Not ours, parked: an OpenWolf upgrade's edits to `CLAUDE.md`, `.claude/rules/openwolf.md` and `.claude/settings.json`, stashed during the cut ("openwolf upgrade edits (not ours)"); the owner decides whether to restore them.
+
 > **2026-12-13 — `v0.40.22-rc.1.xollama`: impact analysis (written before any gate; RELEASE.md rule 8). Diff `origin/main..origin/dev` (main = `v0.40.21-xollama.4`), 459 paths; engine pin unchanged (c14 r30).**
 > - Custom-runner round: RustingStrata up to date (1.8.2). Security: Dependabot 131 (unchanged), govulncheck none; nothing on a line the fork changed.
 > - **Runners** (`8f2877789`: `runners update`, `ps` engine, store from memory; `66cd2fa8a`): `runners/`, `llm/runner_custom*`, `server/xollama_runner*`, `cmd/tweak/runners*`, `app/updater/fork.go` (100 per page) -> G13; `llm/` -> G3, G4, G8; the updater -> G9. Targeted: G13's live run includes `runners update --check` and `ps` naming the engine.
@@ -3505,21 +3526,14 @@ indexed in [`plans/MASTER_PLAN.md`](plans/MASTER_PLAN.md).
 
 ## Where we are
 
-`v0.40.16-xollama.2` is the latest release (promoted Latest 2026-11-19). It is
-`v0.40.16-xollama.1` on opencoti c14 r17 (`2611191220001`) with the fork's
-v0.40.16 bump `8c188d0d`: a thinking budget now holds on Ripple, whose
-`<think>` tags are ordinary text (bug-4370, `reasoning_tags_text_v1`; the
-runner arms such a budget only on an engine declaring that row, so stock
-llama-server leaves it off), and `tool_choice: none` ends a Ripple reply where
-a call would start. The base is unchanged: upstream v0.40.16, the fork's
-`v0.40.16-thinkbudget`, llama.cpp b12177. eleven2go runs it (the G8 install,
-then the published update installer at G12), and so does solidPC's
-`ollama.service` (owner: "update solidpc directly to .2"; backup
-`.bak-20261119-175934`). Open: a response still reports a thinking budget the
-runner left off (stock llama-server, MLX; the fork's known gap), upstream
-v0.40.17-rc0. Every release's gates are picked by the impact analysis
-(RELEASE.md rule 8); xollama follows the fork to every new upstream with a
-release.
+`v0.40.22-xollama` is the latest release (promoted Latest 2026-12-13): upstream
+v0.40.22 with the fork's 33 carried patches, opencoti c14 r30, stock llama.cpp
+b13085. `dev` equals its tree plus records. Next cut: `xo-56` (a server default
+draft length for llama.cpp and custom runners) and, when opencoti's r31 lands,
+its KVarN width in `ps` and the membw pin row. The next release name is
+`v0.40.22-xollama.1` unless the fork moves to a newer upstream first (RELEASE.md
+rule 7). Every release's gates are picked by the impact analysis (RELEASE.md
+rule 8).
 
 ## What exists today
 

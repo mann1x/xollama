@@ -43,6 +43,9 @@ type RunnerInfo struct {
 	Reset string `json:"reset,omitempty"`
 	// Loaded is how many models run on it now.
 	Loaded int `json:"loaded,omitempty"`
+	// DraftDefault is what a runner taking {draft_tokens} gets when nobody
+	// stated a draft length: "server" or "auto". Empty: it takes none.
+	DraftDefault string `json:"draft_default,omitempty"`
 }
 
 // RunnersResponse is every runner, built-ins first, plus what a request
@@ -86,6 +89,9 @@ type RunnersRequest struct {
 	ClaimOrder []string `json:"claim_order,omitempty"`
 	Reset      bool     `json:"reset,omitempty"`
 	Check      bool     `json:"check,omitempty"`
+	// DraftDefault sets what the runner gets as a draft length when nobody
+	// stated one: "server", "auto", or "manifest" to drop the override.
+	DraftDefault string `json:"draft_default,omitempty"`
 }
 
 // Runners lists the server's runners.

@@ -1,6 +1,10 @@
 # CLAUDE.md — xollama
 
-@.wolf/OPENWOLF.md
+## OpenWolf
+
+This project uses OpenWolf for context management. The always-on rules live in `.claude/rules/openwolf.md`; the hooks handle bookkeeping (anatomy index, memory log, read tracking) automatically.
+
+For the full operating protocol (session handoff, memory discipline, bug logging), load the `openwolf` skill, or read `.wolf/OPENWOLF.md`. Regenerate the session handoff with `/handoff`. What is OpenWolf's and what is ours: `.claude/rules/wolf-project.md`.
 
 Soft fork of ollama. `dev` = upstream release v0.40.22 + fork changes (`main` is v0.40.21 since `v0.40.21-rc.1.xollama`), carrying the full upstream history so every `git merge upstream/main` has a real merge-base.
 Shared agent notes: @./AGENTS.md · Upstream contribution rules: @./CONTRIBUTING.md
@@ -123,7 +127,7 @@ On Windows every runner joins upstream's kill-on-close job (`AddRunnerToJob`,
 engine is bound by `bindEngineLifetime` (`llm/engine_lifetime.go`, `engine.BindLifetime`). macOS ships no stock `llama-server`: a load there that does not get opencoti is refused (`engine.StockShipped`, `engine.StocklessRefusal` in `llm/engine/stockless.go`; `stockless` and `macos-stockless` hooks).
 `llm/drafter.go` holds
 the drafter rules (built-in vs attached head, `--spec-type`) as pure functions
-shared by the launch and `show` (`server/drafter_show.go`), so the two cannot drift; `xollama tweak model --drafter` / `--draft-tokens` (`cmd/tweak/drafter.go`, `types/xollama/drafter.go`) attach the DRAFT layer and set its length through `server/xollama_drafter.go`, and a length of 0 starts opencoti with `--spec-type none` (`llm/engine_draft_off.go`; `drafter` hook, `docs/features/gemma4-drafter.md`); a drafter the engine dropped at load (opencoti `drafter_state_v1`) is reported by `ps` and `show` (`llm/engine_drafter_state.go`, `server/drafter_state.go`; `DrafterState` in `api/types.go`), with what decided an auto drafter by speed since c14 r22 (`drafter_bench_v1`, reason `fit_slower`; `api.DrafterBench` in `api/xollama_drafter_bench.go`).
+shared by the launch and `show` (`server/drafter_show.go`), so the two cannot drift; `xollama tweak model --drafter` / `--draft-tokens` (`cmd/tweak/drafter.go`, `types/xollama/drafter.go`) attach the DRAFT layer and set its length through `server/xollama_drafter.go`, and a length of 0 starts opencoti with `--spec-type none` (`llm/engine_draft_off.go`; `drafter` hook, `docs/features/gemma4-drafter.md`); the server's default length (`xollama tweak server --draft-tokens`) is not a stated one: it rides in `api.DraftDefault` and only stock llama.cpp (`applyDraftDefault`, `llm/engine_draft_default.go`) and a custom runner taking `{draft_tokens}` with `draft_default` server take it, never opencoti (`draft-default` hook, owner 2026-12-13); a drafter the engine dropped at load (opencoti `drafter_state_v1`) is reported by `ps` and `show` (`llm/engine_drafter_state.go`, `server/drafter_state.go`; `DrafterState` in `api/types.go`), with what decided an auto drafter by speed since c14 r22 (`drafter_bench_v1`, reason `fit_slower`; `api.DrafterBench` in `api/xollama_drafter_bench.go`).
 Only an embedding model is held to one sequence: upstream v0.40.15 dropped the
 ollama#4165 architecture deny-list (#19545), and xollama's opencoti exemption
 from it went with it — see `.claude/rules/dynamic-slots.md`.

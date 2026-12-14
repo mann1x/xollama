@@ -8,7 +8,7 @@ import (
 
 // knownPlaceholders are the names Expand fills. See docs/xollama/runners.mdx.
 var knownPlaceholders = []string{
-	"model", "port", "backend", "devices", "num_ctx", "parallel", "state", "mmproj", "threads", "dir", "lib", "nvrtc",
+	"model", "port", "backend", "devices", "num_ctx", "parallel", "state", "mmproj", "threads", "dir", "lib", "nvrtc", "draft_tokens",
 }
 
 var placeholderRE = regexp.MustCompile(`\{([a-z_]+)\}`)

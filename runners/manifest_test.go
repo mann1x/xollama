@@ -105,3 +105,38 @@ func TestInlineReasoningIsPerArchitecture(t *testing.T) {
 		t.Fatal("ReasonsInline names other architectures")
 	}
 }
+
+func TestADraftDefaultIsCheckedAndReadThroughTheOverride(t *testing.T) {
+	m := Manifest{Name: "r", Launch: Launch{Args: []string{"{model}", "{port}", "--draft", "{draft_tokens}"}}}
+	if !m.TakesDraftTokens() {
+		t.Fatal("{draft_tokens} not seen")
+	}
+	var reg Registry
+	if got := reg.DraftDefaultOf(m); got != DraftDefaultServer {
+		t.Fatalf("unstated: %q, want server", got)
+	}
+	m.DraftDefault = DraftDefaultAuto
+	if got := reg.DraftDefaultOf(m); got != DraftDefaultAuto {
+		t.Fatalf("manifest: %q", got)
+	}
+	reg.Runners = map[string]Choice{"r": {DraftDefault: DraftDefaultServer}}
+	if got := reg.DraftDefaultOf(m); got != DraftDefaultServer {
+		t.Fatalf("override: %q", got)
+	}
+}
+
+func TestTakesNVRTCReadsTheLaunchArgsAndEnv(t *testing.T) {
+	var m Manifest
+	if m.TakesNVRTC() {
+		t.Fatal("an empty launch takes no {nvrtc}")
+	}
+	m.Launch.Env = map[string]string{"STRATA_NVRTC": "{nvrtc}"}
+	if !m.TakesNVRTC() {
+		t.Error("{nvrtc} in the env is not seen")
+	}
+	m.Launch.Env = nil
+	m.Launch.Args = []string{"--nvrtc", "{nvrtc}"}
+	if !m.TakesNVRTC() {
+		t.Error("{nvrtc} in the args is not seen")
+	}
+}

@@ -335,6 +335,18 @@ xollama tweak model my-gemma --drafter=none     # detach it
   drafting off: an attached drafter is not loaded, and on opencoti a built-in
   head is not loaded either. A `PARAMETER draft_num_predict`, or the request's,
   wins over this setting.
+
+  As a server default (`xollama tweak server --draft-tokens=3`) it is the
+  length for a load where neither the model nor the request states one, and
+  only where the engine would not choose by itself. On stock llama.cpp it
+  replaces upstream's 4 for an attached drafter, and a head inside the
+  weights drafts at that length (with nothing stated, stock does not draft
+  with it). A custom runner whose `runner.json` takes `{draft_tokens}` gets
+  it too, unless its draft default is `auto` ([runners](./runners)).
+  opencoti never reads it: it picks its own drafter and depth, and a model
+  or request that states a length is the only way to force one there. A
+  server default of `0` turns drafting off on stock llama.cpp and runners
+  only. MLX has no draft length: it sizes its own depth.
 - **`--spec-type`** pins the driver. The menu marks the driver this model's
   drafter implies, which is what unset already gives.
 - **`--mtp-policy`** applies to a built-in head while opencoti chooses the
