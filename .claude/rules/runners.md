@@ -99,8 +99,10 @@ paths:
 - **No silent fallback**: a runner that is not installed, or whose backends
   do not match the load's GPUs, refuses the load by name
   (`customLaunchPlan`). A manifest claims only what that version serves,
-  checked on a real GGUF (RustingStrata 1.8.2 lists MiniCPM5 but refuses
-  OpenBMB's file, so its manifest does not claim it).
+  checked on a real GGUF (1.8.2 listed MiniCPM5 but refused OpenBMB's file;
+  1.8.4 serves it, 157 vs stock's 151 tok/s, so 1.8.4 claims `minicpm5_moe`).
+  A runner version is published on its own (`runner-<name>-<version>`), never
+  tied to or listed in an xOllama release (owner, 2026-12-14).
 - **One store per directory** (`llm.CustomRunnerStore`, `runnerStoreFor`), so
   registry writes are serialized. Tests swap `llm.CustomRunnerStore`.
 - Writes to `/api/xollama/runners` are loopback only and refuse proxied

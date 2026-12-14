@@ -19,7 +19,7 @@ NAME           KIND     VERSION        PROTOCOL      BACKENDS                JOB
 opencoti       builtin  2612111329001  llama-server  cpu cuda cuda12 vulkan  chat,completion,embedding,tokenize  -
 llamacpp       builtin  b12973         llama-server  cpu cuda cuda12 vulkan  chat,completion,embedding,tokenize  -
 mlx            builtin  6a4891e5bc7e   -             cuda                    chat,completion,embedding           -
-rustingstrata  custom   1.8.2          openai-chat   cuda vulkan hip         chat,tokenize                       1
+rustingstrata  custom   1.8.4          openai-chat   cuda vulkan hip         chat,tokenize                       1
 ```
 
 A backend shown as `-vulkan` is turned off, and `cuda?` means its files are
@@ -159,19 +159,21 @@ it serves that opencoti does not serve yet:
 | `hy_v4_flash` | Hy4-flash | CUDA, Vulkan |
 | `inkling2`, `inkling2_loop` | Inkling 2 Mini | CUDA, Vulkan |
 | `kolibri1` | Kolibri 1.1 | CUDA, Vulkan |
+| `minicpm5_moe` | MiniCPM5 MoE (from 1.8.4) | CUDA, Vulkan |
 | `raon1` | Raon-1 | CUDA, Vulkan |
 
 It serves other architectures too (Qwen3 through Qwen4, Gemma 4, Flint): pin
 those models to it with `--engine rustingstrata`. MiniCPM5 (`minicpm5_moe`) is
-claimed from the release after 1.8.2: 1.8.2 refuses OpenBMB's GGUFs
-("unsupported pre-tokenizer 'minicpm5'"), fixed on its main branch since.
+claimed from 1.8.4, which serves OpenBMB's GGUFs (1.8.2 refused them,
+"unsupported pre-tokenizer 'minicpm5'"): `MiniCPM5-15B-A2.5B` Q4_K_M on an RTX
+3090 runs at 157 tok/s on it against 151 on stock llama.cpp, the same text.
 
 What to expect on it:
 
 - It renders the model's chat template itself and returns reasoning and tool
   calls already parsed. xOllama's own template, parser, think budget and
   generation notices do not apply.
-- On Raon, 1.8.2 returns the reasoning inside the answer text. xOllama's shim
+- On Raon, it returns the reasoning inside the answer text (1.8.2 and 1.8.4). xOllama's shim
   moves it back to the thinking channel (see "How xOllama talks to it").
 - Raw `/api/generate` and embeddings are refused by name: it has no raw-prompt
   or embedding route.
@@ -194,7 +196,7 @@ a loopback port that xOllama picks, and it is described by a manifest,
 {
   "schema": 1,
   "name": "rustingstrata",
-  "version": "1.8.2",
+  "version": "1.8.4",
   "protocol": "openai-chat",
   "upstream": "https://github.com/RustingStudio/RustingStrata",
   "license": {"file": "LICENSE.md", "credit": "Uses RustingStrata by Vasyl Trefilov."},
