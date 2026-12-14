@@ -405,7 +405,7 @@ func parseTypedToolValue(raw string, paramType api.PropertyType) any {
 	if typeSet["array"] {
 		var arr []any
 		// xollama-hook: tool-path-backslash — a path's backslash is not an escape
-		if err := json.Unmarshal([]byte(keepPathBackslashes(raw)), &arr); err == nil {
+		if err := json.Unmarshal(toolJSON(raw, typeSet["string"]), &arr); err == nil {
 			return arr
 		}
 		// If array is the only type and parsing failed, fall back to string
@@ -418,7 +418,7 @@ func parseTypedToolValue(raw string, paramType api.PropertyType) any {
 	if typeSet["object"] {
 		var obj map[string]any
 		// xollama-hook: tool-path-backslash — a path's backslash is not an escape
-		if err := json.Unmarshal([]byte(keepPathBackslashes(raw)), &obj); err == nil {
+		if err := json.Unmarshal(toolJSON(raw, typeSet["string"]), &obj); err == nil {
 			return obj
 		}
 		// If object is the only type and parsing failed, fall back to string

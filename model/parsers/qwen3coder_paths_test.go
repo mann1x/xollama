@@ -46,3 +46,73 @@ func TestAPathsBackslashInAnObjectParameterStaysABackslash(t *testing.T) {
 		t.Errorf("mismatch (-want +got):\n%s", diff)
 	}
 }
+
+func TestAnUnescapedWindowsPathStillDecodesAsTheArrayTheSchemaAsks(t *testing.T) {
+	array := api.PropertyType{"array"}
+	cases := []struct {
+		name string
+		raw  string
+		want any
+	}{
+		// pandorum 2026-12-14: Cerebriline's read_files, as the model wrote it.
+		{
+			"read_files from the trace",
+			`[{"path": "c:\Users\manni\source\repos\test\manic_miner.html", "line_numbers": false}]`,
+			[]any{map[string]any{"path": `c:\Users\manni\source\repos\test\manic_miner.html`, "line_numbers": false}},
+		},
+		{"every separator kept", `["C:\Users\manni\new\test.txt"]`, []any{`C:\Users\manni\new\test.txt`}},
+		// A space ends a path token (the rule reads shell commands too), so an
+		// escape after one is not taken for a separator: guessing it would turn
+		// printf's "a b\tc" into a backslash. The tab is the known limit.
+		{"a space ends the token", `["C:\Users\new folder\test.txt"]`, []any{"C:\\Users\\new folder\test.txt"}},
+		{"\\u without hex", `["C:\users\bob"]`, []any{`C:\users\bob`}},
+		{"half escaped", `["C:\\Users\manni\repos"]`, []any{`C:\Users\manni\repos`}},
+		{"UNC", `["\\server\share\x"]`, []any{`\server\share\x`}},
+		// Beside the path, prose keeps its escapes.
+		{"prose beside a path", `["C:\Users\x", "line\nnext"]`, []any{`C:\Users\x`, "line\nnext"}},
+		{"escaped quote beside a path", `["say \"hi\" in C:\Users"]`, []any{`say "hi" in C:\Users`}},
+		{"regex", `["\d+\s"]`, []any{`\d+\s`}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := parseTypedToolValue(tc.raw, array)
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Errorf("parseTypedToolValue(%s) mismatch (-want +got):\n%s", tc.raw, diff)
+			}
+		})
+	}
+}
+
+func TestTheSecondReadingNeverChangesWhatAlreadyDecodedOrWasMeantAsText(t *testing.T) {
+	cases := []struct {
+		name string
+		raw  string
+		typ  api.PropertyType
+		want any
+	}{
+		// Valid JSON reads as before: a tab in code stays a tab.
+		{"valid json", `["a\tb", "\u00e9"]`, api.PropertyType{"array"}, []any{"a\tb", "é"}},
+		// A string is an answer the schema accepts: the raw text stays.
+		{"string allowed", `["C:\Users\x"]`, api.PropertyType{"array", "string"}, `["C:\Users\x"]`},
+		// Still not JSON after the repair: the raw text, as before.
+		{"unterminated", `["C:\dir\"]`, api.PropertyType{"array"}, `["C:\dir\"]`},
+		{"backslash outside a string", `[1, \x]`, api.PropertyType{"array"}, `[1, \x]`},
+		{"no backslash", `[1, 2`, api.PropertyType{"array"}, `[1, 2`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := parseTypedToolValue(tc.raw, tc.typ)
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Errorf("parseTypedToolValue(%s) mismatch (-want +got):\n%s", tc.raw, diff)
+			}
+		})
+	}
+}
+
+func TestAnUnescapedWindowsPathStillDecodesAsTheObjectTheSchemaAsks(t *testing.T) {
+	got := parseTypedToolValue(`{"path": "c:\Users\manni\repos\test.txt", "n": 1}`, api.PropertyType{"object"})
+	want := map[string]any{"path": `c:\Users\manni\repos\test.txt`, "n": float64(1)}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("mismatch (-want +got):\n%s", diff)
+	}
+}

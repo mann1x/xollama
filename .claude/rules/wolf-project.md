@@ -22,10 +22,12 @@
   (OpenWolf 2.5 says "retrieve on demand"; here it is always due).
 - **Bug entries** in `.wolf/buglog.json` carry `error_message`, `file`,
   `root_cause`, `fix` and `tags` once the root cause is established.
-- **Known defect of OpenWolf 2.5.3, not fixed here:** its rule template's
-  frontmatter `globs: **/*` is not valid YAML (an unquoted `*` starts an
-  alias), and Claude Code reads `paths:`, not `globs:`. A local fix is
-  reverted by every update; it belongs in OpenWolf.
+- **The rule template's `globs: **/*` is gone:** it was not valid YAML (an
+  unquoted `*` starts an alias), and Claude Code reads `paths:`, not
+  `globs:`. claude-hooks fixed it in OpenWolf itself (`mann1x/openwolf`
+  `a54365c`, mail #2838), and the update that deployed it rewrote
+  `.claude/rules/openwolf.md` without the line on 2026-12-13. Never fix it
+  here by hand: an update reverts a local edit.
 - **Memory bridge off:** `openwolf.memory_bridge` stays unset in
   `.wolf/config.json`, so OpenWolf never mirrors cerebrum into Claude's
   auto-memory directory, which this project keeps by hand.
