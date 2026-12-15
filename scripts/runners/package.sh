@@ -1,7 +1,9 @@
 #!/bin/bash
 # Packages a custom runner from its per-platform builds (one archive per
-# platform, every archive with the same runner.json naming every platform's
-# executable and its sha256), for `gh release create runner-<name>-<version>`:
+# platform, each with a runner.json naming only that platform's executable and
+# its sha256: xOllama up to v0.40.22-xollama.2 checked every row whose path
+# exists, and linux-amd64, linux-arm64 and darwin-arm64 share bin/<exe>), for
+# `gh release create runner-<name>-<version>`:
 #
 #   scripts/runners/package.sh <name> <src-dir> <builds-dir> <dist-dir>
 #
@@ -22,21 +24,18 @@ for p in linux-amd64 linux-arm64 windows-amd64 darwin-arm64; do
   fi
 done
 [ ${#plats[@]} -gt 0 ] || { echo "no builds in $B" >&2; exit 1; }
-files=
-for p in "${plats[@]}"; do
-  e=$(exe "$p"); [ -f "$B/$p/$e" ] || { echo "$B/$p/$e missing" >&2; exit 1; }
-  s=$(sha256sum "$B/$p/$e" | cut -d' ' -f1)
-  files+="${files:+,}{\"platform\":\"$p\",\"path\":\"$e\",\"sha256\":\"$s\"}"
-done
 rm -rf "$DIST"; mkdir -p "$DIST"
 W=$(mktemp -d "$DIST/../stage.XXXX")
 { credits_head "$V" "$COMMIT"; for p in "${plats[@]}"; do cat "$B/$p/CREDIT"; done
   if [ -s "$HERE/$N/unsupported" ]; then printf '\nNot built:\n\n'; cat "$HERE/$N/unsupported"; fi; } > "$W/CREDITS.md"
-sed -e "s/@VERSION@/$V/" -e "s|@FILES@|[$files]|" "$HERE/$N/runner.json.in" | python3 -I -m json.tool > "$W/runner.json"
 for p in "${plats[@]}"; do
+  e=$(exe "$p"); [ -f "$B/$p/$e" ] || { echo "$B/$p/$e missing" >&2; exit 1; }
+  s=$(sha256sum "$B/$p/$e" | cut -d' ' -f1)
   d=$W/$p/runner-$N-$V; mkdir -p "$d"
   (cd "$B/$p" && tar -cf - --exclude=CREDIT .) | tar -xf - -C "$d"
-  cp "$SRC/$LICENSE_FILE" "$W/runner.json" "$W/CREDITS.md" "$d/"
+  cp "$SRC/$LICENSE_FILE" "$W/CREDITS.md" "$d/"
+  sed -e "s/@VERSION@/$V/" -e "s|@FILES@|[{\"platform\":\"$p\",\"path\":\"$e\",\"sha256\":\"$s\"}]|" "$HERE/$N/runner.json.in" |
+    python3 -I -m json.tool > "$d/runner.json"
   # A workflow artifact drops the mode bits: the executable and the libraries beside it get them back.
   find "$d" -type f -exec chmod 644 {} +
   chmod 755 "$d/$(exe "$p")"; find "$d" -type f \( -name '*.so*' -o -name '*.dll' -o -name '*.dylib' \) -exec chmod 755 {} +

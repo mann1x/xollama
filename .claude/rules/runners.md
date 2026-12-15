@@ -72,8 +72,11 @@ paths:
   binary for a platform is not a reason: build it from the tag.
   `.github/workflows/runner-build.yaml` builds each platform on its own
   hosted machine when `scripts/runners/<name>/` changes on dev;
-  `scripts/runners/package.sh` makes one archive per platform, every one
-  with the same manifest, and refuses a platform with no build unless
+  `scripts/runners/package.sh` makes one archive per platform, each with a
+  manifest naming only that platform's build (`.2` and older checked every
+  row whose file exists, and linux-amd64, linux-arm64 and darwin-arm64 share
+  `bin/<exe>`; `VerifyDir` now checks only the host's rows, guard
+  `TestAnotherPlatformsRowAtTheSamePathIsNotChecked`), and refuses a platform with no build unless
   `unsupported` names it (a `- <platform>: <reason>` line). The `package`
   job runs after a failed build too (`!cancelled()`), so one runner's
   broken platform never holds back another. G13 runs on each platform

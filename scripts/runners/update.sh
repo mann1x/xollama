@@ -51,10 +51,14 @@ for n in "${names[@]}"; do
         echo "  version -> $theirs; check runner.json.in, commit and push to dev to build it"
       fi ;;
     fetch)
-      run=$(gh run list -R "$REPO" --workflow runner-build.yaml --status success -L 50 --json databaseId \
-        --jq '.[].databaseId' | while read -r id; do
-          gh api "repos/$REPO/actions/runs/$id/artifacts" --jq ".artifacts[] | select(.name==\"runner-$n-$pinned\" and (.expired|not)) | $id" | head -1
-        done | head -1)
+      # The first run holding the artifact; the loop stops there (a head
+      # closing the pipe early is a SIGPIPE, fatal under pipefail).
+      run=
+      for id in $(gh run list -R "$REPO" --workflow runner-build.yaml --status success -L 50 --json databaseId --jq '.[].databaseId'); do
+        if [ -n "$(gh api "repos/$REPO/actions/runs/$id/artifacts" --jq ".artifacts[] | select(.name==\"runner-$n-$pinned\" and (.expired|not)) | .id")" ]; then
+          run=$id; break
+        fi
+      done
       [ -n "$run" ] || { echo "  no successful build of runner-$n-$pinned: push $n/version to dev" >&2; exit 1; }
       rm -rf "$DIR/$n/dist"; mkdir -p "$DIR/$n"
       gh run download "$run" -R "$REPO" -n "runner-$n-$pinned" -D "$DIR/$n/dist"

@@ -387,8 +387,9 @@ host), `runner.conf` (the executable's path per platform, the licence file,
 the credit's head) and `runner.json.in`. `.github/workflows/runner-build.yaml`
 builds it on one GitHub-hosted machine per platform when a change to its
 directory reaches `dev`, and `scripts/runners/package.sh` puts the builds
-into one archive per platform, every one with the same manifest naming every
-platform's executable. `scripts/runners/update.sh` is the round:
+into one archive per platform, each with a manifest naming only that
+platform's executable (xOllama up to `v0.40.22-xollama.2` checked every row
+whose path exists, and Linux and macOS builds share `bin/<exe>`). `scripts/runners/update.sh` is the round:
 
 ```sh
 scripts/runners/update.sh                      # each runner: upstream's newest release, the version built, the one published

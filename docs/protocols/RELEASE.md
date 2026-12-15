@@ -618,7 +618,9 @@ rollback needs:
 - **Gate stores are standing, never per release.** Reuse them; never copy or
   hardlink one into a new run dir: chat `/srv/ml/gates/store` (G3, G4),
   council `spool/xollama-council-store` (G5), media `/srv/ml/media-store`
-  (G6), Vulkan `/srv/ml/gates/vkstore`. A model goes in only for a gate that
+  (G6), Vulkan `/srv/ml/gates/vkstore`, custom runners' GGUFs
+  `/srv/ml/gates/runners-models` (G13: the claimed `raon1` model, 16 GB, was
+  kept in a run dir, removed by this step and downloaded again, 2026-12-15). A model goes in only for a gate that
   loads it.
 - **Run dirs** (`/srv/ml/<cycle>/`, `xollama-phase2/<probe>/`): keep the
   measurements, files of 1 MB or less; delete everything larger (stores,
