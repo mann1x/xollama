@@ -5,6 +5,13 @@ release tags, measurements) and what is left. The fixed sections below the
 entries are rewritten in place so they always describe *now*. Plans are
 indexed in [`plans/MASTER_PLAN.md`](plans/MASTER_PLAN.md).
 
+> **2026-12-15 — `v0.40.22-xollama.3` released and promoted Latest (21:37).** PR #94, head `e53add5e0`, dry run 49561273402, merge `6cf4d6ee3` (tree = the head's), release run 49632207760 (six jobs green), payload `9f3dbb8e` = `.2`'s; Discord run 49641234317; `:latest` re-run on the tag (docker-release 49641246328). Every gate of the impact analysis passed (numbers in `docs/protocols/VALIDATION.md`):
+> - G1, G2 (23 pass, 6 skipping; the macOS legs re-run for want of a hosted runner), G3 (opencoti 77.99 / stock 79.14 tok/s, compat 8/8 both), G4 (every line PASS).
+> - G8 on eleven2go: the draft installer over `.2` and the update installer, both result 0; `qwen3:8b` 512 tokens 3090 128.0 to 128.5, 9070 XT warming to 103.3, iGPU 5.3; 11434 untouched.
+> - G13, the targeted check: **RustingStrata 1.8.5 on the 3090 CUDA loads and serves at 170 tok/s** (every such load failed on `.2`, bug-414), think and tool call right; Magnitude CUDA 149 / Vulkan 128, opencoti 159. RustingStrata's Vulkan on the 9070 XT still loses the device on a tool call (upstream's, reported).
+> - G12 on the published files: 14 sums OK, both binaries name `.3`, `install.sh` in a clean container 254.6 to 256.1 tok/s on the 3090, image amd64 + arm64, on dietpi5 opencoti 10.7 to 11.3 / stock 10.8 to 11.3, speech 3/3.
+> - eleven2go was borrowed from opencoti's op-448 (r31 Qwen4 work), 20:26 to 20:52, and handed back (mail #2894). Left: Magnitude 0.3.33's runner round, on its own.
+
 > **2026-12-15 — `v0.40.22-xollama.3` impact analysis (owner 15:16: "r31 release is not so close, cut v0.40.22-xollama.3 with all the fixes").**
 > - A re-release of `.2` on the same upstream (the fork is still on `v0.40.22-thinkbudget`), llama.cpp b13085, runtime pins and opencoti c14 r30, all unchanged.
 > - Diff `origin/main..origin/dev` (main = `.2`), Go paths:
@@ -3598,12 +3605,12 @@ indexed in [`plans/MASTER_PLAN.md`](plans/MASTER_PLAN.md).
 
 ## Where we are
 
-`v0.40.22-xollama.1` is the latest release (promoted Latest 2026-12-14):
+`v0.40.22-xollama.3` is the latest release (promoted Latest 2026-12-15):
 upstream v0.40.22 with the fork's 33 carried patches, opencoti c14 r30, stock
-llama.cpp b13085, plus bug-410, bug-411 and xo-56. `dev` equals its tree plus
+llama.cpp b13085, plus bug-410 to bug-414 and xo-56. `dev` equals its tree plus
 records. Next cut: when
 opencoti's r31 lands, its KVarN width in `ps` and the membw pin row. The next
-release name is `v0.40.22-xollama.2` unless the fork moves to a newer upstream
+release name is `v0.40.22-xollama.4` unless the fork moves to a newer upstream
 first (RELEASE.md rule 7). Every release's gates are picked by the impact
 analysis (RELEASE.md rule 8).
 
