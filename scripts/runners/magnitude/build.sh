@@ -72,9 +72,11 @@ if [ -n "$NV" ]; then
   sha=$( (sha256sum "$A" 2>/dev/null || shasum -a 256 "$A") | cut -d' ' -f1)
   [ "$bytes" = "$NV_BYTES" ] && [ "$sha" = "$NV_SHA" ] || { echo "$A: not the NVRTC upstream pins ($bytes bytes, $sha)" >&2; exit 1; }
   if [ "$ext" = zip ]; then
-    unzip -p "$A" "$root/bin/nvrtc64_120_0.dll" > "$OUT/runtime/nvrtc64_120_0.dll"
-    unzip -p "$A" "$root/bin/nvrtc-builtins64_129.dll" > "$OUT/runtime/nvrtc-builtins64_129.dll"
-    unzip -p "$A" "$root/LICENSE" > "$OUT/runtime/NVRTC-LICENSE.txt"
+    # Git Bash on the hosted Windows image has 7z, not unzip.
+    zcat1() { if command -v unzip >/dev/null; then unzip -p "$1" "$2"; else 7z e -so "$1" "$2"; fi; }
+    zcat1 "$A" "$root/bin/nvrtc64_120_0.dll" > "$OUT/runtime/nvrtc64_120_0.dll"
+    zcat1 "$A" "$root/bin/nvrtc-builtins64_129.dll" > "$OUT/runtime/nvrtc-builtins64_129.dll"
+    zcat1 "$A" "$root/LICENSE" > "$OUT/runtime/NVRTC-LICENSE.txt"
     libs="nvrtc64_120_0.dll and nvrtc-builtins64_129.dll"
   else
     tar -xJOf "$A" "$root/lib/libnvrtc.so.$NV_VERSION" > "$OUT/runtime/libnvrtc.so.12"
