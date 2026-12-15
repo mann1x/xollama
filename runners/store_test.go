@@ -109,6 +109,39 @@ func TestATamperedRunnerIsRefused(t *testing.T) {
 	}
 }
 
+// A manifest listing every platform names the same path for several of them
+// (bin/<exe> on linux-amd64, linux-arm64 and darwin-arm64), each with its own
+// sha256: only this platform's row is checked. Magnitude 0.3.31's archives
+// were refused on linux-amd64 against the linux-arm64 row (2026-12-15).
+func TestAnotherPlatformsRowAtTheSamePathIsNotChecked(t *testing.T) {
+	other := "linux-arm64"
+	if HostPlatform() == other {
+		other = "linux-amd64"
+	}
+	addOther := func(dir string) {
+		m, err := LoadManifest(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m.Files = append(m.Files, File{Platform: other, Path: m.Files[0].Path, SHA256: strings.Repeat("ab", 32)})
+		data, _ := json.Marshal(m)
+		if err := os.WriteFile(filepath.Join(dir, ManifestFile), data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	dir := fakeRunner(t, "strata", "1.8.5")
+	addOther(dir)
+	if _, err := NewStore(t.TempDir()).InstallDir(dir, InstallOptions{}); err != nil {
+		t.Fatalf("install with another platform's row at the same path: %v", err)
+	}
+	dir = fakeRunner(t, "strata", "1.8.5")
+	addOther(dir)
+	os.WriteFile(filepath.Join(dir, "bin", "strata"), []byte("evil"), 0o755)
+	if _, err := NewStore(t.TempDir()).InstallDir(dir, InstallOptions{}); err == nil || !strings.Contains(err.Error(), "sha256") {
+		t.Fatalf("a tampered host build: err = %v", err)
+	}
+}
+
 func TestInstallFromArchives(t *testing.T) {
 	s := NewStore(t.TempDir())
 	src := fakeRunner(t, "strata", "1.8.2")

@@ -19,7 +19,7 @@ NAME           KIND     VERSION        PROTOCOL      BACKENDS                JOB
 opencoti       builtin  2612111329001  llama-server  cpu cuda cuda12 vulkan  chat,completion,embedding,tokenize  -
 llamacpp       builtin  b12973         llama-server  cpu cuda cuda12 vulkan  chat,completion,embedding,tokenize  -
 mlx            builtin  6a4891e5bc7e   -             cuda                    chat,completion,embedding           -
-rustingstrata  custom   1.8.4          openai-chat   cuda vulkan hip         chat,tokenize                       1
+rustingstrata  custom   1.8.5          openai-chat   cuda vulkan hip         chat,tokenize                       1
 ```
 
 A backend shown as `-vulkan` is turned off, and `cuda?` means its files are
@@ -162,6 +162,17 @@ it serves that opencoti does not serve yet:
 | `minicpm5_moe` | MiniCPM5 MoE (from 1.8.4) | CUDA, Vulkan |
 | `raon1` | Raon-1 | CUDA, Vulkan |
 
+Platforms: Linux x86-64 and arm64, and Windows x86-64. On arm64 it needs a
+GPU xOllama finds there (CUDA on Grace or GB10; not measured, there is none
+here): on a Raspberry Pi 5 xOllama finds no GPU and the load is refused by
+name, since RustingStrata has no CPU backend. Not macOS: it has no Metal
+backend (on upstream's roadmap), and xOllama offers only Metal on a Mac.
+On Windows its CUDA loads need an xOllama newer than `v0.40.22-xollama.2`,
+which handed it an NVRTC whose builtins the install does not ship ("failed
+to open nvrtc-builtins.alt64_130.dll"); with the fix it runs a Qwen3.5-4B at
+170 tok/s on an RTX 3090. Its Vulkan backend on an RX 9070 XT ran at 7 tok/s
+and lost the device under a tool call (December 2026): use CUDA.
+
 It serves other architectures too (Qwen3 through Qwen4, Gemma 4, Flint): pin
 those models to it with `--engine rustingstrata`. MiniCPM5 (`minicpm5_moe`) is
 claimed from 1.8.4, which serves OpenBMB's GGUFs (1.8.2 refused them,
@@ -173,7 +184,7 @@ What to expect on it:
 - It renders the model's chat template itself and returns reasoning and tool
   calls already parsed. xOllama's own template, parser, think budget and
   generation notices do not apply.
-- On Raon, it returns the reasoning inside the answer text (1.8.2 and 1.8.4). xOllama's shim
+- On Raon, it returns the reasoning inside the answer text (1.8.2 to 1.8.5). xOllama's shim
   moves it back to the thinking channel (see "How xOllama talks to it").
 - Raw `/api/generate` and embeddings are refused by name: it has no raw-prompt
   or embedding route.
@@ -196,21 +207,42 @@ which updates itself and keeps its own model store, so xOllama publishes its
 standalone engine, `magnitude-engine`, built from the release's tag, as
 `runner-magnitude-<version>`.
 
-- **Linux x86-64 only, glibc 2.34 or newer** (RHEL 9, Ubuntu 22.04, Debian
-  12): the engine needs it, upstream's build too. On an older system the
-  runner does not start.
-- **It claims nothing.** On an RTX 3090, 320 tokens, Muse-Glimmer-30B
-  UD-Q4_K_XL runs at 24.2 tok/s on it against 26.7 on stock llama.cpp, and
-  Qwen3.5-4B Q6_K at 88 against opencoti's 94.5. Pin a model to it with
-  `--engine magnitude`. Its model families: Qwen 3.5 and Qwen4exp, Gemma 4,
+- **Linux x86-64 and arm64 (glibc 2.34 or newer: RHEL 9, Ubuntu 22.04,
+  Debian 12), Windows x86-64, and macOS on Apple silicon (Metal).** On an
+  older Linux the runner does not start. On a Mac mini (M6), Qwen3.5-0.8B
+  Q8_0, 256 tokens: 183 tok/s on it against opencoti's 135, the same text.
+- **Raspberry Pi 5:** its kernel's default memory layout (eight NUMA nodes
+  sharing CPUs 0-3) stops the engine at start, "CPU 0 reported in two
+  cores", in upstream's CPU topology check. Given one node it serves on the
+  CPU (Qwen3.5-0.8B, 11 tok/s, tool calls made). Its V3D GPU lacks
+  `shaderInt64`, so Vulkan is refused there.
+- **It needs xOllama `0.40.22-xollama.2` or newer.** Earlier releases never
+  see it ready and time its loads out.
+- **It claims nothing; pin a model to it** with `--engine magnitude`. On an
+  RTX 3090, 320 tokens, temperature 0:
+
+  | Model | Magnitude 0.3.31 | Built-in |
+  |---|---|---|
+  | Qwen4-35B-A3B Q4_K_M (32.9 GB, over the card) | 83.3 to 83.9 tok/s, prefill 655 | opencoti 64.3 to 64.6, prefill 890 |
+  | Qwen3.5-4B Q6_K | 88 | opencoti 94.5 |
+  | Muse-Glimmer-30B UD-Q4_K_XL | 24.2 | stock llama.cpp 26.7 |
+
+  On Qwen4 it decodes about 30% faster than opencoti and reads the prompt
+  about a quarter slower; opencoti serves Qwen4 itself, so only a pin sends
+  it there. Its model families: Qwen 3.5 and Qwen4exp, Gemma 4,
   Llama, LFM2 and LFM3, Nemotron-H, Muse Glimmer, DeepSeek 4.1, GLM-5 Next,
   Inkling 2 and Ergo.
-- **The first load of a model tunes its kernels**: about three minutes for
-  either model above, then 17 to 32 seconds. The tuning is kept in the
+- **The first load of a model tunes its kernels**: three to four minutes for
+  the models above, then 17 to 48 seconds. The tuning is kept in the
   runner's state directory; `xollama runners modify magnitude --reset` deletes
   it. A load at another context may tune again.
 - It uses one GPU. On CUDA that is the load's GPU; on Vulkan it is the first
   discrete GPU the engine finds.
+- It refuses a GGUF whose `split.*` keys are inconsistent, "artifact is
+  invalid: inconsistent GGUF split metadata": a file merged by llama.cpp's
+  `gguf-split --merge` keeps `split.count = 0` and is refused. Remove the
+  three keys (`gguf_new_metadata.py --remove-metadata split.no
+  --remove-metadata split.count --remove-metadata split.tensors.count`).
 - It renders the chat template itself and returns reasoning and tool calls
   already parsed, as RustingStrata does. Raw `/api/generate` and embeddings
   are refused by name.
@@ -229,7 +261,7 @@ a loopback port that xOllama picks, and it is described by a manifest,
 {
   "schema": 1,
   "name": "rustingstrata",
-  "version": "1.8.4",
+  "version": "1.8.5",
   "protocol": "openai-chat",
   "upstream": "https://github.com/RustingStudio/RustingStrata",
   "license": {"file": "LICENSE.md", "credit": "Uses RustingStrata by Vasyl Trefilov."},
@@ -347,20 +379,34 @@ naming the upstream and how this build was made) and `sha256sum.txt`. Every
 release cycle starts by checking each published runner against its upstream
 (`docs/protocols/RELEASE.md`).
 
-A runner xOllama publishes has a directory `scripts/runners/<name>/`: its
-build recipe `package.sh`, `runner.json.in` and `upstream` (the upstream
-GitHub repository, and on a second line its release tag prefix when that is
-not `v`: Magnitude's tags are `@magnitudedev/cli@<version>`). `scripts/runners/update.sh` is the round:
+A runner xOllama publishes is built for every platform xOllama ships on,
+`linux-amd64`, `linux-arm64`, `windows-amd64` and `darwin-arm64`, unless the
+engine cannot run on one; such a platform is named, with the reason, in
+`scripts/runners/<name>/unsupported` and in the release's `CREDITS.md`.
+
+Its directory `scripts/runners/<name>/` holds `version` (the upstream
+version built), `upstream` (the upstream GitHub repository, and on a second
+line its release tag prefix when that is not `v`: Magnitude's tags are
+`@magnitudedev/cli@<version>`), `build.sh` (one platform, on that platform's
+host), `runner.conf` (the executable's path per platform, the licence file,
+the credit's head) and `runner.json.in`. `.github/workflows/runner-build.yaml`
+builds it on one GitHub-hosted machine per platform when a change to its
+directory reaches `dev`, and `scripts/runners/package.sh` puts the builds
+into one archive per platform, each with a manifest naming only that
+platform's executable (xOllama up to `v0.40.22-xollama.2` checked every row
+whose path exists, and Linux and macOS builds share `bin/<exe>`). `scripts/runners/update.sh` is the round:
 
 ```sh
-scripts/runners/update.sh                      # each runner: upstream's newest release against ours
-scripts/runners/update.sh --build DIR [name]   # package each newer version into DIR/<name>/dist
-scripts/runners/update.sh --publish DIR [name] # publish it as runner-<name>-<version>
+scripts/runners/update.sh                      # each runner: upstream's newest release, the version built, the one published
+scripts/runners/update.sh --bump [name]        # move <name>/version to upstream's newest (commit and push to build it)
+scripts/runners/update.sh --fetch DIR [name]   # download the built archives into DIR/<name>/dist
+scripts/runners/update.sh --publish DIR [name] # publish them as runner-<name>-<version>
 ```
 
-Between `--build` and `--publish`, set the manifest's `architectures` and
+Between the bump and `--publish`, set the manifest's `architectures` and
 `inline_reasoning` to what the new version serves (checked on real GGUFs) and
-run G13 on the built archive. The release shares the repository with
+run G13 on every platform's archive. Publishing a version already released
+replaces its assets and notes, which is how a platform is added to it. The release shares the repository with
 xOllama's own, so `--publish` makes it so that nothing reads it as one:
 
 - `--latest=false`: `scripts/install.sh` downloads from `releases/latest`.

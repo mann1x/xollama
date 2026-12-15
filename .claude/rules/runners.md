@@ -58,13 +58,35 @@ paths:
   stock llama.cpp `applyDraftDefault` (`llm/engine_draft_default.go`) applies
   the server default, and opencoti is never forced one (owner, 2026-12-13).
 - **`{nvrtc}` brings its directory** (`withNVRTCDir`, `runnerEnv` in
-  `llm/runner_custom_nvrtc.go`): on Linux the payload's `cuda_v13` goes first
-  on the runner's `LD_LIBRARY_PATH`, only when the manifest takes `{nvrtc}`
-  (`Manifest.TakesNVRTC`) and an NVRTC was found. libnvrtc opens
+  `llm/runner_custom_nvrtc.go`): the payload's `cuda_v13` goes first on the
+  runner's `LD_LIBRARY_PATH` (Linux) or `PATH` (Windows, any case of the
+  name), only when the manifest takes `{nvrtc}` (`Manifest.TakesNVRTC`) and
+  an NVRTC was found. `payloadNVRTC` never hands over NVIDIA's `.alt`
+  variant: the Windows payload ships `nvrtc64_130_0.alt.dll` (sorted first)
+  without the `nvrtc-builtins.alt64_130.dll` it opens, and every RustingStrata
+  CUDA load on Windows failed (eleven2go, 2026-12-15; guards
+  `TestThePayloadsNVRTCIsNotTheAltVariant`,
+  `TestARunnerOnWindowsFindsTheBuiltinsThroughPath`). libnvrtc opens
   `libnvrtc-builtins.so.13.0` by name with no RUNPATH; without it every CUDA
   load failed on a host without CUDA 13.0's toolkit (bug-411, hidden on
   solidPC by a build tree with no payload NVRTC). Guard:
   `TestTheRunnersLaunchEnvironmentCarriesTheNVRTCDirectory`.
+- **Every platform** (owner, 2026-12-15): a runner ships for linux-amd64,
+  linux-arm64, windows-amd64 and darwin-arm64 unless the engine cannot run
+  there, measured (it does not build or does not load), named with the
+  reason in `scripts/runners/<name>/unsupported`. Upstream shipping no
+  binary for a platform is not a reason: build it from the tag.
+  `.github/workflows/runner-build.yaml` builds each platform on its own
+  hosted machine when `scripts/runners/<name>/` changes on dev;
+  `scripts/runners/package.sh` makes one archive per platform, each with a
+  manifest naming only that platform's build (`.2` and older checked every
+  row whose file exists, and linux-amd64, linux-arm64 and darwin-arm64 share
+  `bin/<exe>`; `VerifyDir` now checks only the host's rows, guard
+  `TestAnotherPlatformsRowAtTheSamePathIsNotChecked`), and refuses a platform with no build unless
+  `unsupported` names it (a `- <platform>: <reason>` line). The `package`
+  job runs after a failed build too (`!cancelled()`), so one runner's
+  broken platform never holds back another. G13 runs on each platform
+  before publishing.
 - **Publishing a runner release**: `--latest=false` (install.sh reads
   `releases/latest`), `--target` a commit whose `discord-announce.yaml` skips
   non-`v*` tags; the updater reads 100 releases per page, `runners.Feed`
@@ -80,6 +102,13 @@ paths:
   (`TestACustomRunnerIsNotPricedAsOpencoti`). `XOLLAMA_ENGINE=llamacpp`
   claims nothing (`TestNoClaimUnderTheStockEngineSelector`); `Store.Empty`
   makes every per-request check one directory read with no runner installed.
+- **A runner given no GPU holds nothing in VRAM** (`runnerOnCPU`,
+  `llm/runner_custom_memory.go`, one marked `if` in `MemorySize`'s file-size
+  fallback): a runner prints none of llama-server's buffer lines, and
+  upstream counted the file as VRAM, so `ps` said "100% GPU" on a host with
+  no GPU (Magnitude on dietpi5, 2026-12-15). Stock llama.cpp and opencoti
+  keep upstream's figures. Guard:
+  `TestACustomRunnerOnTheCPUHoldsNothingInVRAM`.
 - **The executable is checked before every start** (`VerifiedExecutable`,
   sha256 cached by size and mtime). `add --force` never replaces a version
   serving loaded models (`InstallOptions.Busy`, 409, `ErrBusy`); a release is
@@ -101,8 +130,9 @@ paths:
   (`Store.Updates`, `updateRunners`) installs the newest published version
   beside the old one and moves an `--active` choice to it
   (`TestUpdateMovesARunnerToItsNewestRelease`). Publishing a new version:
-  `scripts/runners/update.sh` (report, `--build DIR`, `--publish DIR`; each
-  runner's `scripts/runners/<name>/upstream` names its repository).
+  `scripts/runners/update.sh` (report, `--bump`, `--fetch DIR`, `--publish DIR`;
+  each runner's `scripts/runners/<name>/upstream` names its repository and
+  `version` the version built).
 - **No silent fallback**: a runner that is not installed, or whose backends
   do not match the load's GPUs, refuses the load by name
   (`customLaunchPlan`). A manifest claims only what that version serves,

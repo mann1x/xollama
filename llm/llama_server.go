@@ -3765,6 +3765,9 @@ func (s *llamaServerRunner) MemorySize() (total, vram uint64) {
 	if modelSize := modelFileSize(s.modelPath, s.metadata); modelSize > 0 {
 		total = modelSize
 		vram = total
+		if s.runnerOnCPU() { // xollama-hook: runners -- a custom runner given no GPU holds nothing in VRAM
+			vram = 0
+		}
 	}
 	return total, vram
 }

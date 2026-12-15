@@ -243,7 +243,7 @@ settings are.
 4. **RustingStrata.** Built and checked 2026-12-11; published 2026-12-12 as
    `runner-rustingstrata-1.8.2` (owner's go), assets replaced the same night
    with the `inline_reasoning` manifest, G13 re-run on it.
-   - Recipe `scripts/runners/rustingstrata/package.sh`: Linux built in AlmaLinux 8, Windows upstream's binary.
+   - Recipe `scripts/runners/rustingstrata/build.sh` (per platform, built by `.github/workflows/runner-build.yaml`; 2026-12-15: every platform): Linux built in AlmaLinux 8, Windows upstream's binary.
    - G13 on the 3090: see `docs/protocols/VALIDATION.md`.
    - `minicpm5_moe` is claimed from the next upstream release (1.8.2 refuses OpenBMB's file).
 5. **Docs and gates.** DONE 2026-12-11.

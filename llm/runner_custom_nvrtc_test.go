@@ -1,6 +1,8 @@
 package llm
 
 import (
+	"os"
+	"path/filepath"
 	"runtime"
 	"slices"
 	"testing"
@@ -62,5 +64,41 @@ func TestTheRunnersLaunchEnvironmentCarriesTheNVRTCDirectory(t *testing.T) {
 	env = runnerEnv(m, []string{"LD_LIBRARY_PATH=/opt/x"}, nil, v)
 	if !slices.Equal(env, []string{"LD_LIBRARY_PATH=/opt/x"}) {
 		t.Errorf("runner without {nvrtc}: env = %q", env)
+	}
+}
+
+// Windows: the builtins DLL is found through PATH (Path, whatever its case),
+// with ';' between entries.
+func TestARunnerOnWindowsFindsTheBuiltinsThroughPath(t *testing.T) {
+	nvrtc := `C:\xo\lib\ollama\cuda_v13\nvrtc64_130_0.dll`
+	for _, tc := range []struct {
+		env, want []string
+	}{
+		{[]string{"Path=C:\\Windows"}, []string{`Path=C:\xo\lib\ollama\cuda_v13;C:\Windows`}},
+		{[]string{"USERNAME=m"}, []string{"USERNAME=m", `PATH=C:\xo\lib\ollama\cuda_v13`}},
+	} {
+		if got := withNVRTCDirOn(tc.env, nvrtc, "windows"); !slices.Equal(got, tc.want) {
+			t.Errorf("withNVRTCDirOn(%q, windows) = %q, want %q", tc.env, got, tc.want)
+		}
+	}
+	if got := withNVRTCDirOn([]string{"PATH=/x"}, "/a/libnvrtc.so", "darwin"); !slices.Equal(got, []string{"PATH=/x"}) {
+		t.Errorf("darwin: %q", got)
+	}
+}
+
+// The Windows payload ships nvrtc64_130_0.alt.dll without the builtins it
+// opens; the plain library is the one handed over (eleven2go, 2026-12-15).
+func TestThePayloadsNVRTCIsNotTheAltVariant(t *testing.T) {
+	lib := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(lib, "cuda_v13"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range []string{"nvrtc-builtins64_130.dll", "nvrtc64_130_0.alt.dll", "nvrtc64_130_0.dll"} {
+		if err := os.WriteFile(filepath.Join(lib, "cuda_v13", f), nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got, want := payloadNVRTCOn(lib, "windows"), filepath.Join(lib, "cuda_v13", "nvrtc64_130_0.dll"); got != want {
+		t.Errorf("payloadNVRTCOn = %q, want %q", got, want)
 	}
 }

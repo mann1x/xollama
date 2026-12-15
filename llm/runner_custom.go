@@ -229,13 +229,22 @@ func startCustomRunner(launch llamaServerLaunchConfig, engineName string, out io
 // a runner that compiles its kernels at run time ({nvrtc}); "" when absent,
 // and the runner then looks for one itself.
 func payloadNVRTC(lib string) string {
+	return payloadNVRTCOn(lib, runtime.GOOS)
+}
+
+// payloadNVRTCOn skips the builtins and NVIDIA's ".alt" variant: the Windows
+// payload ships nvrtc64_130_0.alt.dll, which sorts first, but not the
+// nvrtc-builtins.alt64_130.dll it opens, so every RustingStrata CUDA load
+// on Windows failed with "failed to open nvrtc-builtins.alt64_130.dll"
+// (eleven2go, 2026-12-15). nvrtc64_130_0.dll has its builtins beside it.
+func payloadNVRTCOn(lib, goos string) string {
 	pattern := "libnvrtc.so*"
-	if runtime.GOOS == "windows" {
+	if goos == "windows" {
 		pattern = "nvrtc64_*.dll"
 	}
 	matches, _ := filepath.Glob(filepath.Join(lib, "cuda_v13", pattern))
 	for _, m := range matches {
-		if !strings.Contains(filepath.Base(m), "builtins") {
+		if b := filepath.Base(m); !strings.Contains(b, "builtins") && !strings.Contains(b, ".alt") {
 			return m
 		}
 	}

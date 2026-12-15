@@ -98,10 +98,13 @@ func VerifyDir(dir string) (Manifest, error) {
 		return Manifest{}, fmt.Errorf("runner %s %s has no build for %s (it has %s)", m.Name, m.Version, HostPlatform(), platformList(m))
 	}
 	for _, f := range m.Files {
-		p := filepath.Join(dir, filepath.FromSlash(f.Path))
-		if _, err := os.Stat(p); errors.Is(err, fs.ErrNotExist) && f.Platform != HostPlatform() {
+		// Only this platform's files are checked: another platform's build
+		// may sit at the same path (bin/<exe> on linux-amd64, linux-arm64 and
+		// darwin-arm64) with its own sha256, and it is never run here.
+		if f.Platform != HostPlatform() {
 			continue
 		}
+		p := filepath.Join(dir, filepath.FromSlash(f.Path))
 		got, err := fileSHA256(p)
 		if err != nil {
 			return Manifest{}, fmt.Errorf("%s: %w", f.Path, err)

@@ -8,16 +8,11 @@
     "file": "LICENSE",
     "credit": "Uses Magnitude's inference engine by Magnitude."
   },
-  "files": [
-    {
-      "platform": "linux-amd64",
-      "path": "bin/magnitude-engine",
-      "sha256": "@SHA_LINUX_AMD64@"
-    }
-  ],
+  "files": @FILES@,
   "backends": [
     "cuda",
     "vulkan",
+    "metal",
     "cpu"
   ],
   "launch": {
