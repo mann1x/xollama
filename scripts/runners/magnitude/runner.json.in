@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "name": "magnitude",
+  "version": "@VERSION@",
+  "protocol": "openai-chat",
+  "upstream": "https://github.com/magnitudedev/magnitude",
+  "license": {
+    "file": "LICENSE",
+    "credit": "Uses Magnitude's inference engine by Magnitude."
+  },
+  "files": [
+    {
+      "platform": "linux-amd64",
+      "path": "bin/magnitude-engine",
+      "sha256": "@SHA_LINUX_AMD64@"
+    }
+  ],
+  "backends": [
+    "cuda",
+    "vulkan",
+    "cpu"
+  ],
+  "launch": {
+    "args": [
+      "--model",
+      "{model}",
+      "--projector",
+      "{mmproj}",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "{port}",
+      "--device",
+      "{backend}",
+      "--context-tokens",
+      "{num_ctx}",
+      "--cache-dir",
+      "{state}/cache",
+      "--telemetry",
+      "off (no exporter)"
+    ]
+  },
+  "routes": {
+    "health": "/health",
+    "chat": "/v1/chat/completions"
+  },
+  "reset": [
+    "{state}/cache"
+  ]
+}

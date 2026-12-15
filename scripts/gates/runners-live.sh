@@ -26,7 +26,7 @@ print("tool_calls:",json.dumps(m.get("tool_calls"))[:300])'; }
 mk() { printf 'FROM %s\n' "$2" > $T/Modelfile.$1; $X create $1 -f $T/Modelfile.$1 >/dev/null 2>&1 || { echo "create $1 failed"; $X create $1 -f $T/Modelfile.$1; }; }
 TOOLS=',"tools":[{"type":"function","function":{"name":"get_weather","description":"Weather for a city","parameters":{"type":"object","properties":{"city":{"type":"string"}},"required":["city"]}}}]'
 
-echo "=== control: qwen3.5-4b pinned to the runner"
+echo "=== control: $(basename "$CONTROL") pinned to $RUNNER"
 mk control "$CONTROL"
 $X tweak model control --engine=$RUNNER 2>&1 | tail -2
 $X show control | grep -i -A1 engine; $X show control | grep -q $RUNNER || { echo "engine not set: stop"; exit 1; }

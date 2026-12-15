@@ -330,7 +330,7 @@ func startRunnerShim(m runners.Manifest, runnerPort, numCtx, parallel int, inlin
 			pr.Out.Header.Del("Accept-Encoding")
 		},
 		FlushInterval:  -1,
-		ModifyResponse: splitThinkingResponse,
+		ModifyResponse: shimModifyResponse,
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
 			// The runner is not up yet, or gone: llama-server's client reads a
 			// 503 on /health as "still loading".
@@ -343,6 +343,9 @@ func startRunnerShim(m runners.Manifest, runnerPort, numCtx, parallel int, inlin
 		rt, known := routes[r.URL.Path]
 		switch {
 		case known && rt.route != "":
+			if r.URL.Path == "/health" && m.Protocol == runners.ProtocolOpenAIChat {
+				r = withRunnerHealth(r)
+			}
 			if r.URL.Path == "/v1/chat/completions" && m.Protocol == runners.ProtocolOpenAIChat {
 				thinking, err := toOpenAIChat(r)
 				if err != nil {

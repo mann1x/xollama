@@ -323,9 +323,12 @@ reports it for every runner in `scripts/runners/`, and `--build` / `--publish`
 do the rest (docs/xollama/runners.mdx, "Publishing one with xOllama"). A newer upstream
 release is rebuilt and published as a new `runner-<name>-<version>` release
 (the runner's own build recipe, the manifest, `sha256sum.txt`, the upstream
-licence and credit), checked by the runner gate, and the runner's default
-version moved in the same PR. A runner that is not moved is named in
-`STATE_SUMMARY.md` with the reason (owner, 2026-12-11).
+licence and credit), checked by the runner gate, and the docs' example
+version moved. A runner release is independent of an xOllama release: it is
+published whenever its upstream moves, installs take it with `xollama runners
+update`, and it is never deferred to, or listed in, an xOllama release's notes
+(owner, 2026-12-14). A runner that is not moved is named in `STATE_SUMMARY.md`
+with the reason (owner, 2026-12-11).
 
 **The security check, every release, candidates included.** Run
 `scripts/security-check.sh` on `dev`. It fetches the open Dependabot alerts
