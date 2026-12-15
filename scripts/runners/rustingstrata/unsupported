@@ -1,0 +1,1 @@
+- darwin-arm64: RustingStrata has no Metal backend (on upstream's roadmap) and xOllama offers only Metal on a Mac, so every load is refused by name ("runner rustingstrata has no metal backend"); measured on the Mac mini, 2026-12-15. Build it again when upstream ships Metal.

@@ -162,6 +162,12 @@ it serves that opencoti does not serve yet:
 | `minicpm5_moe` | MiniCPM5 MoE (from 1.8.4) | CUDA, Vulkan |
 | `raon1` | Raon-1 | CUDA, Vulkan |
 
+Platforms: Linux x86-64 and arm64, and Windows x86-64. On arm64 it needs a
+GPU xOllama finds there (CUDA on Grace or GB10; not measured, there is none
+here): on a Raspberry Pi 5 xOllama finds no GPU and the load is refused by
+name, since RustingStrata has no CPU backend. Not macOS: it has no Metal
+backend (on upstream's roadmap), and xOllama offers only Metal on a Mac.
+
 It serves other architectures too (Qwen3 through Qwen4, Gemma 4, Flint): pin
 those models to it with `--engine rustingstrata`. MiniCPM5 (`minicpm5_moe`) is
 claimed from 1.8.4, which serves OpenBMB's GGUFs (1.8.2 refused them,
@@ -196,9 +202,15 @@ which updates itself and keeps its own model store, so xOllama publishes its
 standalone engine, `magnitude-engine`, built from the release's tag, as
 `runner-magnitude-<version>`.
 
-- **Linux x86-64 only, glibc 2.34 or newer** (RHEL 9, Ubuntu 22.04, Debian
-  12): the engine needs it, upstream's build too. On an older system the
-  runner does not start.
+- **Linux x86-64 and arm64 (glibc 2.34 or newer: RHEL 9, Ubuntu 22.04,
+  Debian 12), Windows x86-64, and macOS on Apple silicon (Metal).** On an
+  older Linux the runner does not start. On a Mac mini (M6), Qwen3.5-0.8B
+  Q8_0, 256 tokens: 183 tok/s on it against opencoti's 135, the same text.
+- **Raspberry Pi 5:** its kernel's default memory layout (eight NUMA nodes
+  sharing CPUs 0-3) stops the engine at start, "CPU 0 reported in two
+  cores", in upstream's CPU topology check. Given one node it serves on the
+  CPU (Qwen3.5-0.8B, 11 tok/s, tool calls made). Its V3D GPU lacks
+  `shaderInt64`, so Vulkan is refused there.
 - **It needs xOllama `0.40.22-xollama.2` or newer.** Earlier releases never
   see it ready and time its loads out.
 - **It claims nothing; pin a model to it** with `--engine magnitude`. On an

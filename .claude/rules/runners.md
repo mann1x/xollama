@@ -93,6 +93,13 @@ paths:
   (`TestACustomRunnerIsNotPricedAsOpencoti`). `XOLLAMA_ENGINE=llamacpp`
   claims nothing (`TestNoClaimUnderTheStockEngineSelector`); `Store.Empty`
   makes every per-request check one directory read with no runner installed.
+- **A runner given no GPU holds nothing in VRAM** (`runnerOnCPU`,
+  `llm/runner_custom_memory.go`, one marked `if` in `MemorySize`'s file-size
+  fallback): a runner prints none of llama-server's buffer lines, and
+  upstream counted the file as VRAM, so `ps` said "100% GPU" on a host with
+  no GPU (Magnitude on dietpi5, 2026-12-15). Stock llama.cpp and opencoti
+  keep upstream's figures. Guard:
+  `TestACustomRunnerOnTheCPUHoldsNothingInVRAM`.
 - **The executable is checked before every start** (`VerifiedExecutable`,
   sha256 cached by size and mtime). `add --force` never replaces a version
   serving loaded models (`InstallOptions.Busy`, 409, `ErrBusy`); a release is
