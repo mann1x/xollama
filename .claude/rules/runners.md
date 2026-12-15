@@ -73,7 +73,11 @@ paths:
   `.github/workflows/runner-build.yaml` builds each platform on its own
   hosted machine when `scripts/runners/<name>/` changes on dev;
   `scripts/runners/package.sh` makes one archive per platform, every one
-  with the same manifest. G13 runs on each platform before publishing.
+  with the same manifest, and refuses a platform with no build unless
+  `unsupported` names it (a `- <platform>: <reason>` line). The `package`
+  job runs after a failed build too (`!cancelled()`), so one runner's
+  broken platform never holds back another. G13 runs on each platform
+  before publishing.
 - **Publishing a runner release**: `--latest=false` (install.sh reads
   `releases/latest`), `--target` a commit whose `discord-announce.yaml` skips
   non-`v*` tags; the updater reads 100 releases per page, `runners.Feed`

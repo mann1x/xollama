@@ -16,7 +16,10 @@ V=$(cat "$HERE/$N/version")
 COMMIT=$(git -C "$SRC" rev-parse --short HEAD)
 plats=()
 for p in linux-amd64 linux-arm64 windows-amd64 darwin-arm64; do
-  [ -d "$B/$p" ] && plats+=("$p")
+  if [ -d "$B/$p" ]; then plats+=("$p")
+  elif ! grep -q -- "^- $p:" "$HERE/$N/unsupported" 2>/dev/null; then
+    echo "$p: no build, and scripts/runners/$N/unsupported does not name it" >&2; exit 1
+  fi
 done
 [ ${#plats[@]} -gt 0 ] || { echo "no builds in $B" >&2; exit 1; }
 files=

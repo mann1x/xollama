@@ -113,7 +113,9 @@ jobs:
 
   package:
     needs: [plan, build]
-    if: needs.plan.outputs.runners != '[]'
+    # One runner's failed platform must not hold back another runner; a
+    # runner missing a platform is refused by package.sh itself.
+    if: ${{ !cancelled() && needs.plan.outputs.runners != '[]' }}
     strategy:
       fail-fast: false
       matrix:
