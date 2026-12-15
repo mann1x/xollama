@@ -1,0 +1,143 @@
+# Builds xOllama's custom runners for every platform xOllama ships on
+# (linux-amd64, linux-arm64, windows-amd64, darwin-arm64), each on a host of
+# that platform, and packages them into one artifact per runner,
+# runner-<name>-<version>, which `scripts/runners/update.sh --publish`
+# downloads and releases. Owner, 2026-12-15: every runner on every platform
+# unless the engine cannot run there (scripts/runners/<name>/unsupported).
+#
+# A push to dev that moves a runner's recipe (scripts/runners/<name>/, its
+# version file first) builds that runner; a dispatch builds the one named.
+name: runner build
+
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'scripts/runners/**'
+      - '.github/workflows/runner-build.yaml'
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: runner to build (a directory of scripts/runners)
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      builds: ${{ steps.plan.outputs.builds }}
+      runners: ${{ steps.plan.outputs.runners }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: plan
+        env:
+          INPUT: ${{ inputs.runner }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ -n "$INPUT" ]; then runners=$INPUT
+          elif [ -n "$BEFORE" ] && git cat-file -e "$BEFORE" 2>/dev/null &&
+               ! git diff --name-only "$BEFORE" HEAD | grep -q '^\(scripts/runners/[^/]*\.sh\|\.github/workflows/runner-build\.yaml\)$'; then
+            runners=$(git diff --name-only "$BEFORE" HEAD | sed -n 's|^scripts/runners/\([^/]*\)/.*|\1|p' | sort -u)
+          else
+            runners=$(find scripts/runners -mindepth 2 -maxdepth 2 -name version | cut -d/ -f3 | sort)
+          fi
+          python3 - "$runners" <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, sys
+          hosts = {
+              "linux-amd64":   "ubuntu-latest",
+              "linux-arm64":   "ubuntu-24.04-arm",
+              "windows-amd64": "windows-latest",
+              "darwin-arm64":  "macos-15",
+          }
+          builds, names = [], []
+          for n in sys.argv[1].split():
+              d = f"scripts/runners/{n}"
+              if not os.path.isfile(f"{d}/version"):
+                  continue
+              names.append(n)
+              skip = open(f"{d}/unsupported").read() if os.path.isfile(f"{d}/unsupported") else ""
+              image = open(f"{d}/linux-image").read().strip() if os.path.isfile(f"{d}/linux-image") else "almalinux:8"
+              for p, host in hosts.items():
+                  if f"- {p}:" in skip:
+                      continue
+                  # RustingStrata's Windows build is upstream's binary, fetched on Linux.
+                  if p == "windows-amd64" and os.path.isfile(f"{d}/windows-from-upstream"):
+                      host = "ubuntu-latest"
+                  builds.append({"runner": n, "platform": p, "host": host,
+                                 "container": image if p.startswith("linux-") else ""})
+          print("builds=" + json.dumps(builds))
+          print("runners=" + json.dumps(names))
+          PY
+          cat "$GITHUB_OUTPUT"
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.builds != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.builds) }}
+    name: ${{ matrix.runner }} ${{ matrix.platform }}
+    runs-on: ${{ matrix.host }}
+    container: ${{ matrix.container }}
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: git in the container
+        if: matrix.container != ''
+        run: dnf -q -y install git >/dev/null
+      - uses: actions/checkout@v4
+      - name: upstream source
+        run: |
+          d=scripts/runners/${{ matrix.runner }}
+          tag=$(sed -n 2p $d/upstream)$(cat $d/version); [ -n "$(sed -n 2p $d/upstream)" ] || tag=v$(cat $d/version)
+          git clone -q --depth 1 --branch "$tag" "https://github.com/$(sed -n 1p $d/upstream).git" "$RUNNER_TEMP/src"
+          git -C "$RUNNER_TEMP/src" log -1 --format='%h %s'
+      - name: build
+        run: scripts/runners/${{ matrix.runner }}/build.sh ${{ matrix.platform }} "$RUNNER_TEMP/src" "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ matrix.runner }}-${{ matrix.platform }}
+          path: ${{ runner.temp }}/out/
+          include-hidden-files: true
+          retention-days: 7
+
+  package:
+    needs: [plan, build]
+    if: needs.plan.outputs.runners != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJSON(needs.plan.outputs.runners) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          d=scripts/runners/${{ matrix.runner }}
+          v=$(cat $d/version); echo "version=$v" >> "$GITHUB_OUTPUT"
+          tag=$(sed -n 2p $d/upstream)$v; [ -n "$(sed -n 2p $d/upstream)" ] || tag=v$v
+          git clone -q --depth 1 --branch "$tag" "https://github.com/$(sed -n 1p $d/upstream).git" "$RUNNER_TEMP/src"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: build-${{ matrix.runner }}-*
+          path: ${{ runner.temp }}/builds
+      - name: package
+        run: |
+          cd "$RUNNER_TEMP/builds" && for d in build-${{ matrix.runner }}-*; do mv "$d" "${d#build-${{ matrix.runner }}-}"; done && ls
+          cd "$GITHUB_WORKSPACE" && scripts/runners/package.sh ${{ matrix.runner }} "$RUNNER_TEMP/src" "$RUNNER_TEMP/builds" "$RUNNER_TEMP/dist"
+          tar --zstd -xOf "$RUNNER_TEMP/dist/runner-${{ matrix.runner }}-${{ steps.v.outputs.version }}-linux-amd64.tar.zst" --wildcards '*/runner.json' | head -40
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runner-${{ matrix.runner }}-${{ steps.v.outputs.version }}
+          path: ${{ runner.temp }}/dist/
+          retention-days: 30

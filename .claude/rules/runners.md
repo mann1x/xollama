@@ -65,6 +65,15 @@ paths:
   load failed on a host without CUDA 13.0's toolkit (bug-411, hidden on
   solidPC by a build tree with no payload NVRTC). Guard:
   `TestTheRunnersLaunchEnvironmentCarriesTheNVRTCDirectory`.
+- **Every platform** (owner, 2026-12-15): a runner ships for linux-amd64,
+  linux-arm64, windows-amd64 and darwin-arm64 unless the engine cannot run
+  there, measured (it does not build or does not load), named with the
+  reason in `scripts/runners/<name>/unsupported`. Upstream shipping no
+  binary for a platform is not a reason: build it from the tag.
+  `.github/workflows/runner-build.yaml` builds each platform on its own
+  hosted machine when `scripts/runners/<name>/` changes on dev;
+  `scripts/runners/package.sh` makes one archive per platform, every one
+  with the same manifest. G13 runs on each platform before publishing.
 - **Publishing a runner release**: `--latest=false` (install.sh reads
   `releases/latest`), `--target` a commit whose `discord-announce.yaml` skips
   non-`v*` tags; the updater reads 100 releases per page, `runners.Feed`
@@ -101,8 +110,9 @@ paths:
   (`Store.Updates`, `updateRunners`) installs the newest published version
   beside the old one and moves an `--active` choice to it
   (`TestUpdateMovesARunnerToItsNewestRelease`). Publishing a new version:
-  `scripts/runners/update.sh` (report, `--build DIR`, `--publish DIR`; each
-  runner's `scripts/runners/<name>/upstream` names its repository).
+  `scripts/runners/update.sh` (report, `--bump`, `--fetch DIR`, `--publish DIR`;
+  each runner's `scripts/runners/<name>/upstream` names its repository and
+  `version` the version built).
 - **No silent fallback**: a runner that is not installed, or whose backends
   do not match the load's GPUs, refuses the load by name
   (`customLaunchPlan`). A manifest claims only what that version serves,

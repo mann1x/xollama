@@ -362,20 +362,33 @@ naming the upstream and how this build was made) and `sha256sum.txt`. Every
 release cycle starts by checking each published runner against its upstream
 (`docs/protocols/RELEASE.md`).
 
-A runner xOllama publishes has a directory `scripts/runners/<name>/`: its
-build recipe `package.sh`, `runner.json.in` and `upstream` (the upstream
-GitHub repository, and on a second line its release tag prefix when that is
-not `v`: Magnitude's tags are `@magnitudedev/cli@<version>`). `scripts/runners/update.sh` is the round:
+A runner xOllama publishes is built for every platform xOllama ships on,
+`linux-amd64`, `linux-arm64`, `windows-amd64` and `darwin-arm64`, unless the
+engine cannot run on one; such a platform is named, with the reason, in
+`scripts/runners/<name>/unsupported` and in the release's `CREDITS.md`.
+
+Its directory `scripts/runners/<name>/` holds `version` (the upstream
+version built), `upstream` (the upstream GitHub repository, and on a second
+line its release tag prefix when that is not `v`: Magnitude's tags are
+`@magnitudedev/cli@<version>`), `build.sh` (one platform, on that platform's
+host), `runner.conf` (the executable's path per platform, the licence file,
+the credit's head) and `runner.json.in`. `.github/workflows/runner-build.yaml`
+builds it on one GitHub-hosted machine per platform when a change to its
+directory reaches `dev`, and `scripts/runners/package.sh` puts the builds
+into one archive per platform, every one with the same manifest naming every
+platform's executable. `scripts/runners/update.sh` is the round:
 
 ```sh
-scripts/runners/update.sh                      # each runner: upstream's newest release against ours
-scripts/runners/update.sh --build DIR [name]   # package each newer version into DIR/<name>/dist
-scripts/runners/update.sh --publish DIR [name] # publish it as runner-<name>-<version>
+scripts/runners/update.sh                      # each runner: upstream's newest release, the version built, the one published
+scripts/runners/update.sh --bump [name]        # move <name>/version to upstream's newest (commit and push to build it)
+scripts/runners/update.sh --fetch DIR [name]   # download the built archives into DIR/<name>/dist
+scripts/runners/update.sh --publish DIR [name] # publish them as runner-<name>-<version>
 ```
 
-Between `--build` and `--publish`, set the manifest's `architectures` and
+Between the bump and `--publish`, set the manifest's `architectures` and
 `inline_reasoning` to what the new version serves (checked on real GGUFs) and
-run G13 on the built archive. The release shares the repository with
+run G13 on every platform's archive. Publishing a version already released
+replaces its assets and notes, which is how a platform is added to it. The release shares the repository with
 xOllama's own, so `--publish` makes it so that nothing reads it as one:
 
 - `--latest=false`: `scripts/install.sh` downloads from `releases/latest`.

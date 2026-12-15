@@ -8,18 +8,7 @@
     "file": "LICENSE.md",
     "credit": "Uses RustingStrata by Vasyl Trefilov."
   },
-  "files": [
-    {
-      "platform": "linux-amd64",
-      "path": "rustingstrata",
-      "sha256": "@SHA_LINUX_AMD64@"
-    },
-    {
-      "platform": "windows-amd64",
-      "path": "rustingstrata.exe",
-      "sha256": "@SHA_WINDOWS_AMD64@"
-    }
-  ],
+  "files": @FILES@,
   "backends": [
     "cuda",
     "vulkan",
