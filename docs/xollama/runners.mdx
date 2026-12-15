@@ -19,7 +19,7 @@ NAME           KIND     VERSION        PROTOCOL      BACKENDS                JOB
 opencoti       builtin  2612111329001  llama-server  cpu cuda cuda12 vulkan  chat,completion,embedding,tokenize  -
 llamacpp       builtin  b12973         llama-server  cpu cuda cuda12 vulkan  chat,completion,embedding,tokenize  -
 mlx            builtin  6a4891e5bc7e   -             cuda                    chat,completion,embedding           -
-rustingstrata  custom   1.8.4          openai-chat   cuda vulkan hip         chat,tokenize                       1
+rustingstrata  custom   1.8.5          openai-chat   cuda vulkan hip         chat,tokenize                       1
 ```
 
 A backend shown as `-vulkan` is turned off, and `cuda?` means its files are
@@ -173,7 +173,7 @@ What to expect on it:
 - It renders the model's chat template itself and returns reasoning and tool
   calls already parsed. xOllama's own template, parser, think budget and
   generation notices do not apply.
-- On Raon, it returns the reasoning inside the answer text (1.8.2 and 1.8.4). xOllama's shim
+- On Raon, it returns the reasoning inside the answer text (1.8.2 to 1.8.5). xOllama's shim
   moves it back to the thinking channel (see "How xOllama talks to it").
 - Raw `/api/generate` and embeddings are refused by name: it has no raw-prompt
   or embedding route.
@@ -199,18 +199,33 @@ standalone engine, `magnitude-engine`, built from the release's tag, as
 - **Linux x86-64 only, glibc 2.34 or newer** (RHEL 9, Ubuntu 22.04, Debian
   12): the engine needs it, upstream's build too. On an older system the
   runner does not start.
-- **It claims nothing.** On an RTX 3090, 320 tokens, Muse-Glimmer-30B
-  UD-Q4_K_XL runs at 24.2 tok/s on it against 26.7 on stock llama.cpp, and
-  Qwen3.5-4B Q6_K at 88 against opencoti's 94.5. Pin a model to it with
-  `--engine magnitude`. Its model families: Qwen 3.5 and Qwen4exp, Gemma 4,
+- **It needs xOllama `0.40.22-xollama.2` or newer.** Earlier releases never
+  see it ready and time its loads out.
+- **It claims nothing; pin a model to it** with `--engine magnitude`. On an
+  RTX 3090, 320 tokens, temperature 0:
+
+  | Model | Magnitude 0.3.31 | Built-in |
+  |---|---|---|
+  | Qwen4-35B-A3B Q4_K_M (32.9 GB, over the card) | 83.3 to 83.9 tok/s, prefill 655 | opencoti 64.3 to 64.6, prefill 890 |
+  | Qwen3.5-4B Q6_K | 88 | opencoti 94.5 |
+  | Muse-Glimmer-30B UD-Q4_K_XL | 24.2 | stock llama.cpp 26.7 |
+
+  On Qwen4 it decodes about 30% faster than opencoti and reads the prompt
+  about a quarter slower; opencoti serves Qwen4 itself, so only a pin sends
+  it there. Its model families: Qwen 3.5 and Qwen4exp, Gemma 4,
   Llama, LFM2 and LFM3, Nemotron-H, Muse Glimmer, DeepSeek 4.1, GLM-5 Next,
   Inkling 2 and Ergo.
-- **The first load of a model tunes its kernels**: about three minutes for
-  either model above, then 17 to 32 seconds. The tuning is kept in the
+- **The first load of a model tunes its kernels**: three to four minutes for
+  the models above, then 17 to 48 seconds. The tuning is kept in the
   runner's state directory; `xollama runners modify magnitude --reset` deletes
   it. A load at another context may tune again.
 - It uses one GPU. On CUDA that is the load's GPU; on Vulkan it is the first
   discrete GPU the engine finds.
+- It refuses a GGUF whose `split.*` keys are inconsistent, "artifact is
+  invalid: inconsistent GGUF split metadata": a file merged by llama.cpp's
+  `gguf-split --merge` keeps `split.count = 0` and is refused. Remove the
+  three keys (`gguf_new_metadata.py --remove-metadata split.no
+  --remove-metadata split.count --remove-metadata split.tensors.count`).
 - It renders the chat template itself and returns reasoning and tool calls
   already parsed, as RustingStrata does. Raw `/api/generate` and embeddings
   are refused by name.
@@ -229,7 +244,7 @@ a loopback port that xOllama picks, and it is described by a manifest,
 {
   "schema": 1,
   "name": "rustingstrata",
-  "version": "1.8.4",
+  "version": "1.8.5",
   "protocol": "openai-chat",
   "upstream": "https://github.com/RustingStudio/RustingStrata",
   "license": {"file": "LICENSE.md", "credit": "Uses RustingStrata by Vasyl Trefilov."},
