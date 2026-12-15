@@ -5,6 +5,25 @@ release tags, measurements) and what is left. The fixed sections below the
 entries are rewritten in place so they always describe *now*. Plans are
 indexed in [`plans/MASTER_PLAN.md`](plans/MASTER_PLAN.md).
 
+> **2026-12-15 — `v0.40.22-xollama.3` impact analysis (owner 15:16: "r31 release is not so close, cut v0.40.22-xollama.3 with all the fixes").**
+> - A re-release of `.2` on the same upstream (the fork is still on `v0.40.22-thinkbudget`), llama.cpp b13085, runtime pins and opencoti c14 r30, all unchanged.
+> - Diff `origin/main..origin/dev` (main = `.2`), Go paths:
+>   - `llm/runner_custom_nvrtc.go` and `llm/runner_custom.go`, with tests (bug-414). On Windows a runner taking `{nvrtc}` gets the payload's plain `nvrtc64_130_0.dll`, never the `.alt` variant, and the NVRTC folder goes first on `PATH`. Every RustingStrata CUDA load on Windows failed on `.2`.
+>   - `runners/install.go` and `runners/store_test.go` (bug-413). `VerifyDir` checks only the host platform's rows.
+>   - `llm/runner_custom_memory.go` plus one marked `runners` line in `llm/llama_server.go` `MemorySize`: a custom runner given no GPU reports no VRAM.
+>   - Rows: custom runners → G13; `llm/` → G3, G4, G8. `scripts/runners/`, `.github/workflows/runner-build.yaml` and `scripts/gates/windows-runners.ps1` → G13. Docs and records → G1. Always: G1, G2, G12.
+> - Blast radius:
+>   - Only custom runners: the launch environment of a runner whose manifest takes `{nvrtc}` (RustingStrata), the installer's sha256 check, and `ps`/`size_vram` for a runner with no GPU.
+>   - Opencoti and stock launches, the scheduler and placement are not touched: `runnerOnCPU` is false for every built-in engine.
+>   - G3, G4 and G8 run because the `llm/` row names them, expecting no change.
+> - Targeted check (G13 on eleven2go, from the draft installer):
+>   - The pathological input: RustingStrata 1.8.5 on the 3090 CUDA, which failed on `.2`.
+>   - Controls: Magnitude 0.3.31 (no `{nvrtc}`) and opencoti on the same card.
+>   - Also: the published per-platform archives install through `runners add` with the fixed `VerifyDir`.
+> - Not run: G5 (no council path), G6 (no media path), G7 (engine pin unchanged), G9 (no `app/` path), G10 (no image path; G12 checks both images), G11 (no macOS build path).
+> - Runner round: RustingStrata 1.8.5 is current. Magnitude's upstream is at 0.3.33 (0.3.31 published). Its round (bump, build on all four platforms, G13, publish) runs on its own after `.3`, as a separate runner release, not part of this one.
+> - Security check on `ebb5fc357`: Dependabot 131 open (no delta), govulncheck 0 (toolchain go1.26.12), no alert on a fork-changed line; snapshot committed.
+
 > **2026-12-15 — Windows: a runner's NVRTC is the plain one, its folder on PATH; runner platforms measured.**
 > - G13 on eleven2go (`scripts/gates/windows-runners.ps1`, new): RustingStrata's CUDA loads failed on the released `.2` with "failed to open nvrtc-builtins.alt64_130.dll". `payloadNVRTC` took the first `nvrtc64_*.dll` in glob order, `nvrtc64_130_0.alt.dll`, whose builtins the payload does not ship. Fixed: the `.alt` variant is skipped, and on Windows the NVRTC folder goes first on the runner's `PATH` (`withNVRTCDirOn`); guards fail without each half. With the fix 170.5 tok/s on the 3090 (opencoti 160.1, Magnitude 147.4). Users on `.2` keep the failure until a re-release carries it.
 > - RustingStrata's Vulkan on the RX 9070 XT: 7.1 tok/s, then a lost device and a GPU watchdog reset on the tool-call request; upstream's, reported to the owner.
