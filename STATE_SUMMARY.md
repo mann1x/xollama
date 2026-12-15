@@ -5,6 +5,11 @@ release tags, measurements) and what is left. The fixed sections below the
 entries are rewritten in place so they always describe *now*. Plans are
 indexed in [`plans/MASTER_PLAN.md`](plans/MASTER_PLAN.md).
 
+> **2026-12-15 — Windows: a runner's NVRTC is the plain one, its folder on PATH; runner platforms measured.**
+> - G13 on eleven2go (`scripts/gates/windows-runners.ps1`, new): RustingStrata's CUDA loads failed on the released `.2` with "failed to open nvrtc-builtins.alt64_130.dll". `payloadNVRTC` took the first `nvrtc64_*.dll` in glob order, `nvrtc64_130_0.alt.dll`, whose builtins the payload does not ship. Fixed: the `.alt` variant is skipped, and on Windows the NVRTC folder goes first on the runner's `PATH` (`withNVRTCDirOn`); guards fail without each half. With the fix 170.5 tok/s on the 3090 (opencoti 160.1, Magnitude 147.4). Users on `.2` keep the failure until a re-release carries it.
+> - RustingStrata's Vulkan on the RX 9070 XT: 7.1 tok/s, then a lost device and a GPU watchdog reset on the tool-call request; upstream's, reported to the owner.
+> - Mac and Pi checks repeated on the archives to be published (the first runs had an earlier CI build's bytes): Magnitude Metal 185.7 tok/s; arm64 installs of both, Magnitude CPU 10.8 tok/s.
+
 > **2026-12-15 — Runner archives: one platform per manifest; G13's model store standing.**
 > - G13 on the CI builds (linux-amd64) refused both runners at install: `VerifyDir` checked every manifest row whose file exists, and the linux-amd64, linux-arm64 and darwin-arm64 builds share a path (`bin/magnitude-engine`, `rustingstrata`), so the host's binary was checked against another platform's sha256. Fixed twice: `scripts/runners/package.sh` writes each archive's manifest with only its platform's row (works with the released `.2` client), and `VerifyDir` checks only the host's rows (guard `TestAnotherPlatformsRowAtTheSamePathIsNotChecked`, fails without it). The Mac and Pi checks had passed on hand-made one-row manifests.
 > - `update.sh --fetch` died with SIGPIPE (141) under pipefail when the artifact was not in the last run it listed; the search loop now stops at its first match.

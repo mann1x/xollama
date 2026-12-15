@@ -167,6 +167,11 @@ GPU xOllama finds there (CUDA on Grace or GB10; not measured, there is none
 here): on a Raspberry Pi 5 xOllama finds no GPU and the load is refused by
 name, since RustingStrata has no CPU backend. Not macOS: it has no Metal
 backend (on upstream's roadmap), and xOllama offers only Metal on a Mac.
+On Windows its CUDA loads need an xOllama newer than `v0.40.22-xollama.2`,
+which handed it an NVRTC whose builtins the install does not ship ("failed
+to open nvrtc-builtins.alt64_130.dll"); with the fix it runs a Qwen3.5-4B at
+170 tok/s on an RTX 3090. Its Vulkan backend on an RX 9070 XT ran at 7 tok/s
+and lost the device under a tool call (December 2026): use CUDA.
 
 It serves other architectures too (Qwen3 through Qwen4, Gemma 4, Flint): pin
 those models to it with `--engine rustingstrata`. MiniCPM5 (`minicpm5_moe`) is

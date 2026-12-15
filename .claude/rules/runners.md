@@ -58,9 +58,15 @@ paths:
   stock llama.cpp `applyDraftDefault` (`llm/engine_draft_default.go`) applies
   the server default, and opencoti is never forced one (owner, 2026-12-13).
 - **`{nvrtc}` brings its directory** (`withNVRTCDir`, `runnerEnv` in
-  `llm/runner_custom_nvrtc.go`): on Linux the payload's `cuda_v13` goes first
-  on the runner's `LD_LIBRARY_PATH`, only when the manifest takes `{nvrtc}`
-  (`Manifest.TakesNVRTC`) and an NVRTC was found. libnvrtc opens
+  `llm/runner_custom_nvrtc.go`): the payload's `cuda_v13` goes first on the
+  runner's `LD_LIBRARY_PATH` (Linux) or `PATH` (Windows, any case of the
+  name), only when the manifest takes `{nvrtc}` (`Manifest.TakesNVRTC`) and
+  an NVRTC was found. `payloadNVRTC` never hands over NVIDIA's `.alt`
+  variant: the Windows payload ships `nvrtc64_130_0.alt.dll` (sorted first)
+  without the `nvrtc-builtins.alt64_130.dll` it opens, and every RustingStrata
+  CUDA load on Windows failed (eleven2go, 2026-12-15; guards
+  `TestThePayloadsNVRTCIsNotTheAltVariant`,
+  `TestARunnerOnWindowsFindsTheBuiltinsThroughPath`). libnvrtc opens
   `libnvrtc-builtins.so.13.0` by name with no RUNPATH; without it every CUDA
   load failed on a host without CUDA 13.0's toolkit (bug-411, hidden on
   solidPC by a build tree with no payload NVRTC). Guard:
