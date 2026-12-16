@@ -79,7 +79,7 @@ Upstream's MIT licence and copyright stay exactly as they are.
 ## The desktop app
 
 A stock Ollama's tray usually runs beside xOllama's, so everything Windows
-shows names xOllama: the tray tooltip, its menu ("Open xOllama", "Quit
+shows names xOllama: the tray tooltip (with the version, `xOllama v0.40.22-xollama.3`), its menu ("Open xOllama", "Quit
 xOllama"), the first-run and update notifications, the window title and the
 UI's text. The icons are xOllama's own. The tray window class is
 `xOllamaClass`: with upstream's `OllamaClass`, xOllama started after a stock
