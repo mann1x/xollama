@@ -11,6 +11,7 @@ indexed in [`plans/MASTER_PLAN.md`](plans/MASTER_PLAN.md).
 > - G13, the targeted check: **RustingStrata 1.8.5 on the 3090 CUDA loads and serves at 170 tok/s** (every such load failed on `.2`, bug-414), think and tool call right; Magnitude CUDA 149 / Vulkan 128, opencoti 159. RustingStrata's Vulkan on the 9070 XT still loses the device on a tool call (upstream's, reported).
 > - G12 on the published files: 14 sums OK, both binaries name `.3`, `install.sh` in a clean container 254.6 to 256.1 tok/s on the 3090, image amd64 + arm64, on dietpi5 opencoti 10.7 to 11.3 / stock 10.8 to 11.3, speech 3/3.
 > - eleven2go was borrowed from opencoti's op-448 (r31 Qwen4 work), 20:26 to 20:52, and handed back (mail #2894). Left: Magnitude 0.3.33's runner round, on its own.
+> - 2026-12-16 09:24 (owner: "yes move it to .3"): solidPC `ollama.service` (11434) from `.2` to `.3` (`/srv/ml/xollama-phase2/solidpc-swap-0.40.22.3.sh`, the release's base, opencoti and mlx tarballs, sums OK): `/api/xollama` 0.40.22-xollama.3, `mistral` 512 tokens 87.7 / 88.0 tok/s, 33/33 on the 3090 on opencoti; backup `.bak-20261216-092429` kept, `.bak-20261215-083050` removed. `:latest` docker-release 49641246328 succeeded (amd64 + arm64).
 
 > **2026-12-15 — `v0.40.22-xollama.3` impact analysis (owner 15:16: "r31 release is not so close, cut v0.40.22-xollama.3 with all the fixes").**
 > - A re-release of `.2` on the same upstream (the fork is still on `v0.40.22-thinkbudget`), llama.cpp b13085, runtime pins and opencoti c14 r30, all unchanged.
