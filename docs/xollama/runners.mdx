@@ -219,10 +219,21 @@ XOLLAMA {"version": 13, "engine": "ternarynet", "placement": {"cpu_tensors": ["p
   opencoti load is refused.
 
 A GGUF with weight types neither opencoti nor stock llama.cpp has is stored
-as usual: each such tensor is sized by where the next one starts. Loading it
-anywhere but a runner is refused, naming the types. A runner that lists its
-`--tensor-type`s is held to them; a GGUF of another build's types is refused
-on it too.
+as usual: each such tensor is sized by where the next one starts. A
+llama.cpp runner that lists every one of those types (`--tensor-type`) serves
+the model with no engine named, and the log says so at Warn; the first such
+runner in the claim order wins. Type ids collide between forks, so a runner
+listing only some of them never takes the model. With no such runner the load
+is refused, naming the types. A runner that lists its `--tensor-type`s is held
+to them; a GGUF of another build's types is refused on it too.
+
+Both settings are rows of `xollama tweak model` too: `--cpu-tensors
+per_layer_token_embd` and `--runner-settings kv_tail_tokens=256` (comma
+separated, a clearing word such as `none` removes them).
+
+When xOllama decides whether another model must be unloaded first, a fork's
+KV cache is priced at its own types' bits (kvarn3 at 3.375, not 16), and the
+placement's host tensors are left out.
 
 ### Measured
 
@@ -236,11 +247,12 @@ other), 2026-12-16, both forks built from source for sm_86 and added with
 | Qwen3.5-9B Q4_K_M, Bartowski-SINQ | BeeLlama v0.5.1 | kvarn3 | 63.6 tok/s | 5.9 GB |
 | same | BeeLlama v0.5.1 | q6_0, `kv_tail_tokens` 256 | 64.6 tok/s | 6.2 GB |
 | same | opencoti (pinned, control) | default | 110.6 tok/s | 7.2 GB |
-| T-Qwen4-35B-A3B (ternary), table in host memory | TernaryNet `t-qwen4-v1.1` | f16 | 120.9 tok/s | 9.4 GB |
+| T-Qwen4-35B-A3B (ternary), table in host memory | TernaryNet `t-qwen4-v1.1` | f16 | 120.9 tok/s | 9.7 GB |
 
-The same T-Qwen4 with no engine named is refused before any engine starts:
-"this GGUF has tensor types 64, 66, 67, 68, which neither opencoti nor stock
-llama.cpp has". Both builds lack one flag xOllama's llama-server has,
+The same T-Qwen4 with no engine named is served by TernaryNet, which lists
+its tensor types (120.7 tok/s); before the runner is added it is refused
+before any engine starts: "this GGUF has tensor types 64, 66, 67, 68, which
+neither opencoti nor stock llama.cpp has". Both builds lack one flag xOllama's llama-server has,
 `--reasoning-budget-scope`, which is dropped from their command line with a
 warning.
 

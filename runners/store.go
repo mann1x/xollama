@@ -250,6 +250,12 @@ func (r Registry) Enabled(m Manifest) []string {
 // engine covers: the first active runner, in claim order, that claims it,
 // has claims on, and has a backend on among the ones the load can use.
 func (s *Store) Claimant(arch string, usable []string) (Installed, bool) {
+	return s.claimant(usable, func(m *Manifest) bool { return m.Claims(arch) })
+}
+
+// claimant is the first runner in claim order that wants a model and can use
+// one of the usable backends.
+func (s *Store) claimant(usable []string, wants func(*Manifest) bool) (Installed, bool) {
 	r, err := s.LoadRegistry()
 	if err != nil {
 		return Installed{}, false
@@ -267,7 +273,7 @@ func (s *Store) Claimant(arch string, usable []string) (Installed, bool) {
 			continue
 		}
 		in, err := s.Active(n)
-		if err != nil || !in.Manifest.Claims(arch) {
+		if err != nil || !wants(&in.Manifest) {
 			continue
 		}
 		if slices.ContainsFunc(r.Enabled(in.Manifest), func(b string) bool { return slices.Contains(usable, b) }) {

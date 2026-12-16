@@ -138,7 +138,9 @@ placement keeps in host memory are not counted as VRAM.
 | 5 | Live: BeeLlama v0.5.1 from source (kvarn3, q6_0 KV, a SINQ GGUF); TernaryNet qwen4 from source (T-Qwen4-35B-A3B, table on CPU), 512 tokens on the 3090 | passed 2026-12-16: Bee kvarn3 63.6 tok/s, q6_0 64.6 (opencoti control 110.6), T-Qwen4 120.9 tok/s at 9.4 GB; the unpinned T-Qwen4 refused by name; 0 ERROR lines. Found and fixed on the way: BeeLlama's repeated `CUDA0 model` line (ps said 584 MB, now 5.9 GB, `sumRepeatedBuffer`), a server-wide KV type a fork lacks now falls back as on stock, a split GGUF needs `FROM` with a shard wildcard |
 | 6 | Docs (`docs/xollama/runners.mdx`), rule, Registry rows | done 2026-12-16 |
 
-Later: upstream's buffer accounting drops a second `llama_kv_cache` run (T-Qwen4's indexer cache, 80 MiB, replaces the 320 MiB attention cache in `ps`; stock llama.cpp reads it the same way, so it is upstream's to fix, not a runner's); a model claimed by its tensor types (a runner listing every unknown type of a GGUF serves it with no pin; needs a per-model cache, since `runnerClaim` reads no disk), `tweak model` rows for `runner_settings` and `placement` (a Modelfile `XOLLAMA` line sets them now), and the declared KV bits in the stock prediction.
+| 7 | The follow-ups (task xo-57) | done 2026-12-16: a model claimed by its tensor types (`typeClaim`); `tweak model` rows `cpu-tensors` and `runner-settings`; a fork's KV bits in the stock prediction (`ForkKVSavings`: BeeLlama kvarn3 predicted 7.4 GiB, was 10.6, takes 5.5); an indexer's KV cache counted beside the attention cache on opencoti and forks (`indexer-kv` hook: T-Qwen4 `ps` 9.7 GB, was 9.4; opencoti c14 was 160 MiB low on qwen4exp). Live: the unpinned T-Qwen4 served by TernaryNet at 120.7 tok/s, refused by name before the runner is added |
+
+Not done: opencoti's two `CPU_Mapped model` lines of a split model (shard 1, then the table) still overwrite each other in the host total (host memory, not VRAM; upstream's per-key reading).
 
 Out of scope: downloading a fork's binaries for the user (xOllama does not run
 third-party builds it has not been pointed at), forks that change llama-server's

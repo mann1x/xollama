@@ -32,7 +32,7 @@ func unknownTypesRefusal(types []int, fork *llamaCppLaunch) error {
 		return nil
 	}
 	if fork == nil {
-		return fmt.Errorf("this GGUF has tensor types %s, which neither opencoti nor stock llama.cpp has: a llama.cpp fork made it; add that fork (xollama runners add --llama-cpp <its llama-server>) and pin the model to it (xollama tweak model --engine <runner>)", typeList(types))
+		return fmt.Errorf("this GGUF has tensor types %s, which neither opencoti nor stock llama.cpp has: a llama.cpp fork made it; add that fork listing them (xollama runners add --llama-cpp <its llama-server> --tensor-type ID=NAME ...) and it serves the model, or pin the model to it (xollama tweak model --engine <runner>)", typeList(types))
 	}
 	// A runner that lists no types is trusted: the model was pinned to it.
 	if len(fork.build.TensorTypes) == 0 {

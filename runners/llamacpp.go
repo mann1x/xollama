@@ -474,3 +474,41 @@ func (s ModelSetting) rangeText() string {
 	}
 	return "[" + lo + ", " + hi + "]"
 }
+
+// ListsTypes reports whether the build lists every one of types.
+func (l LlamaCpp) ListsTypes(types []int) bool {
+	if len(types) == 0 || len(l.TensorTypes) == 0 {
+		return false
+	}
+	for _, t := range types {
+		if !slices.ContainsFunc(l.TensorTypes, func(x TensorTypeID) bool { return x.ID == t }) {
+			return false
+		}
+	}
+	return true
+}
+
+// ListsTensorTypes reports, from the snapshot, whether any installed
+// llama.cpp runner lists tensor types: only then is a model's GGUF worth
+// reading for a claim by type.
+func (s *Store) ListsTensorTypes() bool {
+	for _, v := range s.view().vers {
+		if v.Manifest.LlamaCpp != nil && len(v.Manifest.LlamaCpp.TensorTypes) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// TypeClaimant is the first llama.cpp runner, in claim order, that lists
+// every one of a GGUF's tensor types neither opencoti nor stock llama.cpp
+// has. Type ids collide between forks and builds, so only a runner listing
+// all of them is taken, never one listing some.
+func (s *Store) TypeClaimant(types []int, usable []string) (Installed, bool) {
+	if len(types) == 0 {
+		return Installed{}, false
+	}
+	return s.claimant(usable, func(m *Manifest) bool {
+		return m.Protocol == ProtocolLlamaCpp && m.LlamaCpp != nil && m.LlamaCpp.ListsTypes(types)
+	})
+}

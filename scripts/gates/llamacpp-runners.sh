@@ -72,14 +72,20 @@ if [ -n "${BEE:-}" ]; then
 fi
 
 if [ -n "${TNET:-}" ]; then
+  T="$MODELS/t-qwen4-35b-a3b"
+  printf 'FROM %s\nXOLLAMA {"version":13,"flash_attention":"on","placement":{"cpu_tensors":["per_layer_token_embd"]}}\n' \
+    "$T/T-Qwen4-35B-A3B-*-of-00002.gguf" > "$W/Modelfile.tq0"
+  as create tqwen4-plain -f "$W/Modelfile.tq0" || exit 1
+  echo "### T-Qwen4, no engine, no runner listing its types: refused by name"
+  gen tqwen4-plain "Hello"
   echo "### TernaryNet: add"
   as runners add --llama-cpp "$TNET" --name ternarynet --yes \
      --tensor-type 60=p5_0 --tensor-type 63=t3_1 --tensor-type 64=p5_1 --tensor-type 65=u9_1 \
      --tensor-type 66=u27_1 --tensor-type 67=t3_2 --tensor-type 68=u81_1 --tensor-type 69=t3_3 || exit 1
-  T="$MODELS/t-qwen4-35b-a3b"
-  echo "### T-Qwen4 with no engine: refused by name"
-  printf 'FROM %s\n' "$T/T-Qwen4-35B-A3B-*-of-00002.gguf" > "$W/Modelfile.tq0"
-  as create tqwen4-plain -f "$W/Modelfile.tq0" && gen tqwen4-plain "Hello"
+  echo "### T-Qwen4, no engine: claimed by ternarynet, which lists its tensor types"
+  gen tqwen4-plain "Explain how a hash map works, in detail." '"num_ctx":16384'
+  ps
+  unload tqwen4-plain
   echo "### T-Qwen4 on ternarynet, table in host memory"
   printf 'FROM %s\nXOLLAMA {"version":13,"engine":"ternarynet","flash_attention":"on","placement":{"cpu_tensors":["per_layer_token_embd"]}}\n' \
     "$T/T-Qwen4-35B-A3B-*-of-00002.gguf" > "$W/Modelfile.tq"

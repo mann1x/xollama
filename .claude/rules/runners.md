@@ -62,10 +62,17 @@ paths:
   path. Operator args are refused on the same flags `XOLLAMA_ENGINE_ARGS` is
   (`guardedFlags`, `runners/llamacpp.go`, mirrors `llm/engine_args.go`: keep
   the two lists together). Tensor types no engine of ours has: `fs/gguf` sizes
-  them by layout (`gguf-layout-size`), the load is refused by name unless the
-  model pins a llama.cpp runner (`unknownTypesRefusal`). `placement.cpu_tensors`
+  them by layout (`gguf-layout-size`), a llama.cpp runner listing every one of
+  them claims the model (`typeClaim`, `server/xollama_runner_type_claim.go`,
+  after the architecture check in `runnerClaim`: the GGUF is read once per
+  blob and only while some runner lists types, `ListsTensorTypes`; never a
+  runner listing some), else the load is refused by name
+  (`unknownTypesRefusal`). `placement.cpu_tensors`
   is `-ot <re>=CPU` on any non-opencoti load and comes off the stock eviction
-  prediction (`PlacementHostBytes`). Guards: `runners/llamacpp*_test.go`,
+  prediction (`PlacementHostBytes`), and so does what a fork's own KV bits save
+  on its f16 (`ForkKVSavings`, `llm/runner_llamacpp_estimate.go`). Tweak rows
+  `cpu-tensors` and `runner-settings` (`cmd/tweak/fields.go`, model only). A
+  repeated buffer line within a run is added on a fork (`sumRepeatedBuffer`). Guards: `runners/llamacpp*_test.go`,
   `llm/runner_llamacpp_test.go`, `fs/gguf/xollama_layout_test.go`. Live:
   `scripts/gates/llamacpp-runners.sh`.
 - **Draft length** (`draft_default`, `runners/draft.go`, `draft-default`

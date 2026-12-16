@@ -28,8 +28,11 @@ func runnerClaim(m *Model, cfg *xollama.Config) *xollama.Config {
 	}
 	// In memory first: most models end here.
 	arch := m.metadata.String("general.architecture")
-	if arch == "" || engineServesArch(arch) {
+	if arch == "" {
 		return cfg
+	}
+	if engineServesArch(arch) {
+		return typeClaim(m, cfg)
 	}
 	// Off means off: XOLLAMA_ENGINE=llamacpp is the vanilla A/B.
 	if envconfig.Var(engine.EnvSelector) == xollama.EngineLlamaCpp || runnerStore().Empty() {

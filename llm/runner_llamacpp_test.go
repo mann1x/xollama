@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	gguftest "github.com/ollama/ollama/internal/testutil/gguf"
 	"github.com/ollama/ollama/runners"
 	"github.com/ollama/ollama/types/xollama"
 )
@@ -126,8 +127,9 @@ func TestAPlacementKeepsTensorsInHostMemoryAndNeverOnOpencoti(t *testing.T) {
 	}
 }
 
-// installFork puts a llama.cpp runner named beellama in a store of its own.
-func installFork(t *testing.T) {
+// installFork puts a llama.cpp runner named beellama in a store of its own,
+// with the given cache types (f16 when none).
+func installFork(t *testing.T, types ...runners.CacheType) {
 	t.Helper()
 	src := t.TempDir()
 	exe := []byte("#!/bin/sh\n")
@@ -143,7 +145,7 @@ func installFork(t *testing.T) {
 		License:  runners.License{File: "LICENSE"},
 		Files:    []runners.File{{Platform: runners.HostPlatform(), Path: "llama-server", SHA256: hex.EncodeToString(sum[:])}},
 		Backends: []string{runners.BackendCPU, runners.BackendCUDA},
-		LlamaCpp: &runners.LlamaCpp{Flags: []string{"--model", "--port", "--ctx-size"}, CacheTypes: []runners.CacheType{{Name: "f16"}}},
+		LlamaCpp: &runners.LlamaCpp{Flags: []string{"--model", "--port", "--ctx-size"}, CacheTypes: append([]runners.CacheType{{Name: "f16", MilliBits: 16000}}, types...)},
 	}
 	data, _ := json.Marshal(m)
 	if err := os.WriteFile(filepath.Join(src, runners.ManifestFile), data, 0o644); err != nil {
@@ -182,6 +184,35 @@ func TestARepeatedBufferLineOnALlamaCppRunnerIsAdded(t *testing.T) {
 		}
 		if runner.memGPU != want {
 			t.Errorf("engine %q: GPU = %.2f MiB, want %.2f", engine, float64(runner.memGPU)/(1<<20), float64(want)/(1<<20))
+		}
+	}
+}
+
+// A fork's kvarn3 (3.375 bits) is priced as such, not at upstream's f16:
+// 32 blocks x 8 KV heads x 128 dims x 4096 cells x 2 bytes is 256 MiB per
+// half at f16, 54 MiB at kvarn3.
+func TestAForksCacheIsPricedAtItsOwnBits(t *testing.T) {
+	installFork(t, runners.CacheType{Name: "kvarn3", MilliBits: 3375, FlashAttention: true})
+	f := loadTestGGUF(t, gguftest.KV{
+		"general.architecture": "llama", "llama.block_count": uint32(32), "llama.embedding_length": uint32(4096),
+		"llama.attention.head_count": uint32(32), "llama.attention.head_count_kv": uint32(8),
+	})
+	half := uint64(32 * 8 * 128 * 4096 * 2)
+	fork := func(k, v string) LlamaServerConfig {
+		return LlamaServerConfig{Xollama: &xollama.Config{Engine: "beellama", KV: &xollama.KV{K: k, V: v}}}
+	}
+	for _, tc := range []struct {
+		name string
+		cfg  LlamaServerConfig
+		want uint64
+	}{
+		{"kvarn3 both", fork("kvarn3", "kvarn3"), 2 * (half * 12625 / 16000)},
+		{"f16 states nothing saved", fork("f16", "f16"), 0},
+		{"a type the record has no size for", fork("q6_0", "q6_0"), 0},
+		{"stock llama.cpp", LlamaServerConfig{Xollama: &xollama.Config{KV: &xollama.KV{K: "q8_0", V: "q8_0"}}}, 0},
+	} {
+		if got := ForkKVSavings(tc.cfg, f, 4096); got != tc.want {
+			t.Errorf("%s: saved %d, want %d", tc.name, got, tc.want)
 		}
 	}
 }

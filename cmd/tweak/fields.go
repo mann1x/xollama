@@ -1338,6 +1338,90 @@ var fields = []field{
 			return nil
 		},
 	},
+	{
+		name:  "cpu-tensors",
+		path:  "placement.cpu_tensors",
+		title: "Tensors kept in host memory — tensor-name patterns, comma separated",
+		help: "Each pattern is a regular expression over tensor names; the matching tensors\n" +
+			"stay in host memory (--override-tensor <pattern>=CPU) on stock llama.cpp and\n" +
+			"llama.cpp runners, and the eviction estimate does not count them as VRAM.\n" +
+			"T-Qwen4's per-layer table is per_layer_token_embd. opencoti places tensors\n" +
+			"itself, so a load it serves refuses a placement. Unset keeps every tensor\n" +
+			"where the engine puts it.",
+		kind:      kindText,
+		modelOnly: true,
+		blocked: func(c *xollama.Config) string {
+			if c.Engine == xollama.EngineOpencoti {
+				return "opencoti places tensors itself"
+			}
+			return ""
+		},
+		get: func(c *xollama.Config) string {
+			return orEmpty(c.Placement != nil, func() string { return strings.Join(c.Placement.CPUTensors, ",") })
+		},
+		set: func(c *xollama.Config, v string) error {
+			c.Placement = nil
+			if list := splitAnswer(v); len(list) > 0 {
+				c.Placement = &xollama.Placement{CPUTensors: list}
+			}
+			return nil
+		},
+	},
+	{
+		name:  "runner-settings",
+		path:  "runner_settings",
+		title: "llama.cpp runner settings — NAME=VALUE, comma separated",
+		help: "The settings the runner's operator approved when adding it (xollama runners\n" +
+			"add --model-setting; `xollama runners` lists them): a bool, a whole number in\n" +
+			"its range or one of its words, checked at load. Never a flag of the runner by\n" +
+			"itself: a model is pulled and run unread. Only for a model whose engine is a\n" +
+			"llama.cpp runner.",
+		kind:      kindText,
+		modelOnly: true,
+		quiet:     true,
+		blocked: func(c *xollama.Config) string {
+			if !xollama.IsCustomEngine(c.Engine) {
+				return "runner settings need the engine to be a llama.cpp runner"
+			}
+			return ""
+		},
+		get: func(c *xollama.Config) string {
+			parts := make([]string, 0, len(c.RunnerSettings))
+			for _, k := range c.SortedRunnerSettings() {
+				parts = append(parts, k+"="+c.RunnerSettings[k])
+			}
+			return strings.Join(parts, ",")
+		},
+		set: func(c *xollama.Config, v string) error {
+			c.RunnerSettings = nil
+			for _, kv := range splitAnswer(v) {
+				k, val, ok := strings.Cut(kv, "=")
+				if !ok || strings.TrimSpace(k) == "" {
+					return fmt.Errorf("runner setting %q: want NAME=VALUE", kv)
+				}
+				if c.RunnerSettings == nil {
+					c.RunnerSettings = map[string]string{}
+				}
+				c.RunnerSettings[strings.TrimSpace(k)] = strings.TrimSpace(val)
+			}
+			return nil
+		},
+	},
+}
+
+// splitAnswer reads a comma-separated answer, case kept (tensor patterns and
+// a runner's words are case-sensitive); "" and the clearing words give none.
+func splitAnswer(v string) []string {
+	if open(v) == "" {
+		return nil
+	}
+	var out []string
+	for _, p := range strings.Split(v, ",") {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 // orEmpty keeps every get func a one-liner without a nil check per field; a

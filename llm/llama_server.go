@@ -3894,6 +3894,9 @@ type memoryParsingWriter struct {
 	// lastDraft is whether the run of lines lastComponent began was the
 	// draft's; the rest of that run keeps it.
 	lastDraft bool
+	// indexerNext marks the KV lines after an indexer's marker as the
+	// indexer's own cache (llm/engine_indexer_kv.go).
+	indexerNext bool // xollama-hook: indexer-kv
 }
 
 type memoryBufferKey struct {
@@ -4061,6 +4064,9 @@ func (w *memoryParsingWriter) parseLineLocked(line []byte) {
 		w.lastComponent = ""
 		return
 	}
+	if w.noteIndexerKV(line) { // xollama-hook: indexer-kv
+		return
+	}
 	match := bufferSizeRegex.FindSubmatch(line)
 	if match == nil {
 		return
@@ -4079,7 +4085,7 @@ func (w *memoryParsingWriter) parseLineLocked(line []byte) {
 	}
 	key := memoryBufferKey{
 		model:     w.model,
-		component: string(match[1]),
+		component: w.indexerComponent(string(match[1]), kind), // xollama-hook: indexer-kv
 		backend:   string(match[2]),
 		kind:      kind,
 		stream:    string(match[4]),
