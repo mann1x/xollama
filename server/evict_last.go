@@ -56,7 +56,9 @@ func predictVRAM(req *LlmRequest, f *gguf.Model, gpus []ml.DeviceInfo, predicted
 	numCtxSeq := effectiveModelContext(req.opts.NumCtx, f, req.contextUnlocked(f, gpus))
 	predictedCtx = llm.PoolCellsFor(cfg, gpus, numCtxSeq, predictedCtx)
 	if !llm.EveryGroupOnOpencoti(cfg, gpus) {
-		return llm.PredictServerVRAM(req.model.ModelPath, f, predictedCtx) + slotCeilingVRAM(req, f, gpus, numParallel)
+		// A placement's host-memory tensors are not VRAM (llm.PlacementHostBytes).
+		vram := llm.PredictServerVRAM(req.model.ModelPath, f, predictedCtx)
+		return vram - min(llm.PlacementHostBytes(cfg, f), vram) + slotCeilingVRAM(req, f, gpus, numParallel)
 	}
 	numBatch := req.opts.NumBatch
 	if numBatch <= 0 {

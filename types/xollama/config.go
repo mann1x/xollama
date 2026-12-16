@@ -34,7 +34,7 @@ const MediaTypeImageJSON = "application/vnd.ollama.image.json"
 
 // SchemaVersion is the newest schema this build can read. It is NOT
 // necessarily what it writes: see requiredVersion.
-const SchemaVersion = 12
+const SchemaVersion = 13
 
 // SchemaVersionBase is the version that expresses everything except the fields
 // added in v2 (kv.unified, kv.residency_mode), v3 (devices) and v4 (council).
@@ -54,6 +54,12 @@ type Config struct {
 	// upstream llama.cpp's loader rejects, so a model shipping one has to say
 	// so rather than fail at load with a vector range check.
 	Engine string `json:"engine,omitempty"`
+
+	// RunnerSettings are a llama.cpp runner's own flags, by the names its
+	// operator approved (runner_settings.go). Placement keeps tensors in host
+	// memory on stock llama.cpp and llama.cpp runners.
+	RunnerSettings map[string]string `json:"runner_settings,omitempty"`
+	Placement      *Placement        `json:"placement,omitempty"`
 
 	// Draft carries drafter settings that have no api.Options equivalent.
 	Draft *Draft `json:"draft,omitempty"`
@@ -468,6 +474,9 @@ func (c *Config) Validate() error {
 	if err := c.validateLoop(); err != nil {
 		return err
 	}
+	if err := c.validateRunnerSettings(); err != nil {
+		return err
+	}
 	// A pool is a shared prefix between requests the engine knows are
 	// different conversations, so it has nothing to key on without affinity.
 	// Refuse the combination at create time rather than serving a model whose
@@ -617,6 +626,11 @@ func (c *Config) requiredVersion() int {
 	// 400 for a model whose publisher attached them.
 	// An older build would drop loop and run a looped adapter at its own
 	// pass count, or as a LoRA, not as the publisher stated.
+	// An older build would drop a runner's settings and the placement and
+	// load the model with neither: a table meant for host memory in VRAM.
+	if c.setsRunnerSettings() {
+		return 13
+	}
 	if !c.Loop.IsZero() {
 		return 12
 	}
@@ -706,7 +720,8 @@ func (c *Config) IsZero() bool {
 		(c.Session == nil || (c.Session.Affinity == nil && c.Session.Pool == nil && c.Session.MaxPools == 0 && c.Session.ClientPools == 0)) &&
 		c.Devices.IsZero() &&
 		c.Council.IsZero() &&
-		c.Media.IsZero()
+		c.Media.IsZero() &&
+		!c.setsRunnerSettings()
 }
 
 // The closed sets, exported so a tool that ASKS for one of these values offers

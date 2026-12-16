@@ -315,6 +315,12 @@ func prune(c *xollama.Config) {
 	if c.Loop.IsZero() {
 		c.Loop = nil
 	}
+	if c.Placement.IsZero() {
+		c.Placement = nil
+	}
+	if len(c.RunnerSettings) == 0 {
+		c.RunnerSettings = nil
+	}
 	if c.Devices.IsZero() {
 		c.Devices = nil
 	}

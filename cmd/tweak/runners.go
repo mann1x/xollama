@@ -28,6 +28,7 @@ func RunnersCommand(opts Options) *cobra.Command {
   xollama runners add rustingstrata@1.8.2      one version
   xollama runners add --file runner.tar.zst    a local archive (.tar.zst, .tar.gz, .zip)
   xollama runners add --dir ./my-runner        a local directory with a runner.json
+  xollama runners add --llama-cpp ~/beellama/build/bin   a llama.cpp fork of your own: probed, then a few questions
   xollama runners update [--check]             every installed runner to its newest release
   xollama runners modify rustingstrata --disable vulkan
   xollama runners modify rustingstrata --active 1.8.2 --reset
@@ -52,6 +53,12 @@ because the pinned opencoti does not yet, ahead of stock llama.cpp.`,
 		Short: "Install a runner from xOllama's releases, an archive or a directory",
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if lc, _ := cmd.Flags().GetString("llama-cpp"); lc != "" {
+				if len(args) > 0 {
+					return errors.New("--llama-cpp takes its name from --name, not an argument")
+				}
+				return runAddLlamaCpp(cmd, opts, lc)
+			}
 			req := api.RunnersRequest{Action: api.RunnerAdd}
 			file, _ := cmd.Flags().GetString("file")
 			dir, _ := cmd.Flags().GetString("dir")
@@ -84,6 +91,7 @@ because the pinned opencoti does not yet, ahead of stock llama.cpp.`,
 	add.Flags().String("dir", "", "Install from a local directory holding runner.json")
 	add.Flags().Bool("force", false, "Replace the version if it is installed")
 	add.Flags().Bool("prerelease", false, "Without a version: take the newest pre-release too")
+	addLlamaCppFlags(add)
 
 	update := &cobra.Command{
 		Use:   "update [name]",

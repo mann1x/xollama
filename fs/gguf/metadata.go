@@ -53,6 +53,10 @@ func ReadFileMetadata(path string, maxArraySize int) (_ *Metadata, err error) {
 	if err := f.validateTensorData(); err != nil {
 		return nil, err
 	}
+	// xollama-hook: gguf-layout-size -- the sizes validateTensorData gave a fork's types.
+	for i := range m.tensors {
+		m.tensors[i].LayoutBytes = f.tensors.values[i].LayoutBytes
+	}
 	return m, nil
 }
 

@@ -47,6 +47,27 @@ paths:
   would vanish into the thinking channel (review, 2026-12-12). RustingStrata
   1.8.2 lists `raon1`. Guard: `TestTheShimMovesInlineReasoningToTheThinkingChannel`
   (fails without `ModifyResponse`).
+- **llama.cpp runners** (protocol `llama.cpp`, plan `plans/llamacpp-runners.md`):
+  a fork's llama-server, added with `xollama runners add --llama-cpp <bin>`
+  (server-side probe `runners/llamacpp_probe.go`: `--version`, `--help`,
+  `--list-devices`; `ProbeReport`; install `InstallLlamaCpp`, one copy per
+  library under its ELF SONAME, since the store holds no links). It takes
+  **the stock launch path** with its own `exe` (`llamaCppRunnerFor` at the head
+  of `startLlamaServer`), never the shim, never `engine.Launch`; its
+  `cache_types` replace `stockCacheTypes` (`kvRefusal`, KVarN needs flash
+  attention); a flag it lacks is dropped at Warn only when `missing` records it
+  (stock has it), else the load is refused by name (`filterArgs`); its
+  `args`/`env_set` and the model's `runner_settings` (bool, int range or enum,
+  never a path) go before `XOLLAMA_ENGINE_ARGS`; no `lib/ollama` on its library
+  path. Operator args are refused on the same flags `XOLLAMA_ENGINE_ARGS` is
+  (`guardedFlags`, `runners/llamacpp.go`, mirrors `llm/engine_args.go`: keep
+  the two lists together). Tensor types no engine of ours has: `fs/gguf` sizes
+  them by layout (`gguf-layout-size`), the load is refused by name unless the
+  model pins a llama.cpp runner (`unknownTypesRefusal`). `placement.cpu_tensors`
+  is `-ot <re>=CPU` on any non-opencoti load and comes off the stock eviction
+  prediction (`PlacementHostBytes`). Guards: `runners/llamacpp*_test.go`,
+  `llm/runner_llamacpp_test.go`, `fs/gguf/xollama_layout_test.go`. Live:
+  `scripts/gates/llamacpp-runners.sh`.
 - **Draft length** (`draft_default`, `runners/draft.go`, `draft-default`
   hook): a launch with `{draft_tokens}` (`Manifest.TakesDraftTokens`) gets a
   stated length always (model, PARAMETER or request; 0 is off); with none,

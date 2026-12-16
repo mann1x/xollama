@@ -139,6 +139,111 @@ xollama runners remove rustingstrata@1.8.2    # one version
 
 The built-in runners can be reset, not added, removed or switched.
 
+## llama.cpp forks
+
+Most llama.cpp forks are llama.cpp with something added: KV cache types,
+weight types, kernels, a few flags. xOllama does not need a published runner
+for each. Point it at the fork's `llama-server` and it adds the build as a
+runner of protocol `llama.cpp`:
+
+```sh
+xollama runners add --llama-cpp ~/src/beellama.cpp/build/bin     # the build's bin, or the llama-server itself
+```
+
+The server runs the build three times, `--version`, `--help` and
+`--list-devices`, and shows what it found: its version, its backends and
+devices, the KV cache types its `--cache-type-k` accepts and their sizes,
+the flags it has beyond the llama-server xOllama ships, and the flags it lacks
+because it is older. Then it asks what it cannot find out:
+
+| Question | Flag | Default |
+|---|---|---|
+| The runner's name | `--name` | the source directory's (`beellama.cpp` gives `beellama`) |
+| Its version | `--version` | the build's own (`0.5.1-b14025`) |
+| The size of a KV type xOllama does not know | `--cache-type NAME=BITS[:fa]` | priced as f16, the high side |
+| KV types not to offer | `--omit-cache-type` | none |
+| Arguments for every load | `--arg` (repeat) | none |
+| Environment for every load | `--env KEY=VALUE` | none |
+| Flags of the build a model may set | `--model-setting NAME=FLAG:bool`, `NAME=FLAG:int[:LO..HI]`, `NAME=FLAG:enum:A\|B` | none |
+| Weight types the build adds | `--tensor-type ID[=NAME]` | none |
+| Architectures it claims | `--claim ARCH` | none: models name it |
+| Its licence, when none is beside the build | `--license FILE` | `LICENSE` in the source tree |
+
+`--yes` takes every default. The build's `llama-server` and the shared
+libraries beside it are copied into the runners directory (one copy of each
+library, under the name the loader asks for) and checked like any other
+runner.
+
+### How it runs
+
+A llama.cpp runner gets the command line xOllama gives its own stock
+llama-server: context, slots, KV cache types, flash attention, layers,
+batch, split, drafter, templates. xOllama renders the prompt and parses the
+output as for stock. What differs:
+
+- **Its own KV cache types.** A model may state any type the build accepts
+  (`kv.k`, `kv.v`); one it does not accept is refused by name, listing the
+  ones it does. A type that needs flash attention (KVarN) is refused on a load
+  that turns it off.
+- **Its age.** A fork lags upstream. A flag xOllama passes that the build's
+  `--help` does not list is dropped, with a warning naming it, when the
+  build's record says it predates it; any other is refused by name, never
+  passed to fail as "unknown argument".
+- **Its own libraries.** Only the build's directory is on its library path,
+  never xOllama's `lib/ollama`.
+- **The operator's arguments and environment** for the runner come after
+  xOllama's flags, then the model's settings, then `XOLLAMA_ENGINE_ARGS`. An
+  argument xOllama sizes or addresses the process by (`-c`, `-np`, `-ngl`,
+  `-b`, `-ub`, `--port`, `--model`, the log flags) is refused when the runner
+  is added.
+
+### Models on a fork
+
+A model names the runner as its engine, and may carry the runner's settings
+the operator approved, by name, and a placement. TernaryNet's T-Qwen4 is a
+split GGUF, so `FROM` names every shard with a wildcard:
+
+```
+FROM ./T-Qwen4-35B-A3B-*-of-00002.gguf
+XOLLAMA {"version": 13, "engine": "ternarynet", "placement": {"cpu_tensors": ["per_layer_token_embd"]}}
+```
+
+- `runner_settings` (`{"kv_tail_tokens": "256"}`) are checked against the
+  runner's approved settings at load: a bool, a whole number in its range or
+  one of its words. A model never sets a path or free text: it is pulled and
+  run unread, and llama-server's command line can write files.
+- `placement.cpu_tensors` keeps the tensors whose names match in host memory
+  (`--override-tensor <pattern>=CPU`) on stock llama.cpp and llama.cpp
+  runners, and they are not counted as VRAM when xOllama decides whether to
+  evict another model. opencoti places tensors itself: a placement on an
+  opencoti load is refused.
+
+A GGUF with weight types neither opencoti nor stock llama.cpp has is stored
+as usual: each such tensor is sized by where the next one starts. Loading it
+anywhere but a runner is refused, naming the types. A runner that lists its
+`--tensor-type`s is held to them; a GGUF of another build's types is refused
+on it too.
+
+### Measured
+
+solidPC, RTX 3090 (power and thermal limited, so compare rows only with each
+other), 2026-12-16, both forks built from source for sm_86 and added with
+`xollama runners add --llama-cpp`, 512 tokens at temperature 0
+(`scripts/gates/llamacpp-runners.sh`):
+
+| Model | Runner | KV | Generation | VRAM (`ps`) |
+|---|---|---|---|---|
+| Qwen3.5-9B Q4_K_M, Bartowski-SINQ | BeeLlama v0.5.1 | kvarn3 | 63.6 tok/s | 5.9 GB |
+| same | BeeLlama v0.5.1 | q6_0, `kv_tail_tokens` 256 | 64.6 tok/s | 6.2 GB |
+| same | opencoti (pinned, control) | default | 110.6 tok/s | 7.2 GB |
+| T-Qwen4-35B-A3B (ternary), table in host memory | TernaryNet `t-qwen4-v1.1` | f16 | 120.9 tok/s | 9.4 GB |
+
+The same T-Qwen4 with no engine named is refused before any engine starts:
+"this GGUF has tensor types 64, 66, 67, 68, which neither opencoti nor stock
+llama.cpp has". Both builds lack one flag xOllama's llama-server has,
+`--reasoning-budget-scope`, which is dropped from their command line with a
+warning.
+
 ## RustingStrata
 
 [RustingStrata](https://github.com/RustingStudio/RustingStrata) by Vasyl

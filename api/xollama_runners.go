@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 )
 
@@ -46,6 +47,10 @@ type RunnerInfo struct {
 	// DraftDefault is what a runner taking {draft_tokens} gets when nobody
 	// stated a draft length: "server" or "auto". Empty: it takes none.
 	DraftDefault string `json:"draft_default,omitempty"`
+	// Build and CacheTypes describe a llama.cpp runner's build: its
+	// --version line and the KV cache types it takes.
+	Build      string   `json:"build,omitempty"`
+	CacheTypes []string `json:"cache_types,omitempty"`
 }
 
 // RunnersResponse is every runner, built-ins first, plus what a request
@@ -56,6 +61,8 @@ type RunnersResponse struct {
 	ClaimOrder []string     `json:"claim_order,omitempty"`
 	// Done says what a POST did, one line per change.
 	Done []string `json:"done,omitempty"`
+	// Probe is what a probe action found: a runners.Probe.
+	Probe json.RawMessage `json:"probe,omitempty"`
 }
 
 // Runner actions.
@@ -64,6 +71,9 @@ const (
 	RunnerModify = "modify"
 	RunnerRemove = "remove"
 	RunnerUpdate = "update"
+	// RunnerProbe asks a llama.cpp build (LlamaCpp) what it is, installing
+	// nothing.
+	RunnerProbe = "probe"
 )
 
 // RunnersRequest changes the runners.
@@ -92,6 +102,11 @@ type RunnersRequest struct {
 	// DraftDefault sets what the runner gets as a draft length when nobody
 	// stated one: "server", "auto", or "manifest" to drop the override.
 	DraftDefault string `json:"draft_default,omitempty"`
+	// LlamaCpp is a llama.cpp build's llama-server, or the directory holding
+	// it, on the server's machine: probe asks it what it is, add installs it
+	// as a llama.cpp runner with LlamaCppChoices (a runners.LlamaCppChoices).
+	LlamaCpp        string          `json:"llamacpp,omitempty"`
+	LlamaCppChoices json.RawMessage `json:"llamacpp_choices,omitempty"`
 }
 
 // Runners lists the server's runners.

@@ -543,6 +543,7 @@ func (f *File) validateTensorData() error {
 	if err != nil {
 		return err
 	}
+	withLayoutBytes(f.tensors.values, f.offset, fileInfo.Size()) // xollama-hook: gguf-layout-size
 	for _, tensor := range f.tensors.values {
 		if _, _, err := f.tensorRange(tensor, fileInfo.Size()); err != nil {
 			return err
@@ -553,6 +554,9 @@ func (f *File) validateTensorData() error {
 
 func (f *File) tensorRange(tensor TensorInfo, fileSize int64) (int64, int64, error) {
 	numBytes, ok := tensor.numBytes()
+	if !ok && tensor.Type.typeSize() == 0 { // xollama-hook: gguf-layout-size
+		numBytes, ok = layoutBytes(tensor, f.tensors.values, f.offset, fileSize)
+	}
 	if !ok || numBytes == 0 {
 		return 0, 0, fmt.Errorf("%w tensor %q size overflows", ErrUnsupported, tensor.Name)
 	}
