@@ -4,7 +4,8 @@
 # answered no tokens; or answered fewer than 20 different words. bug-4048
 # (Qwen3.5-family on Metal with c11) was all three: sampled, one token repeated
 # to the limit at full speed; greedy, an engine exception that reached the
-# client as an empty 200 until the `engine-stream-error` hook.
+# client as an empty 200 until the `engine-stream-error` hook (retired at
+# v0.40.23: upstream #20107 fails such a stream on every engine).
 H=${H:-127.0.0.1:22434}
 P="Write a detailed essay about the history of the printing press, its inventors, and its effects on European society."
 judge() {

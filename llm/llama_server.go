@@ -2306,6 +2306,7 @@ type llamaServerCompletionResponse struct {
 	StopType                string                 `json:"stop_type"`
 	Timings                 llamaServerTimings     `json:"timings"`
 	CompletionProbabilities []llamaServerTokenProb `json:"completion_probabilities"`
+	Error                   any                    `json:"error"`
 	// xollama-hook: notices -- opencoti contract v3, on the first token's chunk.
 	Notice *api.Notice `json:"notice"`
 }
@@ -2644,10 +2645,8 @@ func (s *llamaServerRunner) Completion(ctx context.Context, req CompletionReques
 			if err := json.Unmarshal(evt, &lsResp); err != nil {
 				return fmt.Errorf("error unmarshalling llama-server response: %v", err)
 			}
-			// xollama-hook: engine-stream-error — opencoti's error event ends
-			// the completion as an error (llm/engine_stream_error.go).
-			if err := s.streamFailed(evt); err != nil {
-				return err
+			if lsResp.Error != nil {
+				return llamaServerStreamEventError("completion", evt)
 			}
 
 			if lsResp.Content != "" {
@@ -2730,8 +2729,15 @@ func (s *llamaServerRunner) Completion(ctx context.Context, req CompletionReques
 		return nil
 	}
 
+	return s.streamIncompleteError(ctx, "response", scanner)
+}
+
+func (s *llamaServerRunner) streamIncompleteError(ctx context.Context, label string, scanner *bufio.Scanner) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if err := scanner.Err(); err != nil {
-		if err := llamaServerStreamLimitError("response", err); err != nil {
+		if err := llamaServerStreamLimitError(label, err); err != nil {
 			return err
 		}
 		if strings.Contains(err.Error(), "unexpected EOF") || strings.Contains(err.Error(), "forcibly closed") {
@@ -2742,12 +2748,20 @@ func (s *llamaServerRunner) Completion(ctx context.Context, req CompletionReques
 			}
 			return fmt.Errorf("an error was encountered while running the model: %s", msg)
 		}
-		return fmt.Errorf("error reading llama-server response: %v", err)
+		return fmt.Errorf("error reading llama-server %s: %v", label, err)
 	}
 
-	// xollama-hook: engine-stream-error — on opencoti a stream that ended
-	// without its final event is an error; nil on stock llama.cpp.
-	return s.streamUnfinished()
+	// Report the incomplete stream without attaching logs that may belong
+	// to another request.
+	return errors.New("llama-server stream ended without a final response")
+}
+
+func llamaServerStreamEventError(operation string, event []byte) error {
+	msg := extractLlamaServerErrorMessage(event)
+	if msg == "" {
+		msg = string(event)
+	}
+	return fmt.Errorf("llama-server %s error: %s", operation, msg)
 }
 
 func llamaServerStreamLimitError(label string, err error) error {
@@ -3022,7 +3036,7 @@ func (s *llamaServerRunner) Chat(ctx context.Context, req ChatRequest, fn func(C
 				return fmt.Errorf("error unmarshalling llama-server chat response: %v", err)
 			}
 			if lsResp.Error != nil {
-				return fmt.Errorf("llama-server chat error: %v", lsResp.Error)
+				return llamaServerStreamEventError("chat", evt)
 			}
 			if len(lsResp.Choices) == 0 {
 				if lsResp.Notice != nil { // xollama-hook: notices
@@ -3118,22 +3132,7 @@ func (s *llamaServerRunner) Chat(ctx context.Context, req ChatRequest, fn func(C
 		return nil
 	}
 
-	if err := scanner.Err(); err != nil {
-		if err := llamaServerStreamLimitError("chat response", err); err != nil {
-			return err
-		}
-		if strings.Contains(err.Error(), "unexpected EOF") || strings.Contains(err.Error(), "forcibly closed") {
-			s.Close()
-			msg := s.lastErrMsg()
-			if msg == "" {
-				msg = err.Error()
-			}
-			return fmt.Errorf("an error was encountered while running the model: %s", msg)
-		}
-		return fmt.Errorf("error reading llama-server chat response: %v", err)
-	}
-
-	return nil
+	return s.streamIncompleteError(ctx, "chat response", scanner)
 }
 
 type llamaServerToolCallAccumulator struct {

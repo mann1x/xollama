@@ -12,6 +12,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -410,6 +411,12 @@ func FromMessagesRequest(r MessagesRequest, thinking ...*model.Thinking) (*api.C
 	if r.Thinking != nil && r.Thinking.Type == "enabled" {
 		// budget_tokens is a bound, not a level: it goes where bounds go.
 		think = &api.ThinkValue{Value: true}
+		if r.OutputConfig != nil && len(thinking) > 0 && thinking[0].Valid() {
+			effort := r.OutputConfig.Effort
+			if thinking[0].Supports(effort) && !slices.Contains(thinking[0].Disabled, effort) {
+				think.Value = effort
+			}
+		}
 		if r.Thinking.BudgetTokens > 0 {
 			options["think_budget"] = r.Thinking.BudgetTokens
 		}
@@ -769,6 +776,9 @@ func ToMessagesResponse(id string, r api.ChatResponse) MessagesResponse {
 
 // mapStopReason converts Ollama done_reason to Anthropic stop_reason
 func mapStopReason(reason string, hasToolCalls bool) string {
+	if reason == "length" {
+		return "max_tokens"
+	}
 	if hasToolCalls {
 		return "tool_use"
 	}
@@ -776,8 +786,6 @@ func mapStopReason(reason string, hasToolCalls bool) string {
 	switch reason {
 	case "stop":
 		return "end_turn"
-	case "length":
-		return "max_tokens"
 	default:
 		if reason != "" {
 			return "stop_sequence"
