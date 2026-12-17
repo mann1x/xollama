@@ -9,6 +9,7 @@ import (
 )
 
 func TestNestedToolHistoryOrder(t *testing.T) {
+	t.Setenv("XOLLAMA_ENGINE", "llamacpp") // xollama-hook: qwen35-tojson — upstream's order; xOllama keeps the client's (xollama_qwen35_tojson_test.go)
 	const history = `[{"role":"user","content":"Send it."},{"role":"assistant","tool_calls":[{"id":"call_1","function":{"name":"edit","arguments":{"box":{"z":"last-field","a":"first-field"},"rows":[{"y":"last-row","b":"first-row"}]}}}]},{"role":"tool","tool_name":"edit","tool_call_id":"call_1","content":"Done."}]`
 	var messages []api.Message
 	if err := json.Unmarshal([]byte(history), &messages); err != nil {

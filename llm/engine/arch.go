@@ -108,6 +108,11 @@ var archFeatures = map[string]string{
 	"clef-omni": "arch_clef_omni_v1",
 	// #33485 (2026-12-02): Amazon FMR / Ergo.
 	"ergo": "arch_ergo_v1",
+	// b13269 (v0.40.23 sync, 2026-12-17): Bienenelfe 1, and Cohere's ASR v2
+	// (speech to text). Slots for both are the owner's call in the sync's
+	// intake with opencoti (mails #2927/#2928).
+	"bienenelfe1":   "arch_bienenelfe1_v1",
+	"cohere_asr_v2": "arch_cohere_asr_v2_v1",
 }
 
 // ArchFeature is the pin feature that says the engine serves GGUF architecture
