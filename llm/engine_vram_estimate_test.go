@@ -187,3 +187,52 @@ func TestTheEstimateIsTheEnginesRecurrentState(t *testing.T) {
 		t.Errorf("a model with no recurrent block has %.2f MiB of state", got)
 	}
 }
+
+// r31 (kvarn_swa_q8_ring_v1, opencoti 1076/1077): a KVarN cache on a
+// multi-slot unified stream keeps the sliding window in a q8_0 ring, so the
+// window is priced as q8_0's 531 MiB, not kvarn3's. A single slot, the cell
+// ring asked for, a stated ring type or a pin without the feature keep the
+// base type.
+func TestAMultiSlotKVarNWindowIsAQ8Ring(t *testing.T) {
+	f := loadTestGGUF(t, gemma4KV())
+	kvarn := func() LlamaServerConfig {
+		return LlamaServerConfig{Xollama: &xollama.Config{KV: &xollama.KV{K: "kvarn3", V: "kvarn3"}}}
+	}
+	swa := func(cfg LlamaServerConfig) uint64 {
+		return mib(PredictOpencotiVRAM("", f, cfg, 96000, 96000, 1024, 1, 0).SWA)
+	}
+	served := true
+	old := kvarnSWAQ8Ring
+	kvarnSWAQ8Ring = func() bool { return served }
+	t.Cleanup(func() { kvarnSWAQ8Ring = old })
+	t.Setenv("OPENCOTI_KVARN_CELL_RING", "")
+
+	t.Setenv("XOLLAMA_DYNAMIC_SLOTS", "true")
+	t.Setenv("XOLLAMA_MAX_PARALLEL", "4")
+	if got := swa(kvarn()); got != 531 {
+		t.Errorf("four slots, kvarn3: window = %d MiB, want the q8_0 ring's 531", got)
+	}
+
+	served = false
+	if got := swa(kvarn()); got == 531 {
+		t.Error("a pin without kvarn_swa_q8_ring_v1 priced the window as q8_0")
+	}
+	served = true
+
+	t.Setenv("OPENCOTI_KVARN_CELL_RING", "1")
+	if got := swa(kvarn()); got == 531 {
+		t.Error("OPENCOTI_KVARN_CELL_RING=1 priced the window as q8_0")
+	}
+	t.Setenv("OPENCOTI_KVARN_CELL_RING", "")
+
+	stated := kvarn()
+	stated.Xollama.KV.KSWA, stated.Xollama.KV.VSWA = "kvarn4", "kvarn4"
+	if got := swa(stated); got == 531 {
+		t.Error("a stated kvarn4 ring was priced as q8_0")
+	}
+
+	t.Setenv("XOLLAMA_DYNAMIC_SLOTS", "false")
+	if got := swa(kvarn()); got == mib(PredictOpencotiVRAM("", f, q8(), 96000, 96000, 1024, 1, 0).SWA) {
+		t.Error("a single-slot load priced its KVarN window as q8_0")
+	}
+}

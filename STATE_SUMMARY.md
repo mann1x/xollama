@@ -5,6 +5,10 @@ release tags, measurements) and what is left. The fixed sections below the
 entries are rewritten in place so they always describe *now*. Plans are
 indexed in [`plans/MASTER_PLAN.md`](plans/MASTER_PLAN.md).
 
+> **2026-12-17 18:30 — the VRAM prediction knows r31's q8_0 window ring.**
+> - opencoti r31 (1076, owner ruling "q8_0 ring default"; mail #2948) keeps a multi-slot KVarN load's sliding window in a plain q8_0 ring; 1077 declares it as `kvarn_swa_q8_ring_v1` (mail #2949). `PredictOpencotiVRAM` priced that window at the base KVarN width, ~2.5x too low on r31. `swaRingIsQ8` (`llm/engine_vram_estimate.go`) prices it as q8_0 when the pin has the feature, the base is KVarN, no ring type is stated, `OPENCOTI_KVARN_CELL_RING` is unset and more than one sequence shares a unified stream. No change on r30 (feature absent). Guard `TestAMultiSlotKVarNWindowIsAQ8Ring` (fails with the rule removed).
+> - Also r31, nothing for us to change: the 64k draft vocabulary for qwen35 self-drafting and per-range draft depth (mail #2939); drafter records re-measure once at the pin move.
+
 > **2026-12-17 — `v0.40.23-xollama` released and promoted Latest (standing go of fork bump #2929).**
 > - `v0.40.23-rc.1.xollama`: PR #95 (head `18fe9d67c`), dry-run run 50028046923 (macOS on the third attempt, hosted capacity), merge `ea4ac705f`, release run 50048807587, payload `fb76fee6`. `v0.40.23-xollama`: empty cut `ba791064f` (tree `021c9df6` = rc.1's), PR #96, release run 50054073966, payload `fb76fee6`; short check on eleven2go: the published `xOllamaUpdate.exe` over the published rc.1 result 0 in 4 s, version and `PAYLOAD_ID` match, 512 tokens 126.2 tok/s on the 3090; 14/14 sums, arm64 binary on dietpi5, images on both architectures. Promoted Latest; Discord run 50060479148, `:latest` docker-release 50060475546.
 > - Every gate the impact analysis named passed (G1 with one note below, G2, G3, G4, G8, G9, G10, G11, G12, G13) plus the targeted checks; figures in VALIDATION.md's "Last run" rows. G3: opencoti 8/8 77.68, stock b13269 8/8 80.52. G8: 3090 128.3, 9070 XT 104.3. G11: Metal unchanged, MLX `30cf178b` 77.4 to 78.5.

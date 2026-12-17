@@ -6,6 +6,7 @@ import (
 	"github.com/ollama/ollama/envconfig"
 	"github.com/ollama/ollama/format"
 	"github.com/ollama/ollama/fs/gguf"
+	"github.com/ollama/ollama/llm/engine"
 	"github.com/ollama/ollama/ml"
 )
 
@@ -197,6 +198,9 @@ func PredictOpencotiVRAM(modelPath string, f *gguf.Model, cfg LlamaServerConfig,
 		if seqs > plan.Live || windows < seqs {
 			cells = slidingWindowCells(layout.window, numBatch, numCtxSeq*plan.Live, windows)
 		}
+		if swaRingIsQ8(cfg, types, plan, numParallel, seqs) {
+			kBitsSWA, vBitsSWA = kvElemMilliBits("q8_0"), kvElemMilliBits("q8_0")
+		}
 		out.SWA = bytes(layout.swaK, kBitsSWA, cells) + bytes(layout.swaV, vBitsSWA, cells)
 	}
 
@@ -238,4 +242,32 @@ func EveryGroupOnOpencoti(cfg LlamaServerConfig, gpus []ml.DeviceInfo) bool {
 		}
 	}
 	return true
+}
+
+// FeatureKVarNSWAQ8Ring is the pin feature saying a KVarN cache on a
+// multi-slot unified stream keeps its sliding-window half in a plain q8_0
+// ring (opencoti r31, patches 1076/1077, bug-4527; mail #2948/#2949).
+const FeatureKVarNSWAQ8Ring = "kvarn_swa_q8_ring_v1"
+
+// kvarnSWAQ8Ring is engine.HasPolicy for the feature; a var so a test can
+// state it.
+var kvarnSWAQ8Ring = func() bool { return engine.HasPolicy(FeatureKVarNSWAQ8Ring) }
+
+// swaRingIsQ8 reports whether the engine will put this load's sliding-window
+// half in a q8_0 ring rather than in the base KVarN type: a KVarN base, no
+// stated ring type, OPENCOTI_KVARN_CELL_RING unset, and more than one
+// sequence on one unified stream. A single-slot load keeps the KVarN ring.
+func swaRingIsQ8(cfg LlamaServerConfig, types kvCacheTypes, plan slotPlan, numParallel, seqs int) bool {
+	if !isKVarNCacheType(types.K) || types.KSWA != "" || types.VSWA != "" || seqs <= 1 {
+		return false
+	}
+	if v := strings.TrimSpace(envconfig.Var("OPENCOTI_KVARN_CELL_RING")); v != "" && v != "0" {
+		return false
+	}
+	unified := (plan.Dynamic && plan.Max > plan.Live) || seqs > plan.concurrency() ||
+		councilLive(cfg, numParallel, true) > numParallel
+	if types.Unified != nil {
+		unified = *types.Unified
+	}
+	return unified && kvarnSWAQ8Ring()
 }
