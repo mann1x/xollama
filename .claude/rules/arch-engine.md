@@ -8,7 +8,8 @@
   it); an architecture with no row is the engine's to serve or refuse.
 - `archEngine` (`server/arch_engine.go`), chained after `decisionEngine` in
   `launchXollama`, names `llamacpp` in the launch config while the pin lacks
-  the feature (`flint` and `qwen4exp` went back to opencoti with c14 r26, which
+  the feature (b13269's `bienenelfe1` and `cohere_asr_v2` since the v0.40.23
+  sync, 2026-12-17, their slots the owner's call in the intake; `flint` and `qwen4exp` went back to opencoti with c14 r26, which
   declares `arch_flint_v1` and `arch_qwen4exp_v1`, 2026-12-06; b12973's `hy_v4_flash`, `raon1`, `minicpm5_moe`, `clef-omni` and `ergo` since the v0.40.21 sync, 2026-12-04, agreed with opencoti through the sync intake; b11803's `flint`, Recursive's Flint, and 25 more found by the same audit (llama.cpp b12734 vs opencoti's tree), all older in llama.cpp than the table's check, since 2026-12-02; b12651's `inkling2`, `inkling2_loop`, `domynedge`, `zaya1`, `kokoro`, `tiny-voca`, `zonos3` and `moshi` and b12257's `kimi-k31` since 2026-11-27; b12177's `ricursive`, Ripple by ricursiveai, and
   `xing4_0` were on stock under c14 r15 and went back with c14 r16,
   2026-11-16; earlier: c14 declares
@@ -43,3 +44,15 @@
   pin as the refused control. Prose:
   `docs/features/engine-opencoti-llamafile.md`, "Architectures opencoti does
   not have yet".
+- **A decision type is gated like an architecture.** `systemone_v1` says the
+  engine has the route, not every `decision.type`: `llm/engine/decision_types.go`
+  (`decisionTypeFeatures`, `engine.ServesDecisionType`) lists the types stock
+  llama.cpp scores first, and `decisionEngine` (`server/decision_engine.go`)
+  sends such a model to stock at Warn until the pin declares the type's feature;
+  on macOS it stays on opencoti, which refuses it by name. First row:
+  `nvidia-nemotron-decision` (llama.cpp b13263, Nemotron 3.5 Decision 8B GGUFs)
+  -> `decision_nvidia_nemotron_v1`; c14 r30 refuses it by name, r31 serves it
+  (opencoti 1069/1070, mail #2936). Guards:
+  `TestADecisionTypeThePinLacksGoesToStock`,
+  `TestADecisionTypeThePinLacksStaysOnOpencotiOnMacOS`,
+  `TestADecisionTypeNeedsItsFeature`.

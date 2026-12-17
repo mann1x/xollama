@@ -63,9 +63,9 @@
 # fork's v0.40.2-thinkbudget (MLX_VERSION, MLX_C_VERSION and mlx/ did not move;
 # fork mail #926). Only the tag below changed.
 repo      mann1x/ollama
-tag       v0.40.22-thinkbudget
+tag       v0.40.23-thinkbudget
 asset     ollama-windows-amd64-mlx.zip
-sha256    cdfd0c21e0d833d578f8ddc744ed1cc3191bff29cdc9cbbec24d29577e391a76
-upstream  v0.40.22
-mlx       14e9a565077f0bcff9537c942ad8e83914a33eb4
+sha256    1df4f5dfbeb765be746ad793327645aed1f82e4319187c5f6978ccbabf90e327
+upstream  v0.40.23
+mlx       30cf178bb981dfe50d6a24ac9def412f16c1bce2
 mlx_c     3a6834635226a4c3d72135ade8a5cbc8fd2cfd76

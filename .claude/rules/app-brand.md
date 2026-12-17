@@ -1,6 +1,9 @@
 ---
 paths:
   - app/wintray/brand_xollama.go
+  - app/wintray/brand_tip_windows.go
+  - app/wintray/tray_remove_xollama.go
+  - app/updater/fork_exit_windows.go
   - app/wintray/messages.go
   - app/wintray/tray.go
   - app/cmd/app/webview.go
@@ -22,6 +25,16 @@ paths:
   `quitMenuTitle`, `openAppsMenuTitle` (`app/wintray/messages.go`), and the
   window title (`app/cmd/app/webview.go`, plus its `wintray` import). Never
   write the literal again.
+- **The tooltip carries the version:** `trayTip()`
+  (`app/wintray/brand_tip_windows.go`, Windows only: `app/version` does not
+  build on Linux) is `xOllama v<app/version.Version>`, the name alone for an
+  unstamped build. Guard `TestTheTrayTipNamesTheVersion`. `AppName` stays in
+  the untagged file: `webview.go` reads it on macOS too.
+- **An upgrade removes the tray icon** (`tray-exit` hook): `updater.DoUpgrade`
+  exits with `os.Exit` once the installer starts, past `WM_DESTROY`, so it
+  calls `updater.BeforeExit` first, which `wintray` sets to `RemoveIcon`
+  (balloon cleared, then `NIM_DELETE`). Without it the dead icon and its
+  "ready to install" notification stayed until hovered (owner, 2026-12-16).
 - **macOS** has no constant: `app/cmd/app/app_darwin.m` holds its strings as
   Objective-C literals, edited in place (menu, alerts, the CLI authorization
   prompt), each line marked. Three of its names are behaviour, not wording, and

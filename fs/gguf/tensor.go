@@ -10,6 +10,9 @@ type TensorInfo struct {
 	Offset uint64
 	Shape  []uint64
 	Type   TensorType
+	// xollama-hook: gguf-layout-size -- the size of a tensor of a type this
+	// reader does not know, from the file's layout (fs/gguf/xollama_layout.go).
+	LayoutBytes int64
 }
 
 func (ti TensorInfo) Valid() bool {
@@ -57,7 +60,8 @@ func (ti TensorInfo) numBytes() (int64, bool) {
 	typeSize := ti.Type.typeSize()
 	blockSize := ti.Type.blockSize()
 	if typeSize == 0 || blockSize == 0 {
-		return 0, false
+		// xollama-hook: gguf-layout-size -- a fork's type, sized by the file.
+		return ti.LayoutBytes, ti.LayoutBytes > 0
 	}
 
 	rowSize := int64(1)

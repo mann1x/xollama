@@ -44,6 +44,15 @@ func (s *Server) RunnersHandler(c *gin.Context) {
 			c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
+		if req.Action == api.RunnerProbe { // installs nothing: what the build is
+			probe, status, err := probeLlamaCpp(c.Request.Context(), req.LlamaCpp)
+			if err != nil {
+				c.AbortWithStatusJSON(status, gin.H{"error": err.Error()})
+				return
+			}
+			c.JSON(http.StatusOK, api.RunnersResponse{Dir: runnerStore().Root(), Probe: probe})
+			return
+		}
 		done, status, err := s.changeRunners(c.Request.Context(), req)
 		if err != nil {
 			c.AbortWithStatusJSON(status, gin.H{"error": err.Error()})
@@ -97,6 +106,8 @@ func (s *Server) changeRunners(ctx context.Context, req api.RunnersRequest) ([]s
 			Busy: func(name string) bool { return runnerInUse(s, name) > 0 },
 		}
 		switch {
+		case req.LlamaCpp != "": // a llama.cpp build (server/xollama_runners_llamacpp.go)
+			in, err = s.installLlamaCpp(ctx, req, opts)
 		case req.File != "" && req.Dir != "":
 			return nil, http.StatusBadRequest, errors.New("give an archive or a directory, not both")
 		case req.File != "":
@@ -129,6 +140,9 @@ func (s *Server) changeRunners(ctx context.Context, req api.RunnersRequest) ([]s
 			done = append(done, c)
 		}
 		return done, http.StatusOK, nil
+
+	case api.RunnerProbe:
+		return nil, http.StatusOK, nil
 
 	case api.RunnerRemove:
 		if builtinRunner(req.Name) {

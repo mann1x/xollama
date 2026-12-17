@@ -56,7 +56,12 @@ func predictVRAM(req *LlmRequest, f *gguf.Model, gpus []ml.DeviceInfo, predicted
 	numCtxSeq := effectiveModelContext(req.opts.NumCtx, f, req.contextUnlocked(f, gpus))
 	predictedCtx = llm.PoolCellsFor(cfg, gpus, numCtxSeq, predictedCtx)
 	if !llm.EveryGroupOnOpencoti(cfg, gpus) {
-		return llm.PredictServerVRAM(req.model.ModelPath, f, predictedCtx) + slotCeilingVRAM(req, f, gpus, numParallel)
+		// A placement's host-memory tensors are not VRAM (llm.PlacementHostBytes),
+		// and a llama.cpp runner's cache is priced at its own types' bits
+		// (llm.ForkKVSavings); both are 0 for upstream's loads.
+		vram := llm.PredictServerVRAM(req.model.ModelPath, f, predictedCtx)
+		off := llm.PlacementHostBytes(cfg, f) + llm.ForkKVSavings(cfg, f, predictedCtx)
+		return vram - min(off, vram) + slotCeilingVRAM(req, f, gpus, numParallel)
 	}
 	numBatch := req.opts.NumBatch
 	if numBatch <= 0 {

@@ -88,6 +88,8 @@ type Manifest struct {
 	// server's own default length (xollama tweak server --draft-tokens),
 	// "auto" leaves it to the runner. A stated length always reaches it.
 	DraftDefault string `json:"draft_default,omitempty"`
+	// LlamaCpp describes a protocol llama.cpp runner's build (llamacpp.go).
+	LlamaCpp *LlamaCpp `json:"llamacpp,omitempty"`
 }
 
 // License names the licence text shipped with the runner and the credit line
@@ -155,13 +157,27 @@ func (m Manifest) Validate() error {
 		if m.Routes.Completion == "" {
 			bad("protocol %s needs routes.completion", m.Protocol)
 		}
+	case ProtocolLlamaCpp:
+		// xOllama builds the command line and talks to llama-server's own
+		// routes: the manifest describes the build instead.
+		if m.LlamaCpp == nil {
+			bad("protocol %s needs a llamacpp block (xollama runners add --llama-cpp writes it)", m.Protocol)
+		} else if err := m.LlamaCpp.validate(); err != nil {
+			errs = append(errs, err)
+		}
+		if len(m.Launch.Args) > 0 || len(m.Launch.Env) > 0 {
+			bad("protocol %s takes no launch: xOllama builds its command line; use llamacpp.args and llamacpp.env_set", m.Protocol)
+		}
 	default:
-		bad("protocol %q: want %s or %s", m.Protocol, ProtocolOpenAIChat, ProtocolLlamaServer)
+		bad("protocol %q: want %s, %s or %s", m.Protocol, ProtocolOpenAIChat, ProtocolLlamaServer, ProtocolLlamaCpp)
+	}
+	if m.LlamaCpp != nil && m.Protocol != ProtocolLlamaCpp {
+		bad("a llamacpp block is for protocol %s", ProtocolLlamaCpp)
 	}
 	if len(m.InlineReasoning) > 0 && m.Protocol != ProtocolOpenAIChat {
 		bad("inline_reasoning is for protocol %s: xOllama parses a %s runner's output itself", ProtocolOpenAIChat, ProtocolLlamaServer)
 	}
-	if m.Routes.Health == "" {
+	if m.Routes.Health == "" && m.Protocol != ProtocolLlamaCpp {
 		bad("routes.health is required")
 	}
 	for name, r := range m.Routes.all() {
@@ -201,14 +217,16 @@ func (m Manifest) Validate() error {
 			bad("backend %q: want one of %v", b, validBackends)
 		}
 	}
-	if len(m.Launch.Args) == 0 {
-		bad("launch.args is empty")
-	}
-	if !slices.ContainsFunc(m.Launch.Args, func(a string) bool { return strings.Contains(a, "{model}") }) {
-		bad("launch.args never names {model}")
-	}
-	if !slices.ContainsFunc(m.Launch.Args, func(a string) bool { return strings.Contains(a, "{port}") }) {
-		bad("launch.args never names {port}")
+	if m.Protocol != ProtocolLlamaCpp {
+		if len(m.Launch.Args) == 0 {
+			bad("launch.args is empty")
+		}
+		if !slices.ContainsFunc(m.Launch.Args, func(a string) bool { return strings.Contains(a, "{model}") }) {
+			bad("launch.args never names {model}")
+		}
+		if !slices.ContainsFunc(m.Launch.Args, func(a string) bool { return strings.Contains(a, "{port}") }) {
+			bad("launch.args never names {port}")
+		}
 	}
 	for _, s := range append(slices.Clone(m.Launch.Args), envValues(m.Launch.Env)...) {
 		for _, p := range placeholders(s) {

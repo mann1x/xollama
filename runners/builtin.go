@@ -217,6 +217,12 @@ func CustomInfo(s *Store, reg Registry, name string, vers []Installed) Info {
 	info.Version, info.Protocol, info.Dir = m.Version, string(m.Protocol), in.Dir
 	info.Architectures, info.Credit, info.Upstream = m.Architectures, m.License.Credit, m.Upstream
 	info.Jobs = Jobs(m)
+	if l := m.LlamaCpp; l != nil {
+		info.Build = l.Version
+		for _, c := range l.CacheTypes {
+			info.CacheTypes = append(info.CacheTypes, c.Name)
+		}
+	}
 	if m.TakesDraftTokens() {
 		info.DraftDefault = reg.DraftDefaultOf(m)
 	}
@@ -231,6 +237,9 @@ func CustomInfo(s *Store, reg Registry, name string, vers []Installed) Info {
 
 // Jobs lists what a manifest's routes let xOllama ask of the runner.
 func Jobs(m Manifest) []string {
+	if m.Protocol == ProtocolLlamaCpp { // llama-server's own routes, all of them
+		return []string{"chat", "completion", "embedding", "tokenize"}
+	}
 	var jobs []string
 	for _, j := range []struct{ job, route string }{
 		{"chat", m.Routes.Chat},

@@ -272,6 +272,18 @@ settings mean is in the page each section links to.
 | `--video-seed` | `media.video.defaults.seed` | N, unset | Seed |  |  |
 | `--video-format` | `media.video.defaults.output_format` | mp4, webm, webp, avi, unset | Video container |  |  |
 
+## placement
+
+| Flag | Setting | Values | What it is | Server | Falls back to |
+|---|---|---|---|---|---|
+| `--cpu-tensors` | `placement.cpu_tensors` | TEXT, @file, unset | Tensors kept in host memory — tensor-name patterns, comma separated |  |  |
+
+## runner_settings
+
+| Flag | Setting | Values | What it is | Server | Falls back to |
+|---|---|---|---|---|---|
+| `--runner-settings` | `runner_settings` | TEXT, @file, unset | llama.cpp runner settings — NAME=VALUE, comma separated |  |  |
+
 ## media
 
 | Flag | Setting | Values | What it is | Server | Falls back to |
@@ -301,4 +313,4 @@ settings mean is in the page each section links to.
 | `--clear` | Remove the model's xollama config entirely (an attached drafter stays; `--drafter=none` detaches it) |
 | `-y`, `--yes` | Do not ask for confirmation before writing |
 
-178 settings. `xollama tweak model --help` prints the same list as your build has it.
+180 settings. `xollama tweak model --help` prints the same list as your build has it.

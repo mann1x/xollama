@@ -158,7 +158,8 @@ func TestAChangedToolOrArgumentIsNotWrittenFromTheClientsJSON(t *testing.T) {
 	}
 }
 
-// XOLLAMA_ENGINE=llamacpp keeps upstream's order.
+// XOLLAMA_ENGINE=llamacpp keeps upstream's order. Since v0.40.23 upstream
+// writes a number as the client wrote it (1.0, rawState), not as Go formats it.
 func TestQwen38KeepsUpstreamsKeyOrderUnderTheStockSelector(t *testing.T) {
 	t.Setenv("XOLLAMA_ENGINE", "llamacpp")
 	messages, tools := clientOrderTranscript(t)
@@ -167,7 +168,7 @@ func TestQwen38KeepsUpstreamsKeyOrderUnderTheStockSelector(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !strings.Contains(got, `"required": ["path", "edit"], "properties"`) ||
-		!strings.Contains(got, `{"line":3,"new":"c","old":"a \u0026\u0026 b","ratio":1,"tags":[{"a":2,"z":1}]}`) {
+		!strings.Contains(got, `{"line":3,"new":"c","old":"a \u0026\u0026 b","ratio":1.0,"tags":[{"a":2,"z":1}]}`) {
 		t.Fatalf("not upstream's order:\n%s", got)
 	}
 }

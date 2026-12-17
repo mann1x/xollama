@@ -73,3 +73,51 @@ func TestTheLaunchConfigOfADecisionModelNamesStock(t *testing.T) {
 		t.Fatalf("launch config of a decision model: %+v, want engine %q", got, xollama.EngineLlamaCpp)
 	}
 }
+
+func withDecisionType(t *testing.T, serves func(string) bool) {
+	t.Helper()
+	old := engineServesDecisionType
+	engineServesDecisionType = serves
+	t.Cleanup(func() { engineServesDecisionType = old })
+}
+
+func withGOOS(t *testing.T, goos string) {
+	t.Helper()
+	old := archGOOS
+	archGOOS = goos
+	t.Cleanup(func() { archGOOS = old })
+}
+
+// c14 r30 declares systemone_v1 yet refuses a Nemotron 3.5 Decision GGUF by
+// name ("unsupported decision model type: nvidia-nemotron-decision"), which
+// stock llama.cpp b13263+ scores: the route is not the type.
+func TestADecisionTypeThePinLacksGoesToStock(t *testing.T) {
+	withSystemOne(t, true)
+	withGOOS(t, "linux")
+	withDecisionType(t, func(k string) bool { return k != "nvidia-nemotron-decision" })
+
+	if got := decisionEngine(decisionModel(t, "nvidia-nemotron-decision"), nil); got == nil || got.Engine != xollama.EngineLlamaCpp {
+		t.Fatalf("nvidia-nemotron-decision on a pin without its feature: %+v, want engine %q", got, xollama.EngineLlamaCpp)
+	}
+	if got := decisionEngine(decisionModel(t, "clef"), nil); got != nil {
+		t.Fatalf("a type the engine serves was moved: %+v", got)
+	}
+	stated := &xollama.Config{Engine: xollama.EngineOpencoti}
+	if got := decisionEngine(decisionModel(t, "nvidia-nemotron-decision"), stated); got != stated {
+		t.Fatalf("an engine the model states was replaced: %+v", got)
+	}
+	if got := launchXollama(decisionModel(t, "nvidia-nemotron-decision")); got == nil || got.Engine != xollama.EngineLlamaCpp {
+		t.Fatalf("launch config: %+v, want engine %q", got, xollama.EngineLlamaCpp)
+	}
+}
+
+// macOS ships no stock llama-server: the load stays on opencoti, which names
+// the type it lacks, rather than the generic stockless refusal.
+func TestADecisionTypeThePinLacksStaysOnOpencotiOnMacOS(t *testing.T) {
+	withSystemOne(t, true)
+	withGOOS(t, "darwin")
+	withDecisionType(t, func(string) bool { return false })
+	if got := decisionEngine(decisionModel(t, "nvidia-nemotron-decision"), nil); got != nil {
+		t.Fatalf("macOS: %+v, want the model left on opencoti", got)
+	}
+}

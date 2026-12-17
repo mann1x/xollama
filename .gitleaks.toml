@@ -161,3 +161,17 @@ condition = "AND"
 paths = ['''^compatmigrate/(glm_ocr|mistral_pixtral)\.go$''']
 regexes = ['''glm4\.rope\.mrope_section|mistral3\.rope\.scaling\.mscale''']
 regexTarget = "line"
+
+[[allowlists]]
+description = """
+sha256 digests of zai-org's GLM-4.7 tokenizer files in upstream's publisher
+template test (v0.40.23, model/renderers/glm4_publisher_test.go): `const
+fullTokenizer` / `const flashTokenizer` checksum the tokenizer.json of
+GLM-4.7 and GLM-4.7-Flash on huggingface.co, which the test compares with
+its fixtures. The word "Tokenizer" beside 64 hex digits reads as a key; it
+is a public file's hash. Pinned to the file and the two values.
+"""
+condition = "AND"
+paths = ['''^model/renderers/glm4_publisher_test\.go$''']
+regexes = ['''9340665016419c825c4bdabbcc9acc43b7ca2c68ce142724afa829abb1be5efd|19e773648cb4e65de8660ea6365e10acca112d42a854923df93db4a6f333a82d''']
+regexTarget = "line"

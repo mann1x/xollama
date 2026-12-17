@@ -239,7 +239,8 @@ type llamaServerLaunchConfig struct {
 	//
 	// xollama-hook: engine-session
 	recurrentState       bool
-	sinq                 bool // xollama-hook: sinq -- a SINQ GGUF (llm/engine_sinq.go)
+	sinq                 bool  // xollama-hook: sinq -- a SINQ GGUF (llm/engine_sinq.go)
+	unknownTypes         []int // xollama-hook: runners -- tensor types only a llama.cpp runner has (llm/runner_llamacpp_types.go)
 	draftType            string
 	projectors           []string
 	mmprojMemory         uint64
@@ -474,11 +475,20 @@ func startLlamaServer(launch llamaServerLaunchConfig, out io.Writer) (cmd *exec.
 	// xollama-hook: runners — a model whose engine names a custom runner starts
 	// that runner behind its shim (llm/runner_custom.go). Only a model's own
 	// engine, or a runner's architecture claim, names one.
-	if pin := launch.config.enginePin(); IsCustomRunner(pin) {
+	// A llama.cpp runner (llm/runner_llamacpp.go) takes the stock path below
+	// with its own executable; any other runner its shim.
+	fork, err := llamaCppRunnerFor(launch.config.enginePin(), launch.gpus)
+	if err != nil {
+		return nil, 0, false, err
+	}
+	if pin := launch.config.enginePin(); fork == nil && IsCustomRunner(pin) {
 		cmd, port, err = startCustomRunner(launch, pin, out)
 		return cmd, port, false, err
 	}
 	exe, findErr := FindLlamaServer()
+	if fork != nil { // xollama-hook: runners -- the fork's llama-server
+		exe, findErr = fork.exe, nil
+	}
 	if findErr != nil {
 		// xollama-hook: stockless — macOS ships no stock llama-server; opencoti
 		// serves every load there (llm/engine/stockless.go). A platform that
@@ -589,7 +599,7 @@ func startLlamaServer(launch llamaServerLaunchConfig, out io.Writer) (cmd *exec.
 	enginePin := launch.config.enginePin()
 
 	name, args, usedOpencoti := exe, params, false
-	if !launch.forceStockEngine && enginePin != xollama.EngineLlamaCpp {
+	if !launch.forceStockEngine && enginePin != xollama.EngineLlamaCpp && fork == nil { // xollama-hook: runners -- never opencoti
 		name, args, usedOpencoti = engine.Launch(exe, params, engineDevices(launch.gpus), ml.LibOllamaPath)
 	}
 
@@ -607,7 +617,7 @@ func startLlamaServer(launch llamaServerLaunchConfig, out io.Writer) (cmd *exec.
 	// there, and a silent downgrade would surface as a load crash with no
 	// mention of the engine.
 	// xollama-hook: stockless — no stock engine to run what opencoti did not take.
-	if !usedOpencoti && !engine.StockShipped(runtime.GOOS) {
+	if !usedOpencoti && !engine.StockShipped(runtime.GOOS) && fork == nil { // xollama-hook: runners -- a fork is the user's own llama-server
 		return nil, 0, false, errors.New(engine.StocklessRefusal(runtime.GOOS))
 	}
 	if enginePin == xollama.EngineOpencoti && !usedOpencoti {
@@ -620,7 +630,22 @@ func startLlamaServer(launch llamaServerLaunchConfig, out io.Writer) (cmd *exec.
 	// than handed to an engine that will reject the argument itself. The
 	// message names the setting, because "unknown argument" from a subprocess
 	// does not tell anyone which of four places set it.
-	if why := kvTypes.requiresEngineExtension(); why != "" && !usedOpencoti {
+	// xollama-hook: runners -- a llama.cpp runner's own cache types decide.
+	if fork != nil {
+		if why := fork.kvRefusal(kvTypes); why != "" {
+			// As for stock: a server-wide type the build lacks falls back to
+			// the legacy one; what the model itself asks for is refused.
+			if !launch.stockKV && fork.kvRefusal(resolveKVCacheTypesOn(launch.config, launch.kvCacheType, true)) == "" {
+				slog.Warn("llama.cpp runner lacks the server's KV cache type; using the legacy KV cache type instead of XOLLAMA_K/V_CACHE_TYPE", "runner", fork.name, "reason", why, "legacy", launch.kvCacheType)
+				launch.stockKV = true
+				return startLlamaServer(launch, out)
+			}
+			return nil, 0, false, errors.New(why)
+		}
+		if why := fork.flashAttentionRefusal(kvTypes, args); why != "" {
+			return nil, 0, false, errors.New(why)
+		}
+	} else if why := kvTypes.requiresEngineExtension(); why != "" && !usedOpencoti {
 		// A server-wide opencoti type falls back to the legacy one here; only
 		// what the model itself asks for is refused.
 		if !launch.stockKV && resolveKVCacheTypesOn(launch.config, launch.kvCacheType, true).requiresEngineExtension() == "" {
@@ -686,6 +711,10 @@ func startLlamaServer(launch llamaServerLaunchConfig, out io.Writer) (cmd *exec.
 	if err != nil {
 		return nil, 0, false, err
 	}
+	// xollama-hook: runners -- tensor types no engine of ours has are refused by name.
+	if err := unknownTypesRefusal(launch.unknownTypes, fork); err != nil {
+		return nil, 0, false, err
+	}
 	// xollama-hook: sinq -- a SINQ GGUF is refused by name where opencoti cannot load it (llm/engine_sinq.go).
 	if err := sinqRefusal(launch.sinq, launch.modelArch, launch.extraEnvs["LLAMA_ARG_SPLIT_MODE"], usedOpencoti); err != nil {
 		return nil, 0, false, err
@@ -713,6 +742,23 @@ func startLlamaServer(launch llamaServerLaunchConfig, out io.Writer) (cmd *exec.
 	// operator ahead of everything above without this code having to reorder or
 	// remove anything. Operator-side only, never model-carried — see
 	// llm/engine_args.go for why that boundary is where it is.
+	// xollama-hook: runners -- the model's placement, then a llama.cpp
+	// runner's flags filtered by its --help, its defaults and the model's
+	// approved settings (llm/runner_llamacpp.go), before the operator's.
+	args, err = appendPlacementArgs(args, launch.config.Xollama, usedOpencoti)
+	if err != nil {
+		return nil, 0, false, err
+	}
+	if fork != nil {
+		if args, err = fork.filterArgs(args); err != nil {
+			return nil, 0, false, err
+		}
+		extra, err := fork.extraArgs(runnerSettingsOf(launch.config.Xollama))
+		if err != nil {
+			return nil, 0, false, err
+		}
+		args = append(args, extra...)
+	}
 	args, err = appendEngineArgs(args, envconfig.EngineArgs())
 	if err != nil {
 		return nil, 0, false, err
@@ -750,7 +796,12 @@ func startLlamaServer(launch llamaServerLaunchConfig, out io.Writer) (cmd *exec.
 	if libExe == "" { // xollama-hook: stockless — the engine's directory holds its libraries
 		libExe = name
 	}
-	SetupLlamaServerCommandEnv(cmd, libExe, launch.gpuLibs, envs)
+	gpuLibs := launch.gpuLibs
+	if fork != nil { // xollama-hook: runners -- the fork's own libraries only, never lib/ollama's GGML
+		gpuLibs, envs = nil, fork.envs(envs)
+		slog.Info("starting llama.cpp runner", "runner", fork.name, "version", fork.version, "backend", fork.backend)
+	}
+	SetupLlamaServerCommandEnv(cmd, libExe, gpuLibs, envs)
 
 	slog.Info("starting llama-server", "cmd", cmd)
 	slog.Debug("subprocess", "", filteredEnv(cmd.Env))
@@ -1379,7 +1430,8 @@ func NewLlamaServerRunner(
 		modelArch:      arch,
 		trainContext:   int(f.KV().ContextLength()),
 		recurrentState: modelKeepsRecurrentState(f),
-		sinq:           isSINQ(f), // xollama-hook: sinq
+		sinq:           isSINQ(f),             // xollama-hook: sinq
+		unknownTypes:   unknownTensorTypes(f), // xollama-hook: runners
 		draftType:      draftType,
 		projectors:     slices.Clone(splitModel.projectors),
 		mmprojMemory:   mmprojMemory,
@@ -2254,6 +2306,7 @@ type llamaServerCompletionResponse struct {
 	StopType                string                 `json:"stop_type"`
 	Timings                 llamaServerTimings     `json:"timings"`
 	CompletionProbabilities []llamaServerTokenProb `json:"completion_probabilities"`
+	Error                   any                    `json:"error"`
 	// xollama-hook: notices -- opencoti contract v3, on the first token's chunk.
 	Notice *api.Notice `json:"notice"`
 }
@@ -2592,10 +2645,8 @@ func (s *llamaServerRunner) Completion(ctx context.Context, req CompletionReques
 			if err := json.Unmarshal(evt, &lsResp); err != nil {
 				return fmt.Errorf("error unmarshalling llama-server response: %v", err)
 			}
-			// xollama-hook: engine-stream-error — opencoti's error event ends
-			// the completion as an error (llm/engine_stream_error.go).
-			if err := s.streamFailed(evt); err != nil {
-				return err
+			if lsResp.Error != nil {
+				return llamaServerStreamEventError("completion", evt)
 			}
 
 			if lsResp.Content != "" {
@@ -2678,8 +2729,15 @@ func (s *llamaServerRunner) Completion(ctx context.Context, req CompletionReques
 		return nil
 	}
 
+	return s.streamIncompleteError(ctx, "response", scanner)
+}
+
+func (s *llamaServerRunner) streamIncompleteError(ctx context.Context, label string, scanner *bufio.Scanner) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if err := scanner.Err(); err != nil {
-		if err := llamaServerStreamLimitError("response", err); err != nil {
+		if err := llamaServerStreamLimitError(label, err); err != nil {
 			return err
 		}
 		if strings.Contains(err.Error(), "unexpected EOF") || strings.Contains(err.Error(), "forcibly closed") {
@@ -2690,12 +2748,20 @@ func (s *llamaServerRunner) Completion(ctx context.Context, req CompletionReques
 			}
 			return fmt.Errorf("an error was encountered while running the model: %s", msg)
 		}
-		return fmt.Errorf("error reading llama-server response: %v", err)
+		return fmt.Errorf("error reading llama-server %s: %v", label, err)
 	}
 
-	// xollama-hook: engine-stream-error — on opencoti a stream that ended
-	// without its final event is an error; nil on stock llama.cpp.
-	return s.streamUnfinished()
+	// Report the incomplete stream without attaching logs that may belong
+	// to another request.
+	return errors.New("llama-server stream ended without a final response")
+}
+
+func llamaServerStreamEventError(operation string, event []byte) error {
+	msg := extractLlamaServerErrorMessage(event)
+	if msg == "" {
+		msg = string(event)
+	}
+	return fmt.Errorf("llama-server %s error: %s", operation, msg)
 }
 
 func llamaServerStreamLimitError(label string, err error) error {
@@ -2970,7 +3036,7 @@ func (s *llamaServerRunner) Chat(ctx context.Context, req ChatRequest, fn func(C
 				return fmt.Errorf("error unmarshalling llama-server chat response: %v", err)
 			}
 			if lsResp.Error != nil {
-				return fmt.Errorf("llama-server chat error: %v", lsResp.Error)
+				return llamaServerStreamEventError("chat", evt)
 			}
 			if len(lsResp.Choices) == 0 {
 				if lsResp.Notice != nil { // xollama-hook: notices
@@ -3066,22 +3132,7 @@ func (s *llamaServerRunner) Chat(ctx context.Context, req ChatRequest, fn func(C
 		return nil
 	}
 
-	if err := scanner.Err(); err != nil {
-		if err := llamaServerStreamLimitError("chat response", err); err != nil {
-			return err
-		}
-		if strings.Contains(err.Error(), "unexpected EOF") || strings.Contains(err.Error(), "forcibly closed") {
-			s.Close()
-			msg := s.lastErrMsg()
-			if msg == "" {
-				msg = err.Error()
-			}
-			return fmt.Errorf("an error was encountered while running the model: %s", msg)
-		}
-		return fmt.Errorf("error reading llama-server chat response: %v", err)
-	}
-
-	return nil
+	return s.streamIncompleteError(ctx, "chat response", scanner)
 }
 
 type llamaServerToolCallAccumulator struct {
@@ -3842,6 +3893,9 @@ type memoryParsingWriter struct {
 	// lastDraft is whether the run of lines lastComponent began was the
 	// draft's; the rest of that run keeps it.
 	lastDraft bool
+	// indexerNext marks the KV lines after an indexer's marker as the
+	// indexer's own cache (llm/engine_indexer_kv.go).
+	indexerNext bool // xollama-hook: indexer-kv
 }
 
 type memoryBufferKey struct {
@@ -4009,6 +4063,9 @@ func (w *memoryParsingWriter) parseLineLocked(line []byte) {
 		w.lastComponent = ""
 		return
 	}
+	if w.noteIndexerKV(line) { // xollama-hook: indexer-kv
+		return
+	}
 	match := bufferSizeRegex.FindSubmatch(line)
 	if match == nil {
 		return
@@ -4027,7 +4084,7 @@ func (w *memoryParsingWriter) parseLineLocked(line []byte) {
 	}
 	key := memoryBufferKey{
 		model:     w.model,
-		component: string(match[1]),
+		component: w.indexerComponent(string(match[1]), kind), // xollama-hook: indexer-kv
 		backend:   string(match[2]),
 		kind:      kind,
 		stream:    string(match[4]),
@@ -4073,6 +4130,7 @@ func (w *memoryParsingWriter) parseLineLocked(line []byte) {
 		w.lastComponent = key.component
 		w.lastDraft = key.draft
 	}
+	buffer = w.runner.sumRepeatedBuffer(w.buffers, key, buffer, newRun) // xollama-hook: runners
 	w.buffers[key] = buffer
 	w.updateRunnerMemoryLocked()
 }

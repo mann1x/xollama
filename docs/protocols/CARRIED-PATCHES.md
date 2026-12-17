@@ -27,6 +27,44 @@ first if a patch looks missing or out of date.
    other row in this file keys on the PR number, and these cannot. They are
    listed apart, below.
 
+**Status as of 2026-12-17: the set moved to upstream v0.40.23 (33 patches, same set and `patches[]` order; three ported, not only rebased).** Manifest at think-budget `0e40dab1` (`base: v0.40.23`, integration `ba8eeb97`, release `v0.40.23-thinkbudget` @ `a11f2a6a`, run 49999017826, darwin binary pending; bump #2929). Upstream v0.40.23 (38 commits): llama.cpp b13085 -> b13269, MLX `14e9a565` -> `30cf178b` (MLX-C unchanged), GLM 5.3 with nested tool-argument order (`argumentOrder`, `rawState`), and #20107, which fails a llama-server error event and a stream ended without its final event on every engine. That retired our `engine-stream-error` hook (opencoti only, the same behaviour). Consumed on branch `sync/upstream-20261217`: the upstream tag merge (`c130b693b`, 8 files conflicted, each the union; `anthropic/anthropic.go`, `api/types_test.go` and `model/parsers/lfm2.go` equal the integration tree's blobs), then the 33 patches at the shas below, each its own `--no-ff` merge in `patches[]` order. A conflicted hunk took `HEAD`'s side where every line the patch adds over v0.40.23 was already in `HEAD` (whitespace aside), or where the branch's delta on v0.40.23 equals its old head's on v0.40.22, already merged (`gemma4-toolcall-in-thinking`, `up-response-scope-think-budget`, `up-modelfile-roundtrip`, `up-llama-server-memory-lines`: `HEAD` carries the later form, as at v0.40.22); `llama/compat/` took the fork's side. Proof: our delta over the fork's v0.40.23 integration `ba8eeb97` equals our delta over its v0.40.22 integration `ad075a8e` file for file, in all 1076 files, except the fork's `PATCHES.json`, the retired hook (`llm/engine_stream_error.go`, its test and rule, its Registry row, `llm/llama_server.go`, the `scripts/gates/bench.sh` note), `api/types.go` (the `tool-key-order` hook now reads the client's bytes after upstream's decode), `llm/llama_server_test.go` (upstream's new test at the end of the file) and `.gitleaks.toml` (two tokenizer digests in upstream's GLM-4.7 test). The llama inputs digest (README excluded) is `c7ccdda8`, the fork's.
+
+| PR | branch | manifest sha | v0.40.23 merge |
+|---|---|---|---|
+| #17563 | `up-repeat-guard` | `cc7d9363` | `d7a9e96fe` |
+| #17564 | `up-truncated-tool-calls` | `26504f93` | `2196e406c` |
+| #17565 | `up-gemma4-object-close` | `b53596d0` | `de355d698` |
+| #17566 | `up-think-budget` | `bcc6e218` | `31151fa98` |
+| #17567 | `up-mlx-libdl` | `44d335bb` | `16182d343` |
+| #17626 | `up-gemma4-stray-channel-name` | `626cc148` | `3f9610738` |
+| #17914 | `qwen3coder-tolerate-malformed-tool-calls` | `84b4e566` | `b9d78b823` |
+| #18212 | `up-reasoning-budget-line-boundary` | `4c092042` | `a917f420e` |
+| #18281 | `up-native-thinking-replay` | `8dfced5a` | `ad7f9f94f` |
+| #18288 | `up-gemma4-stray-closer` | `b70d7690` | `fe5af0b79` |
+| #18289 | `up-jinja-runner-reuse` | `7517926c` | `39740f1b1` |
+| fork-only | `gemma4-toolcall-in-thinking` | `c90f1fdc` | `9e71b9964` |
+| #18624 | `qwen35-toolcall-in-thinking` | `82319489` | `989c09ce4` |
+| fork-only | `up-gemma4-unparsed-tool-call-content` | `5f132145` | `8a5e37029` |
+| fork-only | `up-toolcall-tags` | `3e4ba073` | `d8cde9397` |
+| fork-only | `up-codex-request-count-mtime` | `66153f85` | `fc3d6088c` |
+| fork-only | `up-fileutil-root-permission-tests` | `c5dfafd3` | `26c1fb5f6` |
+| fork-only | `up-gofmt-vision-test-data` | `2a1efe74` | `a12b0f2aa` |
+| fork-only | `up-integration-goroutine-fatal` | `e0f630cd` | `60b98dab6` |
+| fork-only | `up-lfm2-think-off-discard` | `4499f1e4` | `66a774598` |
+| fork-only | `up-gemma4-assistant-shape` | `5dd14cf5` | `709881f35` |
+| fork-only | `up-gemma4-swallowed-key` | `85fd208c` | `35bd47caa` |
+| fork-only | `up-response-scope-think-budget` | `2cb5e3c6` | `f3fe9e736` |
+| fork-only | `up-modelfile-roundtrip` | `c396488e` | `4679fdedc` |
+| fork-only | `up-qwen35-empty-think-history` | `a6feee82` | `96f43eb2a` |
+| fork-only | `up-mlxrunner-manifest-list` | `1263083d` | `906d6f69a` |
+| fork-only | `up-gemma4-channel-in-thinking` | `375eba35` | `ddb47f463` |
+| fork-only | `up-llama-server-memory-lines` | `524c7974` | `e5381a1f1` |
+| fork-only | `up-qwen-unclosed-tool-call` | `1baeae48` | `dcaf91033` |
+| fork-only | `up-completion-generation-prompt` | `1ae92c6b` | `9e8c053c4` |
+| fork-only | `up-compat-readme` | `7deee4c7` | `2e1f02cac` |
+| fork-only | `up-engine-sampling-defaults` | `c18f67ad` | `aada16fa6` |
+| fork-only | `up-deepseek41-tags` | `81d86046` | `82477a435` |
+
 **Status as of 2026-12-13: the set moved to upstream v0.40.22 (33 patches: the same 32 in the same `patches[]` order, plus `up-deepseek41-tags` last).** Manifest at think-budget `609b9129` (note-only update `4bd9efe0` after the darwin binary landed; `base: v0.40.22`, integration `ad075a8e`, release `v0.40.22-thinkbudget` @ `0941b294`, run 48824147365; intake #2788, bump #2789/#2790, new patch #2795, darwin #2797). Upstream v0.40.22 (49 commits): llama.cpp b12973 -> b13085 (no new architecture), MLX `6a4891e5` -> `14e9a565`, MLX-C `a26f2d58` -> `3a683463`, DeepSeek V4.1 Flash on MLX with its renderer and parser. The new patch `up-deepseek41-tags` gives `DeepSeekV41Parser` its thinking tags (`<think>`/`</think>`) and its tool-call start (`<｜DSML｜ calls`, stopping before the `>`), so the think budget arms on a deepseek41 GGUF. Consumed on branch `sync/upstream-20261213`: the upstream tag merge (`a2a68056f`, clean), then the 33 patches at the shas below, each its own `--no-ff` merge in `patches[]` order. A conflicted hunk took `HEAD`'s side where the patch's side was empty, already in `HEAD`, or every line of it in `HEAD` (whitespace aside); four hunks where `HEAD` carries a later form of the patch's lines were read and taken from `HEAD` by hand (`model/parsers/gemma4.go` in `gemma4-toolcall-in-thinking`, `parser/parser.go` in `up-modelfile-roundtrip`, `llm/llama_server.go` in `up-llama-server-memory-lines`, as at v0.40.21); `llama/compat/004-reasoning-budget-line-boundary.patch` and `llama/compat/README.md` took the side equal to the integration tree's blob. Proof: our delta over the fork's v0.40.22 integration `ad075a8e` equals our delta over its v0.40.21 integration `5b0a071e` file for file, in all 1014 files, except the fork's own `PATCHES.json` and release notes; `model/parsers/` differs from `ad075a8e` only by our `tool-path-backslash` files, `thinking/` not at all, and the `llama/` subtree equals `ad075a8e`'s apart from our runtime pins. The llama inputs digest (README excluded) is `e4f0f346`, the fork's.
 
 | PR | branch | manifest sha | v0.40.22 merge |

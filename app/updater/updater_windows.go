@@ -196,6 +196,9 @@ func DoUpgrade(interactive bool) error {
 
 	slog.Info("Installer started in background, exiting")
 
+	if BeforeExit != nil { // xollama-hook: tray-exit
+		BeforeExit()
+	}
 	os.Exit(0)
 	// Not reached
 	return nil
