@@ -44,3 +44,15 @@
   pin as the refused control. Prose:
   `docs/features/engine-opencoti-llamafile.md`, "Architectures opencoti does
   not have yet".
+- **A decision type is gated like an architecture.** `systemone_v1` says the
+  engine has the route, not every `decision.type`: `llm/engine/decision_types.go`
+  (`decisionTypeFeatures`, `engine.ServesDecisionType`) lists the types stock
+  llama.cpp scores first, and `decisionEngine` (`server/decision_engine.go`)
+  sends such a model to stock at Warn until the pin declares the type's feature;
+  on macOS it stays on opencoti, which refuses it by name. First row:
+  `nvidia-nemotron-decision` (llama.cpp b13263, Nemotron 3.5 Decision 8B GGUFs)
+  -> `decision_nvidia_nemotron_v1`; c14 r30 refuses it by name, r31 serves it
+  (opencoti 1069/1070, mail #2936). Guards:
+  `TestADecisionTypeThePinLacksGoesToStock`,
+  `TestADecisionTypeThePinLacksStaysOnOpencotiOnMacOS`,
+  `TestADecisionTypeNeedsItsFeature`.
