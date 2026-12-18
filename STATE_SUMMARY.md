@@ -5,6 +5,12 @@ release tags, measurements) and what is left. The fixed sections below the
 entries are rewritten in place so they always describe *now*. Plans are
 indexed in [`plans/MASTER_PLAN.md`](plans/MASTER_PLAN.md).
 
+> **2026-12-18 — A MoE model's routed experts become a model setting (`moe-experts` hook, schema v14). Owner 14:43, relayed by opencoti #3016 and confirmed here ("Build now").**
+> - The `experts` block of `xollama.json` (`types/xollama/experts.go`) carries opencoti r31's `--moe-experts` family: `count`, `add`, `norm` (`token` / `renorm` / `global:ALPHA`), `decay`, `decay_end`, `threshold`, `layer_start`, `layer_end`. opencoti checked the names and ranges against the engine (#3018: `layer_end` 1 is layer 1; `add` counts the native top-K; `norm` alone does nothing).
+> - Checked at create against the GGUF (`checkExperts`, hook in `server/create.go`). At load it is refused on stock llama.cpp and on a pin without `moe_expert_norm_v1`, never left off (`expertsRefusal`, `llm/engine_experts.go`). Flags go out through `appendEnginePolicyArgs`. Set with `xollama tweak model --experts …`; not a server default.
+> - Docs: `docs/xollama/moe-experts.mdx`, the regenerated `tweak-reference.mdx`, Registry row `moe-experts`, `.claude/rules/moe-experts.md`.
+> - Every load that states it is refused until the r31 pin; the live check (startup log's count and normalization, 256 tokens) comes with that pin.
+
 > **2026-12-18 — `v0.40.24-xollama` released and promoted Latest (standing go of fork bump #2994).**
 > - `v0.40.24-rc.1.xollama`: PR #97 (head `46a0ac8bc`), dry run 50248151771, merge `4aa75bd09` (tree = the head's), release run 50252844259, payload `ccf88556`. `v0.40.24-xollama`: empty cut `479da066d` (tree = rc.1's), PR #98, dry run 50263767955, merge `51250c069`, release run 50266546401 (its hosted macOS job got no runner in 15 min and was cancelled before any step; the rerun of the failed jobs passed), payload `ccf88556`; short check on eleven2go: the published `xOllamaUpdate.exe` over rc.1 result 0 in 7 s, version and `PAYLOAD_ID` match, 512 tokens 128.5 tok/s on the 3090; 14/14 sums, both binaries, images on both architectures. Promoted Latest; Discord run 50273682928; `:latest` docker-release 50273774529 on the tag.
 > - Every gate the impact analysis named passed: G1, G2, G3, G4, G8, G9, G10, G11, G12, plus T1 to T3. The figures are in VALIDATION.md's "Last run" rows:

@@ -277,6 +277,27 @@ func loop(c *xollama.Config) *xollama.Loop {
 	return c.Loop
 }
 
+func experts(c *xollama.Config) *xollama.Experts {
+	if c.Experts == nil {
+		c.Experts = &xollama.Experts{}
+	}
+	return c.Experts
+}
+
+// expertsCounted is the reason an experts detail cannot be stated: on a
+// model pinned to llamacpp, or with no count to shape.
+func expertsCounted(what string) func(*xollama.Config) string {
+	return func(c *xollama.Config) string {
+		if why := opencotiOnly(what)(c); why != "" {
+			return why
+		}
+		if c.Experts == nil || (c.Experts.Count == 0 && c.Experts.Add == 0) {
+			return what + " only shapes a changed expert count: set --experts or --experts-add first"
+		}
+		return ""
+	}
+}
+
 func draft(c *xollama.Config) *xollama.Draft {
 	if c.Draft == nil {
 		c.Draft = &xollama.Draft{}
@@ -314,6 +335,9 @@ func prune(c *xollama.Config) {
 	}
 	if c.Loop.IsZero() {
 		c.Loop = nil
+	}
+	if c.Experts.IsZero() {
+		c.Experts = nil
 	}
 	if c.Placement.IsZero() {
 		c.Placement = nil
@@ -1337,6 +1361,152 @@ var fields = []field{
 			loop(c).CDRef = s
 			return nil
 		},
+	},
+	{
+		name:  "experts",
+		path:  "experts.count",
+		title: "Routed experts per token — a MoE model's expert count",
+		help: "Runs this many routed experts per token instead of the model's own top-K\n" +
+			"(1..the model's expert count). More can lift quality at some decode speed,\n" +
+			"fewer is faster and costs quality. Unset is the model's own routing, bit for\n" +
+			"bit. Exclusive with --experts-add. MoE models only; needs an r31 engine.",
+		kind:    kindInt,
+		unit:    "experts",
+		blocked: opencotiOnly("A changed expert count"),
+		get: func(c *xollama.Config) string {
+			return orEmpty(c.Experts != nil, func() string { return showInt(c.Experts.Count) })
+		},
+		set: func(c *xollama.Config, v string) error {
+			if err := setInt(v, &experts(c).Count); err != nil {
+				return err
+			}
+			if c.Experts.Count < 0 {
+				return fmt.Errorf("want 1 or more, or unset for the model's own (got %d)", c.Experts.Count)
+			}
+			if c.Experts.Count > 0 {
+				c.Experts.Add = 0
+			}
+			return nil
+		},
+	},
+	{
+		name:  "experts-add",
+		path:  "experts.add",
+		title: "Experts added on top of the model's own top-K",
+		help: "The model's own count plus this many, within its expert count. Exclusive\n" +
+			"with --experts. Unset adds none.",
+		kind:    kindInt,
+		unit:    "experts",
+		blocked: opencotiOnly("A changed expert count"),
+		get: func(c *xollama.Config) string {
+			return orEmpty(c.Experts != nil, func() string { return showInt(c.Experts.Add) })
+		},
+		set: func(c *xollama.Config, v string) error {
+			if err := setInt(v, &experts(c).Add); err != nil {
+				return err
+			}
+			if c.Experts.Add < 0 {
+				return fmt.Errorf("want 1 or more, or unset (got %d)", c.Experts.Add)
+			}
+			if c.Experts.Add > 0 {
+				c.Experts.Count = 0
+			}
+			return nil
+		},
+	},
+	{
+		name:  "expert-norm",
+		path:  "experts.norm",
+		title: "How the kept experts' weights are normalized",
+		help: "token is the model's own normalization over its native top-K; renorm sums the\n" +
+			"kept weights to 1 (every engine before r31); global:ALPHA is renorm scaled by\n" +
+			"ALPHA, 0 < ALPHA <= 4. Unset is the engine's choice: token, or renorm for a\n" +
+			"model that softmaxes its selected weights (which refuses token).",
+		kind:    kindText,
+		quiet:   true,
+		blocked: expertsCounted("Expert normalization"),
+		get: func(c *xollama.Config) string {
+			return orEmpty(c.Experts != nil, func() string { return c.Experts.Norm })
+		},
+		set: func(c *xollama.Config, v string) error {
+			if err := setText(v, &experts(c).Norm); err != nil {
+				return err
+			}
+			if c.Experts.Norm == "" {
+				return nil
+			}
+			return xollama.ParseExpertNorm(c.Experts.Norm)
+		},
+	},
+	{
+		name:  "expert-decay",
+		path:  "experts.decay",
+		title: "Fade the experts above the model's own count",
+		help: "on (the engine's default) fades their weight linearly from 0.99 down to\n" +
+			"--expert-decay-end; off runs them at full weight.",
+		kind:    kindTri,
+		quiet:   true,
+		blocked: expertsCounted("The expert fade"),
+		get: func(c *xollama.Config) string {
+			return orEmpty(c.Experts != nil, func() string { return tri(c.Experts.Decay) })
+		},
+		set: func(c *xollama.Config, v string) error { return setTri(v, &experts(c).Decay) },
+	},
+	{
+		name:    "expert-decay-end",
+		path:    "experts.decay_end",
+		title:   "Where the expert fade ends",
+		help:    "The weight of the last added expert, 0 < D < 0.99. Unset is the engine's 0.50.",
+		kind:    kindFloat,
+		quiet:   true,
+		blocked: expertsCounted("The expert fade"),
+		get: func(c *xollama.Config) string {
+			return orEmpty(c.Experts != nil, func() string { return showFloat(c.Experts.DecayEnd) })
+		},
+		set: func(c *xollama.Config, v string) error { return setFloat(v, &experts(c).DecayEnd) },
+	},
+	{
+		name:  "expert-threshold",
+		path:  "experts.threshold",
+		title: "Adaptive expert count — keep the experts above this share",
+		help: "0 < T <= 10: an expert is kept when its weight is above T times the weight at\n" +
+			"rank N/2; T above 1 also prunes. Needs a count of 2 or more. Unset is a fixed\n" +
+			"count.",
+		kind:    kindFloat,
+		quiet:   true,
+		blocked: expertsCounted("An adaptive expert count"),
+		get: func(c *xollama.Config) string {
+			return orEmpty(c.Experts != nil, func() string { return showFloat(c.Experts.Threshold) })
+		},
+		set: func(c *xollama.Config, v string) error { return setFloat(v, &experts(c).Threshold) },
+	},
+	{
+		name:  "expert-layer-start",
+		path:  "experts.layer_start",
+		title: "First layer the changed expert count applies to",
+		help: "A fraction in (0, 1) of the model's layers, or a layer index from 1. Unset is\n" +
+			"the first layer.",
+		kind:    kindFloat,
+		quiet:   true,
+		blocked: expertsCounted("An expert layer range"),
+		get: func(c *xollama.Config) string {
+			return orEmpty(c.Experts != nil, func() string { return showFloat(c.Experts.LayerStart) })
+		},
+		set: func(c *xollama.Config, v string) error { return setFloat(v, &experts(c).LayerStart) },
+	},
+	{
+		name:  "expert-layer-end",
+		path:  "experts.layer_end",
+		title: "Last layer the changed expert count applies to",
+		help: "A fraction in (0, 1) of the model's layers, or a layer index from 1 (so 1 is\n" +
+			"layer 1, not the whole model). Unset is the last layer.",
+		kind:    kindFloat,
+		quiet:   true,
+		blocked: expertsCounted("An expert layer range"),
+		get: func(c *xollama.Config) string {
+			return orEmpty(c.Experts != nil, func() string { return showFloat(c.Experts.LayerEnd) })
+		},
+		set: func(c *xollama.Config, v string) error { return setFloat(v, &experts(c).LayerEnd) },
 	},
 	{
 		name:  "cpu-tensors",

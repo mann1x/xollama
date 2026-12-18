@@ -54,6 +54,7 @@ func appendEnginePolicyArgs(args []string, x *xollama.Config, usedOpencoti bool)
 		}
 		args = append(args, "--vulkan-matvec-tune", v)
 	}
+	args = appendExpertsArgs(args, x.Experts)
 	return appendEngineTuningArgs(args, x.Tuning)
 }
 
@@ -65,7 +66,13 @@ var policyUnavailable = engine.PolicyUnavailable
 // anyway, the engine would reject the whole command line with "invalid
 // argument", which names nothing the operator can act on.
 func enginePolicyRefusal(x *xollama.Config, usedOpencoti bool) error {
-	if x == nil || !usedOpencoti {
+	if x == nil {
+		return nil
+	}
+	if err := expertsRefusal(x.Experts, usedOpencoti); err != nil {
+		return err
+	}
+	if !usedOpencoti {
 		return nil
 	}
 	check := func(stated bool, setting, feature string) error {

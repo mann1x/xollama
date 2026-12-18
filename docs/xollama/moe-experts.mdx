@@ -1,0 +1,90 @@
+---
+title: MoE routed experts
+---
+
+A mixture-of-experts (MoE) model sends each token through a few of its experts:
+its own top-K, such as 8 of 128. On the opencoti engine, a model can state a
+different count and how the kept experts' weights are normalized. More experts
+can lift quality at some decode speed; fewer is faster and costs quality. With
+nothing stated, the model runs its own routing, bit for bit.
+
+```
+FROM ./Qwen4-27B-A3B-Coder-Q4_K_M.gguf
+XOLLAMA {"version": 14, "experts": {"count": 12}}
+```
+
+or, on a model you already have:
+
+```shell
+xollama tweak model qwen4-coder --experts=12
+```
+
+<Note>
+  These are opencoti settings, and they need an engine that declares
+  `moe_expert_norm_v1` (c14 r31 or later). A model that states them is never
+  served without them: on stock llama.cpp, or on an older engine, the load is
+  refused by name.
+</Note>
+
+## Settings
+
+| Setting | `tweak model` flag | Engine flag | Meaning |
+|---|---|---|---|
+| `experts.count` | `--experts` | `--moe-experts` | Routed experts per token, 1 to the model's expert count. Exclusive with `add`. |
+| `experts.add` | `--experts-add` | `--moe-experts-add` | Experts added to the model's own top-K. The sum must stay within the model's expert count. |
+| `experts.norm` | `--expert-norm` | `--moe-expert-norm` | `token`, `renorm` or `global:ALPHA` (0 < ALPHA <= 4). See below. |
+| `experts.decay` | `--expert-decay` | `--moe-no-expert-decay` when off | On (the default) fades the weight of each expert above the model's own count, from 0.99 down to `decay_end`. Off runs them at full weight. |
+| `experts.decay_end` | `--expert-decay-end` | `--moe-expert-decay-end` | Where the fade ends, 0 < D < 0.99. Unset is 0.50. |
+| `experts.threshold` | `--expert-threshold` | `--moe-expert-threshold` | An adaptive count, 0 < T <= 10: an expert is kept when its weight is above T times the weight at rank N/2, and T above 1 also prunes. Needs a count of 2 or more. Unset is a fixed count. |
+| `experts.layer_start` | `--expert-layer-start` | `--moe-expert-layer-start` | First layer the change applies to: a fraction in (0, 1) of the model's layers, or a layer index from 1. Unset is the first layer. |
+| `experts.layer_end` | `--expert-layer-end` | `--moe-expert-layer-end` | Last layer, the same way. Unset is the last layer. **1 means layer 1**, not the whole model. |
+
+Every setting but `count` and `add` only shapes what a changed count does, so
+each needs one of them. The engine reads them at load: a change reloads the
+model.
+
+## Normalization
+
+When the count differs from the model's own, the kept experts' weights have to
+be normalized again:
+
+- `token`: the model's own normalization over its native top-K.
+- `renorm`: the kept weights summed to 1. Every engine before r31 did this.
+- `global:ALPHA`: `renorm`, then scaled by ALPHA.
+
+Unset is the engine's choice: `token`, or `renorm` for a model that softmaxes
+its selected weights, which refuses `token`. To get exactly what r30 did, state
+`"norm": "renorm"`.
+
+opencoti measured the difference on Qwen4-27B-A3B-Coder, as held-out loss
+against the model's own 8 experts (lower is better):
+
+| Experts | `token` | `renorm` |
+|---|---|---|
+| 6 | +0.018 | +0.043 |
+| 4 | +0.087 | +0.213 |
+
+`token` also loses less at 12 and 16 experts. The details are in the
+[engine's discussion](https://huggingface.co/ManniX-ITA/opencoti-llamafile/discussions/1).
+
+## What is refused, and when
+
+When the model is created or its settings are saved, xOllama checks the block
+against the model's GGUF. It refuses:
+
+- a model with no routed experts (no `expert_count`);
+- more experts per token than the model has, counting the model's own top-K
+  under `add`;
+- `count` equal to the model's own top-K without a threshold, which changes
+  nothing;
+- a layer range that ends before it starts;
+- any setting but `count` or `add` stated without one of them, and `count`
+  with `add`.
+
+At load, a model that states the block is refused on stock llama.cpp and on an
+engine without `moe_expert_norm_v1`. The engine's own refusals reach you as
+the load error, such as `token` on a model that softmaxes its selected weights.
+The startup log shows the count and the normalization in use.
+
+The block is a model's own setting: the server's defaults cannot state it, and
+a request cannot change it.

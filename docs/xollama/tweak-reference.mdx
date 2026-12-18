@@ -133,6 +133,19 @@ settings mean is in the page each section links to.
 | `--loop-cd-omega` | `loop.cd_omega` | N, unset | LoopCD omega — how far the last pass is pushed past its reference |  |  |
 | `--loop-cd-ref` | `loop.cd_ref` | prev, first, unset | LoopCD reference pass for a looped-core adapter |  |  |
 
+## MoE routed experts
+
+| Flag | Setting | Values | What it is | Server | Falls back to |
+|---|---|---|---|---|---|
+| `--experts` | `experts.count` | N, unset | Routed experts per token — a MoE model's expert count |  |  |
+| `--experts-add` | `experts.add` | N, unset | Experts added on top of the model's own top-K |  |  |
+| `--expert-norm` | `experts.norm` | TEXT, @file, unset | How the kept experts' weights are normalized |  |  |
+| `--expert-decay` | `experts.decay` | on, off, unset | Fade the experts above the model's own count |  |  |
+| `--expert-decay-end` | `experts.decay_end` | N, unset | Where the expert fade ends |  |  |
+| `--expert-threshold` | `experts.threshold` | N, unset | Adaptive expert count — keep the experts above this share |  |  |
+| `--expert-layer-start` | `experts.layer_start` | N, unset | First layer the changed expert count applies to |  |  |
+| `--expert-layer-end` | `experts.layer_end` | N, unset | Last layer the changed expert count applies to |  |  |
+
 ## Council
 
 | Flag | Setting | Values | What it is | Server | Falls back to |
@@ -313,4 +326,4 @@ settings mean is in the page each section links to.
 | `--clear` | Remove the model's xollama config entirely (an attached drafter stays; `--drafter=none` detaches it) |
 | `-y`, `--yes` | Do not ask for confirmation before writing |
 
-180 settings. `xollama tweak model --help` prints the same list as your build has it.
+188 settings. `xollama tweak model --help` prints the same list as your build has it.

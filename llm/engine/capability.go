@@ -147,6 +147,10 @@ const (
 	FeatureMoECache = "moe_cache_v1"
 	// FeatureMoECacheState is the per-device moe_cache object on /props.
 	FeatureMoECacheState = "moe_cache_state_v1"
+	// FeatureMoEExpertNorm is --moe-expert-norm (c14 r31), and with it the
+	// whole --moe-experts family a model states: an older engine would run
+	// the same count with renorm, not what the setting says.
+	FeatureMoEExpertNorm = "moe_expert_norm_v1"
 )
 
 // FeatureIdleSlotPoolSafe is an engine whose idle-slot clear skips a slot

@@ -23,6 +23,7 @@ var referenceSections = []struct{ section, heading string }{
 	{"devices", "Devices"},
 	{"draft", "Drafter"},
 	{"loop", "Looped-core adapter"},
+	{"experts", "MoE routed experts"},
 	{"council", "Council"},
 	{"media.image", "Image generation and edit"},
 	{"media.stt", "Speech to text"},

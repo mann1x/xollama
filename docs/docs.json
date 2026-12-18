@@ -202,6 +202,7 @@
               "/xollama/tool-call-progress",
               "/xollama/tool-choice",
               "/xollama/loop-adapter",
+              "/xollama/moe-experts",
               "/xollama/gemma4-drafter"
             ]
           },
