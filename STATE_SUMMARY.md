@@ -5,6 +5,28 @@ release tags, measurements) and what is left. The fixed sections below the
 entries are rewritten in place so they always describe *now*. Plans are
 indexed in [`plans/MASTER_PLAN.md`](plans/MASTER_PLAN.md).
 
+> **2026-12-18 — `v0.40.24-xollama` released and promoted Latest (standing go of fork bump #2994).**
+> - `v0.40.24-rc.1.xollama`: PR #97 (head `46a0ac8bc`), dry run 50248151771, merge `4aa75bd09` (tree = the head's), release run 50252844259, payload `ccf88556`. `v0.40.24-xollama`: empty cut `479da066d` (tree = rc.1's), PR #98, dry run 50263767955, merge `51250c069`, release run 50266546401 (its hosted macOS job got no runner in 15 min and was cancelled before any step; the rerun of the failed jobs passed), payload `ccf88556`; short check on eleven2go: the published `xOllamaUpdate.exe` over rc.1 result 0 in 7 s, version and `PAYLOAD_ID` match, 512 tokens 128.5 tok/s on the 3090; 14/14 sums, both binaries, images on both architectures. Promoted Latest; Discord run 50273682928; `:latest` docker-release 50273774529 on the tag.
+> - Every gate the impact analysis named passed: G1, G2, G3, G4, G8, G9, G10, G11, G12, plus T1 to T3. The figures are in VALIDATION.md's "Last run" rows:
+>   - G3: opencoti 8/8 at 78.12, stock b13448 8/8 at 80.02.
+>   - G8: 3090 128.4, 9070 XT 104.3.
+>   - G9: update path 6 s.
+>   - G10: amd64 86.5 / 88.0; arm64 interleaved opencoti 10.6–11.3, stock 11.2–11.3.
+>   - G11: Metal unchanged; MLX `30cf178b` 77.4 to 78.1.
+>   - G12: `install.sh` 252–255 tok/s.
+> - Not run: G5, G6, G7, G13, for the reasons the analysis gives.
+> - T1: d1 pinned to opencoti reaches the client as a bare 500. The engine's line `failed to init decision model: unsupported decision model type` matches none of upstream's error prefixes, and stock behaves the same. Owner: no change ("I don't see a big advantage"). r31 serves the type (opencoti #2997).
+> - Also during the cut:
+>   - Nemotron-Embed is routed to stock by its projector layout (`c4fcd42a2`, opencoti #2995; the owner slotted it for r32). The F8 gate became the `engine-gaps` hook.
+>   - opencoti #2997: r31 answers an oversized request with 400 instead of 500. Nothing in xOllama keys on the 500: embedding and decision errors are mapped by message.
+> - Gate scripts after the cut:
+>   - `scripts/gates/engine-gaps.sh` (T1/T3) added.
+>   - `scripts/gates/image-x86.sh` now mounts the standing stores read-only. rc.1's G10 ran from such a copy, since the committed script mounted them writable.
+> - Step 9:
+>   - removed: the assembled rootfs, the fork runtime, the staged Windows engine, the installer copies on eleven2go, the test container and images on both hosts;
+>   - kept: the gate fixtures in `/srv/ml/gates/runners-models` (aion, d1, f8).
+> - Next: opencoti r31, which declares the 8 decision types, `aion`, `clef2`, `nemochonk`, `type_f8_e4m3_v1` and `kvarn_swa_q8_ring_v1`; Nemotron-Embed waits for r32.
+
 > **2026-12-18 — `v0.40.24-rc.1.xollama`: impact analysis (written before any gate; RELEASE.md rule 8). Diff `origin/main..sync/upstream-20261218` (main = `v0.40.23-xollama`), 112 paths; engine pin unchanged (c14 r30).**
 > - **Always:** G1, G2, G12.
 > - **`llm/`** (`llama_server.go`: the `engine-gaps` hook; `engine_vram_estimate.go`: the r31 q8_0 window ring, inert on r30; `llm/engine/`: the 8 decision-type rows, 3 arch rows, the tensor-type and projector-layout tables), **`server/sched.go`** (upstream's log levels): G3, G4, G8.
