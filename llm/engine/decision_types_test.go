@@ -66,3 +66,38 @@ func TestATensorTypeNeedsItsFeature(t *testing.T) {
 		t.Fatal("the pin declares type_f8_e4m3_v1, yet F8_E4M3 is not served")
 	}
 }
+
+// opencoti #2995: Nemotron-Embed's Pixtral mmproj (preproc_image_size, no
+// resize algorithm; llama.cpp #30877) is sized by a branch only stock has.
+// Pixtral's own converter writes both keys, and a plain Pixtral neither.
+func TestTheNemotronEmbedProjectorIsToldApart(t *testing.T) {
+	layout := func(kv map[string]string) string {
+		return ProjectorLayout(func(k string) string { return kv[k] }, func(k string) bool { _, ok := kv[k]; return ok })
+	}
+	for want, kv := range map[string]map[string]string{
+		"nemotron-embed": {"clip.projector_type": "pixtral", "clip.vision.preproc_image_size": "512"},
+		"":               {"clip.projector_type": "pixtral", "clip.vision.preproc_image_size": "1540", "clip.vision.image_resize_algo": "bicubic_opencv"},
+	} {
+		if got := layout(kv); got != want {
+			t.Errorf("%v: layout %q, want %q", kv, got, want)
+		}
+	}
+	if got := layout(map[string]string{"clip.projector_type": "pixtral"}); got != "" {
+		t.Errorf("a plain Pixtral projector is %q", got)
+	}
+	if got := layout(map[string]string{"clip.vision.projector_type": "pixtral", "clip.vision.preproc_image_size": "512"}); got != "nemotron-embed" {
+		t.Errorf("the mixed-modality key is not read: %q", got)
+	}
+	if got := layout(map[string]string{"clip.projector_type": "idefics3", "clip.vision.preproc_image_size": "512"}); got != "" {
+		t.Errorf("another projector type with preproc_image_size is %q", got)
+	}
+
+	withPin(t, Pin{Tag: "c14 r31"})
+	if ServesProjectorLayout("nemotron-embed") {
+		t.Fatal("a pin without arch_nemotron_embed_v1 serves the layout")
+	}
+	withPin(t, Pin{Tag: "c14 r32", Features: []string{"arch_nemotron_embed_v1"}})
+	if !ServesProjectorLayout("nemotron-embed") {
+		t.Fatal("the pin declares arch_nemotron_embed_v1, yet the layout is not served")
+	}
+}

@@ -239,9 +239,9 @@ type llamaServerLaunchConfig struct {
 	//
 	// xollama-hook: engine-session
 	recurrentState       bool
-	sinq                 bool  // xollama-hook: sinq -- a SINQ GGUF (llm/engine_sinq.go)
-	engineTypes          []int // xollama-hook: tensor-type-engine -- tensor types the pinned opencoti misreads (llm/engine_tensor_types.go)
-	unknownTypes         []int // xollama-hook: runners -- tensor types only a llama.cpp runner has (llm/runner_llamacpp_types.go)
+	sinq                 bool        // xollama-hook: sinq -- a SINQ GGUF (llm/engine_sinq.go)
+	engineGaps           []engineGap // xollama-hook: engine-gaps -- what the pinned opencoti misreads (llm/engine_gaps.go)
+	unknownTypes         []int       // xollama-hook: runners -- tensor types only a llama.cpp runner has (llm/runner_llamacpp_types.go)
 	draftType            string
 	projectors           []string
 	mmprojMemory         uint64
@@ -720,8 +720,8 @@ func startLlamaServer(launch llamaServerLaunchConfig, out io.Writer) (cmd *exec.
 	if err := sinqRefusal(launch.sinq, launch.modelArch, launch.extraEnvs["LLAMA_ARG_SPLIT_MODE"], usedOpencoti); err != nil {
 		return nil, 0, false, err
 	}
-	// xollama-hook: tensor-type-engine -- a tensor type opencoti misreads is refused by name on opencoti (llm/engine_tensor_types.go).
-	if err := tensorTypeRefusal(launch.engineTypes, usedOpencoti); err != nil {
+	// xollama-hook: engine-gaps -- what opencoti misreads is refused by name on opencoti (llm/engine_gaps.go).
+	if err := engineGapRefusal(launch.engineGaps, usedOpencoti); err != nil {
 		return nil, 0, false, err
 	}
 	// xollama-hook: loop-adapter -- a looped-core adapter runs on opencoti or not at all (llm/engine_loop.go).
@@ -1435,9 +1435,9 @@ func NewLlamaServerRunner(
 		modelArch:      arch,
 		trainContext:   int(f.KV().ContextLength()),
 		recurrentState: modelKeepsRecurrentState(f),
-		sinq:           isSINQ(f),              // xollama-hook: sinq
-		engineTypes:    unservedTensorTypes(f), // xollama-hook: tensor-type-engine
-		unknownTypes:   unknownTensorTypes(f),  // xollama-hook: runners
+		sinq:           isSINQ(f),                            // xollama-hook: sinq
+		engineGaps:     engineGaps(f, splitModel.projectors), // xollama-hook: engine-gaps
+		unknownTypes:   unknownTensorTypes(f),                // xollama-hook: runners
 		draftType:      draftType,
 		projectors:     slices.Clone(splitModel.projectors),
 		mmprojMemory:   mmprojMemory,

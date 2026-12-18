@@ -64,12 +64,17 @@
   `TestADecisionTypeThePinLacksStaysOnOpencotiOnMacOS`,
   `TestADecisionTypeNeedsItsFeature`, `TestEveryTypeTheEngineLacksIsGated`,
   `TestTheSyncCheckCanReadEveryDecisionRow`.
-- **A tensor type is gated too** (`tensor-type-engine` hook): llama.cpp's
+- **What opencoti misreads is gated too** (`engine-gaps` hook): llama.cpp's
   F8_E4M3 is type 43, which opencoti r30 reads as its own retired TURBO2_0
-  (bug-4537): a misread, not a refusal. `llm/engine/tensor_types.go`
-  (`43` -> `type_f8_e4m3_v1`, in r31 by the owner's ruling) and `typeEngine`
-  (`server/type_engine.go`, after `runnerClaim`) send such a GGUF to stock
-  at Warn; `tensorTypeRefusal` (`llm/engine_tensor_types.go`) refuses any
-  load still bound for opencoti (macOS, a stated `engine: opencoti`) by
-  name. Our reader knows type 43 (`fs/gguf/xollama_f8.go`); before it, every
-  engine's load of such a file was refused as a llama.cpp fork's type.
+  (bug-4537), and Nemotron-3(.5)-Embed (#30877) is a `mistral3` whose Pixtral
+  mmproj (`clip.vision.preproc_image_size`, no `image_resize_algo`) only
+  stock sizes right (opencoti #2995): misreads, not refusals, and no
+  architecture row can catch the second. `llm/engine/tensor_types.go`
+  (`43` -> `type_f8_e4m3_v1`, r31) and `llm/engine/projectors.go`
+  (`nemotron-embed` -> `arch_nemotron_embed_v1`, r32) feed `gapEngine`
+  (`server/gap_engine.go`, after `runnerClaim`), which sends such a model to
+  stock at Warn; `engineGapRefusal` (`llm/engine_gaps.go`) refuses any load
+  still bound for opencoti (macOS, a stated `engine: opencoti`) by name. The
+  server reads a projector's keys exactly (`ggufMetadata`'s accessors
+  qualify a key with the architecture). Our reader knows type 43
+  (`fs/gguf/xollama_f8.go`).

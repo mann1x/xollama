@@ -7,8 +7,8 @@ package engine
 // rather than refusing it: opencoti's id 43 was TURBO2_0, a retired KV type,
 // while llama.cpp's 43 is F8_E4M3 (bug-4537, opencoti mail #2991). While the
 // pin does not declare a row's feature, a model with such tensors is served
-// by stock llama-server (typeEngine, server/type_engine.go) and refused on
-// opencoti by name (tensorTypeRefusal, llm/engine_tensor_types.go). Nothing
+// by stock llama-server (gapEngine, server/gap_engine.go) and refused on
+// opencoti by name (engineGapRefusal, llm/engine_gaps.go). Nothing
 // changes here when the engine declares it.
 var tensorTypeFeatures = map[int]string{
 	// llama.cpp #27512 (b13085): OCP FP8 E4M3 weights. c14 r30 misreads them;
