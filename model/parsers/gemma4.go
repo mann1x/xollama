@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/ollama/ollama/api"
+	"github.com/ollama/ollama/logutil"
 )
 
 type Gemma4ParserState int
@@ -188,7 +189,8 @@ func (p *Gemma4Parser) Add(s string, done bool) (content string, thinking string
 			}
 			toolCall, err := parse(event.content, p.tools)
 			if err != nil {
-				slog.Warn("gemma4 tool call parsing failed", "error", err, "content", event.content)
+				slog.Warn("gemma4 tool call parsing failed", "error", err)
+				logutil.Trace("gemma4 tool call parsing failed", "content", event.content)
 				contentSb.WriteString(gemma4UnreadableToolCall(event.content))
 				continue
 			}
