@@ -1352,7 +1352,6 @@ func TestQwen3CoderParserMalformedParameters(t *testing.T) {
 		if got := calls[0].Function.Name + string(args); got != tc.wantCall {
 			t.Errorf("raw=%q: got %s, want %s", tc.raw, got, tc.wantCall)
 		}
-
 	}
 }
 
