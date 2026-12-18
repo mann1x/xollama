@@ -52,7 +52,15 @@
   on macOS it stays on opencoti, which refuses it by name. First row:
   `nvidia-nemotron-decision` (llama.cpp b13263, Nemotron 3.5 Decision 8B GGUFs)
   -> `decision_nvidia_nemotron_v1`; c14 r30 refuses it by name, r31 serves it
-  (opencoti 1069/1070, mail #2936). Guards:
+  (opencoti 1069/1070, mail #2936). The audit of 2026-12-18 added the other
+  eight types stock b13269 scores and opencoti's tree lacked
+  (`vllm-decision2`, `vllm-d3`, `granite-switch`, `h2o-lightning`,
+  `openbmb-minicpm-ocr-jev`, `lfm3-d1`, `lfm3-d1-omni`,
+  `cloudflare-clef-omni`, each `decision_<type>_v1`): LiquidAI d1-2B
+  (`lfm3-d1`) was refused by r30 by name, scored by stock. `scripts/check-engine-archs.sh`
+  also fails a llama.cpp move that adds a decision type with no row (stock's
+  `COMMON_DECISION_TYPE_NAMES` in `common/common.cpp`). Guards:
   `TestADecisionTypeThePinLacksGoesToStock`,
   `TestADecisionTypeThePinLacksStaysOnOpencotiOnMacOS`,
-  `TestADecisionTypeNeedsItsFeature`.
+  `TestADecisionTypeNeedsItsFeature`, `TestEveryTypeTheEngineLacksIsGated`,
+  `TestTheSyncCheckCanReadEveryDecisionRow`.

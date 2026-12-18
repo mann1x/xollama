@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# A llama.cpp move must not add a model architecture the routing does not know.
+# A llama.cpp move must not add a model architecture or a decision type the
+# routing does not know.
 #
 # Stock llama.cpp gains an architecture before opencoti does: upstream moves
 # LLAMA_CPP_VERSION every sync, and opencoti's llama.cpp is llamafile's plus its
@@ -43,22 +44,47 @@ if [ -z "$old_list" ] || [ -z "$new_list" ]; then
 fi
 
 added=$(comm -13 <(echo "$old_list") <(echo "$new_list"))
+bad=0
 if [ -z "$added" ]; then
     echo "check-engine-archs: llama.cpp $old -> $new adds no architecture"
-    exit 0
+else
+    while read -r a; do
+        if grep -qE "^[[:space:]]*\"$a\":[[:space:]]*\"[^\"]*\"," llm/engine/arch.go; then
+            echo "check-engine-archs: $a: routed ($(grep -oE "\"$a\":[[:space:]]*\"[^\"]*\"" llm/engine/arch.go))"
+        else
+            echo "check-engine-archs: $a: llama.cpp $new adds it and llm/engine/arch.go has no row" >&2
+            bad=1
+        fi
+    done <<<"$added"
+    if [ "$bad" -ne 0 ]; then
+        echo "check-engine-archs: add a row per architecture: \"<arch>\": \"arch_<arch>_v1\" while the pinned opencoti lacks it, \"<arch>\": \"\" once it is checked to serve it" >&2
+    fi
 fi
 
-bad=0
-while read -r a; do
-    if grep -qE "^[[:space:]]*\"$a\":[[:space:]]*\"[^\"]*\"," llm/engine/arch.go; then
-        echo "check-engine-archs: $a: routed ($(grep -oE "\"$a\":[[:space:]]*\"[^\"]*\"" llm/engine/arch.go))"
-    else
-        echo "check-engine-archs: $a: llama.cpp $new adds it and llm/engine/arch.go has no row" >&2
-        bad=1
-    fi
-done <<<"$added"
-
-if [ "$bad" -ne 0 ]; then
-    echo "check-engine-archs: add a row per architecture: \"<arch>\": \"arch_<arch>_v1\" while the pinned opencoti lacks it, \"<arch>\": \"\" once it is checked to serve it" >&2
+# Decision types are gated the same way (llm/engine/decision_types.go): the
+# pin's systemone_v1 says the engine has the route, not every decision.type.
+dtypes() {
+    curl -fsSL "https://raw.githubusercontent.com/ggml-org/llama.cpp/$1/common/common.cpp" |
+        grep -oE '\{ *COMMON_DECISION_TYPE_[A-Z0-9_]+, *"[^"]+" *\}' |
+        sed -E 's/.*"([^"]+)".*/\1/' | sort -u
+}
+old_types=$(dtypes "$old")
+new_types=$(dtypes "$new")
+if [ -z "$old_types" ] || [ -z "$new_types" ]; then
+    echo "check-engine-archs: could not read the decision types of llama.cpp $old or $new" >&2
+    exit 2
+fi
+added_types=$(comm -13 <(echo "$old_types") <(echo "$new_types"))
+if [ -z "$added_types" ]; then
+    echo "check-engine-archs: llama.cpp $old -> $new adds no decision type"
+else
+    while read -r d; do
+        if grep -qE "^[[:space:]]*\"$d\":[[:space:]]*\"[^\"]*\"," llm/engine/decision_types.go; then
+            echo "check-engine-archs: decision type $d: routed"
+        else
+            echo "check-engine-archs: decision type $d: llama.cpp $new adds it and llm/engine/decision_types.go has no row" >&2
+            bad=1
+        fi
+    done <<<"$added_types"
 fi
 exit "$bad"
