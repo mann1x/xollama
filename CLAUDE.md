@@ -6,7 +6,7 @@ This project uses OpenWolf for context management. The always-on rules live in `
 
 For the full operating protocol (session handoff, memory discipline, bug logging), load the `openwolf` skill, or read `.wolf/OPENWOLF.md`. Regenerate the session handoff with `/handoff`. What is OpenWolf's and what is ours: `.claude/rules/wolf-project.md`.
 
-Soft fork of ollama. `dev` = upstream release v0.40.23 + fork changes (`main` is v0.40.22 since `v0.40.22-rc.1.xollama`), carrying the full upstream history so every `git merge upstream/main` has a real merge-base.
+Soft fork of ollama. `dev` = upstream release v0.40.24 + fork changes (`main` is v0.40.23 since `v0.40.23-rc.1.xollama`), carrying the full upstream history so every `git merge upstream/main` has a real merge-base.
 Shared agent notes: @./AGENTS.md · Upstream contribution rules: @./CONTRIBUTING.md
 
 ## Standing rules

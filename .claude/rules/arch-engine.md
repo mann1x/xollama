@@ -52,7 +52,29 @@
   on macOS it stays on opencoti, which refuses it by name. First row:
   `nvidia-nemotron-decision` (llama.cpp b13263, Nemotron 3.5 Decision 8B GGUFs)
   -> `decision_nvidia_nemotron_v1`; c14 r30 refuses it by name, r31 serves it
-  (opencoti 1069/1070, mail #2936). Guards:
+  (opencoti 1069/1070, mail #2936). The audit of 2026-12-18 added the other
+  eight types stock b13269 scores and opencoti's tree lacked
+  (`vllm-decision2`, `vllm-d3`, `granite-switch`, `h2o-lightning`,
+  `openbmb-minicpm-ocr-jev`, `lfm3-d1`, `lfm3-d1-omni`,
+  `cloudflare-clef-omni`, each `decision_<type>_v1`): LiquidAI d1-2B
+  (`lfm3-d1`) was refused by r30 by name, scored by stock. `scripts/check-engine-archs.sh`
+  also fails a llama.cpp move that adds a decision type with no row (stock's
+  `COMMON_DECISION_TYPE_NAMES` in `common/common.cpp`). Guards:
   `TestADecisionTypeThePinLacksGoesToStock`,
   `TestADecisionTypeThePinLacksStaysOnOpencotiOnMacOS`,
-  `TestADecisionTypeNeedsItsFeature`.
+  `TestADecisionTypeNeedsItsFeature`, `TestEveryTypeTheEngineLacksIsGated`,
+  `TestTheSyncCheckCanReadEveryDecisionRow`.
+- **What opencoti misreads is gated too** (`engine-gaps` hook): llama.cpp's
+  F8_E4M3 is type 43, which opencoti r30 reads as its own retired TURBO2_0
+  (bug-4537), and Nemotron-3(.5)-Embed (#30877) is a `mistral3` whose Pixtral
+  mmproj (`clip.vision.preproc_image_size`, no `image_resize_algo`) only
+  stock sizes right (opencoti #2995): misreads, not refusals, and no
+  architecture row can catch the second. `llm/engine/tensor_types.go`
+  (`43` -> `type_f8_e4m3_v1`, r31) and `llm/engine/projectors.go`
+  (`nemotron-embed` -> `arch_nemotron_embed_v1`, r32) feed `gapEngine`
+  (`server/gap_engine.go`, after `runnerClaim`), which sends such a model to
+  stock at Warn; `engineGapRefusal` (`llm/engine_gaps.go`) refuses any load
+  still bound for opencoti (macOS, a stated `engine: opencoti`) by name. The
+  server reads a projector's keys exactly (`ggufMetadata`'s accessors
+  qualify a key with the architecture). Our reader knows type 43
+  (`fs/gguf/xollama_f8.go`).

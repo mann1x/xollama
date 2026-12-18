@@ -22,7 +22,7 @@
 # This file is outside the digested paths on purpose, so committing it does not
 # invalidate itself.
 
-tag      runtime-windows-amd64-b13269-6b38225558f2
+tag      runtime-windows-amd64-b13448-ee483d94f84a
 asset    xollama-runtime-windows-amd64.zip
-sha256   bad2135ed7c44eb2fdd27c9c40d1cb6876e42d0f2909e0e31dc08faf89578c73
-inputs   6b38225558f2d7597e3e90a024ec6be4ccc6c8a094ef06fb19c2079bbaacbc75
+sha256   d0c1e577452e6eacf3bde6e3b81d4851dac7a135b0b0a5d076e7a137fe8d2de0
+inputs   ee483d94f84a7737a5b3e50f9066899d701a52c1e9007dae4b7f2339d1c68348

@@ -33,6 +33,8 @@ type Qwen3CoderParser struct {
 	acc       strings.Builder
 	tools     []api.Tool
 	callIndex int
+	// callSpace is the whitespace trimmed before the call being collected.
+	callSpace string
 }
 
 func (p *Qwen3CoderParser) HasToolSupport() bool {
@@ -89,13 +91,12 @@ func (p *Qwen3CoderParser) Add(s string, done bool) (content string, thinking st
 				// before the malformed call arrived, so there is no safe automatic
 				// retry, and the user is left pressing Retry by hand
 				// (mann1x/cline#54). The block is the model's own output, so hand it
-				// back as content -- the model then sees what it emitted and can
-				// correct itself on the next turn, which is what the manual retry
-				// was achieving anyway.
+				// back as content, exactly as the model wrote it (whitespace the
+				// parser trimmed included) -- the model then sees what it emitted
+				// and can correct itself on the next turn, which is what the manual
+				// retry was achieving anyway. This holds with tools too.
 				slog.Warn("qwen tool call parsing failed; returning it as content", "error", err)
-				sb.WriteString(toolOpenTag)
-				sb.WriteString(event.raw)
-				sb.WriteString(toolCloseTag)
+				sb.WriteString(event.spaceBefore + toolOpenTag + event.raw + toolCloseTag + event.spaceAfter)
 				continue
 			}
 			toolCall.Function.Index = p.callIndex
@@ -144,6 +145,8 @@ type qwenEvent interface {
 
 type qwenEventRawToolCall struct {
 	raw string
+	// the whitespace trimmed around the call's tags
+	spaceBefore, spaceAfter string
 }
 
 type qwenEventContent struct {
@@ -168,6 +171,7 @@ func eat(p *Qwen3CoderParser) ([]qwenEvent, bool) {
 			split := strings.SplitN(p.acc.String(), toolOpenTag, 2)
 			before := split[0]
 			before = strings.TrimRightFunc(before, unicode.IsSpace)
+			p.callSpace = split[0][len(before):]
 			if len(before) > 0 {
 				events = append(events, qwenEventContent{content: before})
 			}
@@ -216,7 +220,11 @@ func eat(p *Qwen3CoderParser) ([]qwenEvent, bool) {
 			after := strings.TrimLeftFunc(split[1], unicode.IsSpace)
 			p.acc.Reset()
 			p.acc.WriteString(after)
-			events = append(events, qwenEventRawToolCall{raw: before})
+			events = append(events, qwenEventRawToolCall{
+				raw:         before,
+				spaceBefore: p.callSpace,
+				spaceAfter:  split[1][:len(split[1])-len(after)],
+			})
 			p.state = qwenParserState_LookingForToolStart
 			return events, true
 		} else {

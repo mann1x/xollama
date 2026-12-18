@@ -14,16 +14,9 @@ import (
 	"github.com/ollama/ollama/llm"
 )
 
-// A tool call whose JSON is cut off mid-value, which the qwen3-vl parser
-// rejects on the chunk that carries it.
-//
-// These tests used a qwen3.5 call that closes <parameter> with </function>.
-// qwen3.5 hands its tool calls to the qwen3-coder parser, which now returns a
-// block it cannot parse as content instead of failing the request, so that
-// input no longer raises an error at all. The subject here is what routes.go
-// does when a parser errors mid-stream, not which inputs a parser rejects, so
-// the tests use a parser that still has that error to raise.
-const malformedToolCall = "<think>\nthinking\n</think>\n\n<tool_call>\n{\"name\": \"write_file\", \"arguments\": {\"path\": }\n</tool_call>"
+// malformedToolCall is invalid JSON, which the qwen3 parser rejects even when
+// the request has no tools.
+const malformedToolCall = "<tool_call>\n{\"name\": \"write_file\", \"arguments\": {\"path\": }}\n</tool_call>"
 
 func TestChatParseErrorMidStreamDoesNotWedge(t *testing.T) {
 	gin.SetMode(gin.TestMode)
@@ -42,7 +35,7 @@ func TestChatParseErrorMidStreamDoesNotWedge(t *testing.T) {
 	}
 
 	s := newServerWithMockRunner(t, &mock)
-	createParserModel(t, s, "parse-wedge", "qwen3-vl-thinking")
+	createParserModel(t, s, "parse-wedge", "qwen3")
 
 	stream := false
 	done := make(chan struct{})
@@ -87,7 +80,7 @@ func TestGenerateParseErrorMidStreamDoesNotWedge(t *testing.T) {
 	}
 
 	s := newServerWithMockRunner(t, &mock)
-	createParserModel(t, s, "parse-wedge-gen", "qwen3-vl-thinking")
+	createParserModel(t, s, "parse-wedge-gen", "qwen3")
 
 	stream := false
 	done := make(chan struct{})

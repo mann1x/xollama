@@ -113,6 +113,13 @@ var archFeatures = map[string]string{
 	// intake with opencoti (mails #2927/#2928).
 	"bienenelfe1":   "arch_bienenelfe1_v1",
 	"cohere_asr_v2": "arch_cohere_asr_v2_v1",
+	// b13448 (v0.40.24 sync, 2026-12-18): Aion Instruct (#34205), Cloudflare
+	// Clef 2 (#34533, already ported in opencoti's r31 tree) and Mistral
+	// NemoChonk Nano and Flash (#35028, with built-in MTP #35052). The owner
+	// put all three in c14 r31 (mails #2990/#2991/#2993).
+	"aion":      "arch_aion_v1",
+	"clef2":     "arch_clef2_v1",
+	"nemochonk": "arch_nemochonk_v1",
 }
 
 // ArchFeature is the pin feature that says the engine serves GGUF architecture

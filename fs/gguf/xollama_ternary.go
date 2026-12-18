@@ -1,7 +1,7 @@
 package gguf
 
 // The group-128 ternary types of PrismML's Bonsai 2, which opencoti runs and
-// upstream's tables do not know. Without them a tensor's size reads as 0 and
+// upstream's tables do not know (and llama.cpp's F8_E4M3, xollama_f8.go). Without them a tensor's size reads as 0 and
 // `create` refuses the file as "size overflows".
 //
 // The ids are ggml's (GGML_TYPE_PQ2_0, GGML_TYPE_PTQ1_0) and llama.cpp's
@@ -28,6 +28,8 @@ func ternaryTypeSize(tt TensorType) int64 {
 		return 2 + ternaryGroup/4
 	case tensorTypePTQ1_0:
 		return 2 + (ternaryGroup+4)/5
+	case TensorTypeF8E4M3:
+		return 1
 	default:
 		return 0
 	}
@@ -39,6 +41,8 @@ func ternaryBlockSize(tt TensorType) int64 {
 	switch tt {
 	case tensorTypePQ2_0, tensorTypePTQ1_0:
 		return ternaryGroup
+	case TensorTypeF8E4M3:
+		return 1
 	default:
 		return 256
 	}
@@ -50,6 +54,8 @@ func ternaryTensorName(tt TensorType) string {
 		return "pq2_0"
 	case tensorTypePTQ1_0:
 		return "ptq1_0"
+	case TensorTypeF8E4M3:
+		return "f8_e4m3"
 	default:
 		return "unknown"
 	}
@@ -61,6 +67,8 @@ func ternaryFileTypeName(t FileType) string {
 		return "PQ2_0"
 	case fileTypePTQ1_0:
 		return "PTQ1_0"
+	case fileTypeF8E4M3:
+		return "F8_E4M3"
 	default:
 		return "unknown"
 	}

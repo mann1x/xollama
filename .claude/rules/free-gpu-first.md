@@ -43,6 +43,13 @@ paths:
   one row per sequence, times `1 + draftDepth` with a built-in drafter), and a
   1 GiB reserve. The reserve is a
   constant fitted to two loads, not derived.
+- **A multi-slot KVarN window is a q8_0 ring** (`swaRingIsQ8`,
+  `llm/engine_vram_estimate.go`): with `kvarn_swa_q8_ring_v1` in the pin
+  (opencoti r31, 1076/1077, mails #2948/#2949) a KVarN base on a unified
+  stream with more than one sequence keeps its sliding window in q8_0, and
+  the window is priced so; a stated `kv.k_swa`, `OPENCOTI_KVARN_CELL_RING`
+  or a single slot keeps the base type. Guard
+  `TestAMultiSlotKVarNWindowIsAQ8Ring`.
 - **What is attached to the model is priced too** (`attached-vram` hook,
   `server/xollama_attached_vram.go`, `llm/engine_draft_head.go`): `predictVRAM`
   adds `attachedVRAM` (an attached drafter's file and draft context), `load`

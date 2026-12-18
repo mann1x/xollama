@@ -15,6 +15,20 @@ var decisionTypeFeatures = map[string]string{
 	// Decision-8B-GGUF). c14 r30 refuses it by name; r31 serves it (opencoti
 	// 1069/1070, mail #2936). Upstream's MLX name for it is nemotron-decision.
 	"nvidia-nemotron-decision": "decision_nvidia_nemotron_v1",
+
+	// The rest of stock's COMMON_DECISION_TYPE_NAMES (llama.cpp b13269) that
+	// opencoti's tree lacked when the table was audited, 2026-12-18 (c14 r30
+	// pinned, r31 in progress: openjev, lev, kev, nimble, laya, clef,
+	// pplx-decider, lfm2-d1, lfm2-d1-omni and, from r31, the Nemotron row).
+	// Each went to opencoti and was refused by name until this audit.
+	"vllm-decision2":          "decision_vllm_decision2_v1",
+	"vllm-d3":                 "decision_vllm_d3_v1",
+	"granite-switch":          "decision_granite_switch_v1",
+	"h2o-lightning":           "decision_h2o_lightning_v1",
+	"openbmb-minicpm-ocr-jev": "decision_minicpm_ocr_jev_v1",
+	"lfm3-d1":                 "decision_lfm3_d1_v1", // llama.cpp #31275; typed answers #33987 (b13448)
+	"lfm3-d1-omni":            "decision_lfm3_d1_omni_v1",
+	"cloudflare-clef-omni":    "decision_clef_omni_v1",
 }
 
 // DecisionTypeFeature is the pin feature that says the engine serves a
