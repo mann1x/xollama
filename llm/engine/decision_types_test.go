@@ -50,3 +50,19 @@ func TestTheSyncCheckCanReadEveryDecisionRow(t *testing.T) {
 		}
 	}
 }
+
+// bug-4537: opencoti r30 reads llama.cpp's F8_E4M3 (type 43) as one of its own
+// types; a pin without type_f8_e4m3_v1 does not serve it.
+func TestATensorTypeNeedsItsFeature(t *testing.T) {
+	withPin(t, Pin{Tag: "c14 r30", Features: []string{"systemone_v1"}})
+	if ServesTensorType(43) {
+		t.Fatal("a pin without type_f8_e4m3_v1 serves F8_E4M3")
+	}
+	if got := UnservedTensorTypes([]int{0, 1, 43}); len(got) != 1 || got[0] != 43 {
+		t.Fatalf("unserved = %v, want [43]", got)
+	}
+	withPin(t, Pin{Tag: "c14 r31", Features: []string{"type_f8_e4m3_v1"}})
+	if !ServesTensorType(43) || len(UnservedTensorTypes([]int{43})) != 0 {
+		t.Fatal("the pin declares type_f8_e4m3_v1, yet F8_E4M3 is not served")
+	}
+}

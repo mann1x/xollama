@@ -64,3 +64,12 @@
   `TestADecisionTypeThePinLacksStaysOnOpencotiOnMacOS`,
   `TestADecisionTypeNeedsItsFeature`, `TestEveryTypeTheEngineLacksIsGated`,
   `TestTheSyncCheckCanReadEveryDecisionRow`.
+- **A tensor type is gated too** (`tensor-type-engine` hook): llama.cpp's
+  F8_E4M3 is type 43, which opencoti r30 reads as its own retired TURBO2_0
+  (bug-4537): a misread, not a refusal. `llm/engine/tensor_types.go`
+  (`43` -> `type_f8_e4m3_v1`, in r31 by the owner's ruling) and `typeEngine`
+  (`server/type_engine.go`, after `runnerClaim`) send such a GGUF to stock
+  at Warn; `tensorTypeRefusal` (`llm/engine_tensor_types.go`) refuses any
+  load still bound for opencoti (macOS, a stated `engine: opencoti`) by
+  name. Our reader knows type 43 (`fs/gguf/xollama_f8.go`); before it, every
+  engine's load of such a file was refused as a llama.cpp fork's type.
