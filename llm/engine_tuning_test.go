@@ -14,6 +14,7 @@ func TestEveryTuningSettingReachesTheEngine(t *testing.T) {
 	x := &xollama.Config{Tuning: &xollama.Tuning{
 		RecurrentStateType: "f32", FAQuantPrompt: "in-place", AdmissionOnError: "deny",
 		DraftKVarN: "inherit", DraftTypeK: "q8_0", DraftTypeV: "q4_0", TailTypeK: "q8_0", TailTypeV: "q4_0",
+		KVTailTokens: "full=1024,swa=256", KVTailType: "bf16",
 		StageWindow: 4, SlotInitialCtx: 1024, SlotShrinkIdleMs: 500, ElasticAllocTTL: &ttl, GPUShareWeight: 1.5,
 	}}
 	got := strings.Join(appendEnginePolicyArgs(nil, x, true), " ")
@@ -21,6 +22,7 @@ func TestEveryTuningSettingReachesTheEngine(t *testing.T) {
 		"--recurrent-state-type f32", "--fa-quant-prompt in-place", "--polykv-adm-on-error deny",
 		"--spec-draft-kvarn inherit", "--cache-type-k-draft q8_0", "--cache-type-v-draft q4_0",
 		"--cache-type-k-tail q8_0", "--cache-type-v-tail q4_0", "--kvarn-stage-window 4",
+		"--kv-tail-tokens full=1024,swa=256", "--kv-tail-type bf16",
 		"--slot-initial-ctx 1024", "--slot-shrink-idle-ms 500", "--elastic-alloc-ttl 0", "--gpu-share-weight 1.5",
 	} {
 		if !strings.Contains(got, want) {

@@ -103,6 +103,8 @@ settings mean is in the page each section links to.
 | `--draft-type-v` | `tuning.draft_type_v` | unset | Drafter cache type V — the draft model's values | yes |  |
 | `--kv-tail-type-k` | `tuning.tail_type_k` | unset | Tail cache type K — keys spilled to the host | yes |  |
 | `--kv-tail-type-v` | `tuning.tail_type_v` | unset | Tail cache type V — values spilled to the host | yes |  |
+| `--kv-tail-tokens` | `tuning.kv_tail_tokens` | auto, 512, 1024, 2048, ..., unset | KV precision tail — newest tokens kept exact beside a quantized cache | yes |  |
+| `--kv-tail-type` | `tuning.kv_tail_type` | f16, bf16, unset | KV precision tail type | yes |  |
 | `--kvarn-stage-window` | `tuning.stage_window` | N, unset | KVarN stage window — exact F16 window per sequence | yes |  |
 | `--slot-initial-ctx` | `tuning.slot_initial_ctx` | N, unset | Initial slot size — cells a sequence starts with | yes |  |
 | `--slot-shrink-idle-ms` | `tuning.slot_shrink_idle_ms` | N, unset | Slot shrink — after how long idle a grown slot shrinks back | yes |  |
@@ -326,4 +328,4 @@ settings mean is in the page each section links to.
 | `--clear` | Remove the model's xollama config entirely (an attached drafter stays; `--drafter=none` detaches it) |
 | `-y`, `--yes` | Do not ask for confirmation before writing |
 
-188 settings. `xollama tweak model --help` prints the same list as your build has it.
+190 settings. `xollama tweak model --help` prints the same list as your build has it.

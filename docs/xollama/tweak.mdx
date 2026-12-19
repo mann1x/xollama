@@ -681,6 +681,7 @@ These settings are on `tweak model` and, as defaults, on `tweak server`:
 | `--elastic-alloc-ttl` | `tuning.elastic_alloc_ttl` | seconds; `0` per request; `-1` until closed |
 | `--draft-kvarn`, `--draft-type-k`, `--draft-type-v` | `tuning.draft_*` | the drafter's cache |
 | `--kv-tail-type-k`, `--kv-tail-type-v` | `tuning.tail_type_*` | the KV spilled to the host |
+| `--kv-tail-tokens`, `--kv-tail-type` | `tuning.kv_tail_tokens`, `tuning.kv_tail_type` | the KV precision tail (c14 r31 engine): the newest tokens of each sequence kept exact beside a quantized cache; `auto` (1024 per attention group), `N`, `N,M,...` per group, or `full=N,swa=M`; type `f16` or `bf16`. Off on an unquantized cache, and wherever a layer's device cannot read it natively (the engine warns and runs without it) |
 | `--kvarn-stage-window` | `tuning.stage_window` | 128-token groups; unset is automatic |
 | `--slot-initial-ctx`, `--slot-shrink-idle-ms` | `tuning.slot_*` | start small, grow on demand, shrink when idle |
 | `--gpu-share-weight` | `tuning.gpu_share_weight` | share against other engines on one GPU |

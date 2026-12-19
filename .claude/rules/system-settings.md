@@ -74,7 +74,9 @@ paths:
   `startLlamaServer` after `appendKVResidencyArgs`) adds `--fit`,
   `--vram-target`, `--kv-rolling-window`, `--auto-mtp-policy`, `--admission-poolless`,
   the `tuning` section (`types/xollama/tuning.go`, `llm/engine_tuning.go`; every
-  flag exists since c13, so no pin gate; `tuning` is a server default too), and on a pin that
+  flag exists since c13, so no pin gate, except the KV precision tail
+  `tuning.kv_tail_tokens` / `kv_tail_type` (`--kv-tail-tokens`,
+  `--kv-tail-type`, refused by name without `kv_precision_tail_v1`, c14 r31); `tuning` is a server default too), and on a pin that
   declares them `--moe-strategy` and `--vulkan-matvec-tune` (`enginePolicyRefusal`
   refuses them by name otherwise; features `moe_strategy_v1`,
   `vulkan_matvec_tune_v1`, `auto_mtp_adaptive_v1`); nothing

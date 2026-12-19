@@ -65,6 +65,8 @@ func TestAPolicyThePinDoesNotDeclareIsRefusedByName(t *testing.T) {
 		{KV: &xollama.KV{VulkanMatvecTune: &on}},
 		{Fit: &xollama.Fit{MoEStrategy: "auto"}},
 		{Draft: &xollama.Draft{AutoMTPPolicy: xollama.AutoMTPAdaptive}},
+		{Tuning: &xollama.Tuning{KVTailTokens: "auto"}},
+		{Tuning: &xollama.Tuning{KVTailType: "f16"}},
 	} {
 		if err := enginePolicyRefusal(x, true); err == nil {
 			t.Errorf("%+v was not refused", x)
