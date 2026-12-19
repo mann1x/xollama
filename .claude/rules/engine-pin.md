@@ -10,7 +10,7 @@ paths:
 - The pin is opencoti's **pin format 2** (their `docs/protocols/PIN_FORMAT.md`),
   in `llm/engine/pin/`: `index.txt` is OUR index (channel, tag, one line per
   component or `<component> absent`), and each component it names
-  (`engine`, `cuda`, `cuda12`, `sbsa`, `vulkan`, `macos`, `media`)
+  (`engine`, `cuda`, `cuda12`, `sbsa`, `vulkan`, `macos`, `media`, `membw`)
   has its pin file vendored beside it, **byte-identical** to the published
   one. Never edit a vendored pin: the index carries its sha256 and both
   parsers refuse a copy that differs. No pin is fetched at build time.
@@ -28,7 +28,13 @@ paths:
 - **Compatibility is checked, in both parsers**: every `abi <name> <digest>`
   of a component must be in the engine's pin, and `engine-min` must not be
   newer than the engine (build ids are 13 digits and compare as strings).
-  Guard: `TestCMakeAndGoRefuseAnIncompatibleComponent`.
+  Guard: `TestCMakeAndGoRefuseAnIncompatibleComponent`. A component of
+  sidecars only states no `abi` (`membw`, c14 r31: opencoti's Windows
+  RAM-bandwidth service, `oc-membw-svc.exe`, which links against nothing);
+  one with a `bin`, GPU library, `metal` or `ape` row still must
+  (`sidecarsOnly`; guards `TestASidecarOnlyComponentNeedsNoABI`,
+  `TestALibraryComponentStillNeedsItsABI`). A new component name goes into
+  `components` (`pin.go`) and `_components` (`opencoti-fetch.cmake`) together.
 - An unknown KEY is an error; an unknown `file` KIND is **not**: it is staged
   like any other, which is how a new sidecar arrives without a parser change.
   Extra trailing fields on a fixed KEY are ignored.

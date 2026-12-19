@@ -27,8 +27,10 @@
   does not get. Flags go out from `appendEnginePolicyArgs`, before
   `XOLLAMA_ENGINE_ARGS`.
 - **Not a server default** (`ValidateDefaults`), not per request.
-- Live check waits for the r31 pin: a MoE model with `--experts`, the startup
-  log's count and normalization, and 256 tokens.
+- Live check, on the r31 pin (2026-12-19, solidPC 3090): Gemma-4 26B-A4B
+  Q4_K_M with `--experts=6`: `--moe-experts 6` on the command line, the
+  engine's "routed experts per token: 6 (model default 8)" and "token
+  normalization", 256 tokens at 96.9 tok/s.
 
 ```sh
 go test ./types/xollama/ ./llm/ -run Experts

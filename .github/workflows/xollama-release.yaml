@@ -523,13 +523,22 @@ jobs:
             "${when}: MLX $id, $((Get-ChildItem $d -Recurse -File | Measure-Object Length -Sum).Sum / 1MB) MB"
           }
           checkMLX 'full installer'
-          # PawnIO (app/xollama-pawnio.iss) is not offered in this release
-          # (PawnIOOffered 0 in app/xollama.iss, owner 2026-12-09): the
-          # installer must say so and must not have installed it.
-          $pawnLines = Get-Content "$env:RUNNER_TEMP\xOllamaSetup.log" | Select-String 'PawnIO:' | ForEach-Object { $_.Line }
+          # PawnIO and opencoti's RAM-bandwidth service (app/xollama-pawnio.iss,
+          # offered since the c14 r31 pin): the pawnio task is ticked by default,
+          # so the silent full install takes it. The runner is elevated, so the
+          # service should be installed and its copy hashed to the pinned one;
+          # anything else is a warning (a runner is not a user's machine), and
+          # an installer that says it is "not offered" is a failure.
+          $pawnLines = Get-Content "$env:RUNNER_TEMP\xOllamaSetup.log" | Select-String 'PawnIO:|membw:|elevated:' | ForEach-Object { $_.Line }
           $pawnLines
-          if (-not ($pawnLines -match 'PawnIO: not offered in this release')) { throw "the full installer did not log that PawnIO is not offered" }
-          if (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO' -ErrorAction SilentlyContinue) { "::warning::PawnIO is installed on the runner, not by xOllama" }
+          if ($pawnLines -match 'PawnIO: not offered in this release') { throw "the full installer did not offer PawnIO, yet PawnIOOffered is 1" }
+          if ($pawnLines -match 'built without the bandwidth service') { throw "the installer was built without the bandwidth service (PKG_MEMBW_SHA256 empty); the pin carries membw" }
+          $payloadSvc = "$inst\lib\ollama\engines\oc-membw-svc.exe"
+          if (-not (Test-Path $payloadSvc)) { throw "no $payloadSvc in the installed payload; the pin carries membw" }
+          $membwSha = (Get-FileHash $payloadSvc -Algorithm SHA256).Hash.ToLowerInvariant()
+          $svcSha = "$env:ProgramFiles\xOllama\membw\SERVICE_SHA256"
+          if ((Test-Path $svcSha) -and ((Get-Content $svcSha -Raw).Trim() -ceq $membwSha)) { "membw service $membwSha installed" }
+          else { "::warning::the runner's install did not get the bandwidth service (see the PawnIO/membw lines above)" }
           $want = (Get-Content dist\payload-id.txt -Raw).Trim()
           $got = (Get-Content "$inst\lib\ollama\PAYLOAD_ID" -Raw).Trim()
           if ($got -cne $want) { throw "installed PAYLOAD_ID [$got] is not payload-id.txt [$want]" }

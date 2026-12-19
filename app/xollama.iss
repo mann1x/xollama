@@ -20,8 +20,9 @@
 ; together, and not before the pin carries the service (owner, 2026-12-09: kept
 ; for the release after v0.40.21-xollama.2, confirmed with c14 r28). At 0 the
 ; full installer offers no pawnio task and InstallPawnIO does nothing in either
-; installer; set 1 to offer them (app/xollama-pawnio.iss).
-#define PawnIOOffered 0
+; installer; set 1 to offer them (app/xollama-pawnio.iss). 1 since the c14 r31
+; pin, which carries the service as component membw (owner, 2026-12-19).
+#define PawnIOOffered 1
 #define MyAppPublisher "ManniX"
 #define MyAppURL "https://github.com/mann1x/xollama"
 #define MyAppExeName "xOllama app.exe"
