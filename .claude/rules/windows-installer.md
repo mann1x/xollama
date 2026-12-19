@@ -49,14 +49,19 @@ paths:
   `C:/Program Files/NVIDIA/CUDNN/bin/x64` and, without it, panics on the first
   cuDNN op and hangs the request (eleven2go, 2026-10-08). The asset comes from
   the fork (`docs/protocols/FORK-SYNC.md`).
-- **PawnIO is not offered until `#define PawnIOOffered 1`** (`app/xollama.iss`,
-  0 since 2026-12-09: the owner ships PawnIO with opencoti's bandwidth service,
-  pinned from c14 r28). At 0 the `pawnio` task is compiled out and
-  `InstallPawnIO` logs `PawnIO: not offered in this release` and returns; the
-  release job checks that line. Guard `TestPawnIOIsOfferedOnlyWithPawnIOOffered`.
-- **PawnIO is opt-in and never blocks the install** (owner, 2026-12-08:
-  xOllama installs per user, so this is its only UAC prompt; the `pawnio` task
-  is `Flags: unchecked` and says it asks for administrator approval): `app/xollama-pawnio.iss` (`pawnio` hook) fetches the pinned
+- **PawnIO is offered: `#define PawnIOOffered 1`** since the c14 r31 pin
+  move (owner, 2026-12-19: r31 ships the service on Windows; the pin component
+  `membw`). At 0 (2026-12-09 to the r31 pin) the `pawnio` task is compiled out
+  and `InstallPawnIO` logs `PawnIO: not offered in this release`; the release
+  job now fails on that line or a build without the service, and warns when the
+  runner did not get it. Guard `TestPawnIOIsOfferedOnlyWithPawnIOOffered`.
+- **PawnIO is ticked by default and never blocks the install** (owner,
+  2026-12-19, with c14 r31; opt-in from 2026-12-08): xOllama installs per user,
+  so this is its only UAC prompt; the `pawnio` task says it asks for
+  administrator approval and can be unticked, and after a refused prompt
+  (`PawnIO=declined`) it starts unticked (`PawnIOTasksPage`, called from
+  `CurPageChanged` on `wpSelectTasks`). A silent install on a machine that
+  never chose shows the prompt once; refusing it records `declined`. `app/xollama-pawnio.iss` (`pawnio` hook) fetches the pinned
   `PawnIO_setup.exe` (2.2.0, `PawnIOSHA256`) and runs it with `runas`
   (`-install -silent`) after MLX, in both installers. Every failure is only
   logged (no `MsgBox`, everything in `try`). Chosen by the `pawnio` task
@@ -69,7 +74,12 @@ paths:
   PowerShell (`{sysnative}`; a bare `powershell.exe` from the 32-bit setup put
   the service in Program Files (x86)) with `-Dir {commonpf64}\xOllama\membw`.
   It copies the service there, hashes the copy against `PKG_MEMBW_SHA256`, and
-  only then installs it. Never run anything from `{app}` elevated: uninstall
+  only then installs it. It hashes with .NET (`Get-Sha256`) after taking the machine's
+  `PSModulePath`: an installer started from PowerShell 7 hands 5.1 pwsh's path,
+  whose `Microsoft.PowerShell.Utility` 5.1 cannot load, and `Get-FileHash`
+  was "not recognized" on the v0.40.24-xollama.1 dry run (the service not
+  installed; reproduced on eleven2go). Guard: the membw lines of
+  `TestTheInstallersOfferPawnIOWithoutBlocking`. Never run anything from `{app}` elevated: uninstall
   is an inline `cmd /c "..."`. Test with `scripts/gates/membw-stub` (a stand-in
   service) and `membw-read`. The Inno Setup on pandorum is too old (no `DownloadTemporaryFile`);
   compile checks need 6.1+ (7.1.1 was used). Guard

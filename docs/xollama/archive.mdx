@@ -1,0 +1,108 @@
+---
+title: Archives
+---
+
+`xollama archive` writes a model, or the server's system settings, to a zip file,
+and restores it on the same server or another one.
+
+```shell
+xollama archive export model llama3:latest llama3.zip
+xollama archive import model llama3.zip                        # under the name it was exported with
+xollama archive import model llama3.zip llama3-import:latest   # under a name of your own
+
+xollama archive export system systembackup.zip
+xollama archive import system systembackup.zip
+```
+
+An archive is a plain zip: any unzip tool lists it and extracts it.
+
+## Models
+
+A model archive holds the model's manifest and every blob it uses: the
+weights, a vision projector, a drafter, media components, the template, the
+parameters and the model's xOllama settings (`xollama.json`). An import onto
+another server gives the same model with the same ID.
+
+- **Big models are fine.** The blobs are stored as they are, not compressed (a
+  GGUF barely compresses), and zip64 takes files past 4 GiB. Plan for an archive
+  as large as the model.
+- **An import sends only what is missing.** A blob the server already has (one
+  shared with another model) is not sent again.
+- **Names.** With no name, the model is imported under the name it was
+  exported with. An import refuses a name that is taken; `--force` replaces
+  that model.
+- **An export refuses to overwrite a file**; `--force` overwrites it.
+- **Remote servers.** Model archives go through the server's API, so they work
+  against any server the CLI can reach (`XOLLAMA_HOST`), with its
+  [API key](/xollama/api-key) when one is set, like `create` and `pull`.
+- **A manifest list** (a model with several runner variants) is exported with
+  the variants the server has. A variant it never pulled is left out, as it is
+  left out of the store.
+- **Checked on import.** Every blob is checked against its digest as it
+  arrives, and the model is named only once every blob it uses is in the store.
+
+| Entry | What it holds |
+|---|---|
+| `xollama-archive.json` | Format, kind `model`, the model's name and manifest digest, every blob with its size, the xOllama version that wrote it |
+| `manifest.json` | The model's manifest, byte for byte |
+| `blobs/sha256-<hex>` | Each blob, named as in the store |
+
+## System settings
+
+A system archive holds the server's own state:
+
+| Entry | What it holds | Restored |
+|---|---|---|
+| `settings.json` | The settings file (`~/.ollama/xollama-settings.json`): every `xollama tweak envs` override, the models' `defaults` (`xollama tweak server`), the `gpu` policy and the cloud accounts | Replaces the file. The old one is kept as `xollama-settings.json.bak-<time>` |
+| `environment.json` | The `OLLAMA_*` and `XOLLAMA_*` variables the server was started with (its service unit, its shell). `XOLLAMA_API_KEY` is never written | Only with `--apply-env`: each one becomes a settings override, unless the settings file sets it already |
+| `secrets.sealed` or `secrets/` | The ollama.com key (`id_ed25519`, `id_ed25519.pub`), the [API key](/xollama/api-key)'s hash (`xollama-server.json`), and every cloud account's key (`xollama-cloud/`) | Written with mode 0600. A file that differs is kept as `<file>.bak-<time>` first |
+| `runners/` | Every installed [runner](/xollama/runners), file for file | Only on the same OS and architecture; otherwise said, and skipped |
+
+### The password
+
+The export asks for a password for the secrets:
+
+```
+Password for the secrets in the archive (blank: not encrypted):
+Repeat the password:
+```
+
+- **With a password**, the secrets are sealed into `secrets.sealed`. They are
+  encrypted with AES-256-GCM, under a key derived from the password with
+  scrypt. The rest of the archive stays readable. The import asks for the
+  password, and a wrong one restores nothing.
+- **A blank password** stores the secrets as plain files under `secrets/`.
+  The archive is then a credential: anyone with the file can sign in as this
+  server to ollama.com and use its cloud accounts. It is written with mode 0600
+  either way.
+- **Scripts** pass the password on the first line of standard input with
+  `--password-stdin`:
+
+  ```shell
+  printf '%s\n' "$PW" | xollama archive export system backup.zip --password-stdin
+  ```
+
+  Without a terminal and without the flag, an export has no password.
+
+### Where it runs
+
+A system archive is made and restored **only on the server's own machine**,
+never through a proxy, as the [server settings](/xollama/tweak) are. It is the
+server's state, not the CLI user's: the files are read from, and written to,
+the home of the account the server runs as (the `ollama` service account on a
+Linux install).
+
+An import checks everything before it writes anything. A wrong password, or
+a settings file the server refuses (an unknown variable, invalid defaults),
+changes nothing. Afterwards it lists what it restored and what it skipped.
+
+**Restart the server after a system import.** Restored keys, cloud accounts and
+some variables take effect only then, and the import says when.
+
+### Not in a system archive
+
+- Models: export them one by one with `xollama archive export model`.
+- The desktop app's own settings (the window, the tray), which the app keeps
+  apart from the server.
+- What the engine measures and caches (MoE profiles, fit records), which it
+  measures again.

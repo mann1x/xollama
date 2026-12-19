@@ -20,8 +20,9 @@
 ; together, and not before the pin carries the service (owner, 2026-12-09: kept
 ; for the release after v0.40.21-xollama.2, confirmed with c14 r28). At 0 the
 ; full installer offers no pawnio task and InstallPawnIO does nothing in either
-; installer; set 1 to offer them (app/xollama-pawnio.iss).
-#define PawnIOOffered 0
+; installer; set 1 to offer them (app/xollama-pawnio.iss). 1 since the c14 r31
+; pin, which carries the service as component membw (owner, 2026-12-19).
+#define PawnIOOffered 1
 #define MyAppPublisher "ManniX"
 #define MyAppURL "https://github.com/mann1x/xollama"
 #define MyAppExeName "xOllama app.exe"
@@ -221,11 +222,12 @@ Type: filesandordirs; Name: "{userstartup}\{#MyAppName}.lnk"
 
 #ifndef CORE
 [Tasks]
-; xollama-hook: pawnio — see app/xollama-pawnio.iss. Opt-in (unchecked): it is
-; the only step that asks for administrator rights. Inno remembers the choice
-; for every later install and silent update.
+; xollama-hook: pawnio — see app/xollama-pawnio.iss. Ticked by default (owner,
+; 2026-12-19); it is the only step that asks for administrator rights, and a
+; refused prompt unticks it for the next install (PawnIOTasksPage). Inno
+; remembers the choice for every later install and silent update.
 #if PawnIOOffered
-Name: "pawnio"; Description: "Install the PawnIO driver so the engine can read RAM bandwidth (optional; Windows will ask for administrator approval)"; Flags: unchecked
+Name: "pawnio"; Description: "Install the PawnIO driver and xOllama's RAM-bandwidth service so the engine can read RAM bandwidth (Windows will ask for administrator approval; untick to install without them)"
 #endif
 
 #endif

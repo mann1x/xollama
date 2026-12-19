@@ -3006,6 +3006,9 @@ func NewCLI() *cobra.Command {
 		// xollama-hook: runners — list, add, modify and remove runners;
 		// cmd/tweak/runners.go.
 		tweak.RunnersCommand(tweak.Options{Heartbeat: checkServerHeartbeat}),
+		// xollama-hook: archive — export and import a model or the system
+		// settings as a zip; cmd/tweak/archive.go.
+		tweak.ArchiveCommand(tweak.Options{Heartbeat: checkServerHeartbeat}),
 	)
 
 	return rootCmd

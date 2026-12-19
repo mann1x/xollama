@@ -1,4 +1,4 @@
-// app/xollama-pawnio.iss -- the PawnIO driver, opt-in.
+// app/xollama-pawnio.iss -- the PawnIO driver, ticked by default.
 //
 // Owner, 2026-12-08: opencoti (c14 r28, 57.105-v2) reads the system's RAM
 // bandwidth to pick its CPU thread count and its MoE-cache / KV-window budgets.
@@ -8,14 +8,16 @@
 // Intel. The engine uses PawnIO when it is installed and openable, and runs
 // without it otherwise. It never installs a driver itself: that is this file.
 //
-// The rules (owner): OPT-IN, because xOllama installs per user and this is
-// the only step that asks for administrator rights (owner, 2026-12-08: first
-// "default", then opt-in with a warning once it was clear the installer is not
-// elevated). It NEVER blocks the install: a failure is logged and the install
-// goes on (no message box, the silent updater included).
-//   - Full installer: the "pawnio" task, UNCHECKED by default, its text warning
+// The rules (owner): TICKED BY DEFAULT (owner, 2026-12-19, with c14 r31 and
+// its bandwidth service; it was opt-in from 2026-12-08). xOllama installs per
+// user and this is the only step that asks for administrator rights, so the
+// task says so and a user who will not approve unticks it and goes on. It
+// NEVER blocks the install: a failure is logged and the install goes on (no
+// message box, the silent updater included).
+//   - Full installer: the "pawnio" task, ticked by default, its text warning
 //     of the UAC prompt. Inno remembers the choice (UsePreviousTasks) for every
-//     later install and silent update.
+//     later install and silent update. After a refused prompt the task starts
+//     unticked (PawnIOTasksPage).
 //   - /PAWNIO=skip never installs it; /PAWNIO=auto (default) follows the task.
 //   - A refused elevation prompt counts as opting out: it is recorded
 //     (HKCU\Software\xOllama, PawnIO=declined) and a SILENT run (the updater)
@@ -91,6 +93,30 @@ begin
   RegWriteStringValue(HKEY_CURRENT_USER, PawnIOStateKey, PawnIOStateValue, State);
 end;
 
+// PawnIOTasksPage runs when the full installer shows its tasks page. The task
+// is ticked by default (owner, 2026-12-19), but a user who refused the
+// administrator prompt before gets it unticked, once per run, so the next
+// install goes on without asking; ticking it again asks again. Inno's
+// remembered task (UsePreviousTasks) would otherwise tick it back, since it
+// was ticked when the prompt was refused.
+#ifndef CORE
+var
+  PawnIOTasksSeen: Boolean;
+
+procedure PawnIOTasksPage();
+begin
+#if PawnIOOffered
+  if PawnIOTasksSeen then
+    exit;
+  PawnIOTasksSeen := True;
+  if PawnIOState() = 'declined' then begin
+    Log('PawnIO: the administrator prompt was refused before; the task starts unticked');
+    WizardSelectTasks('!pawnio');
+  end;
+#endif
+end;
+#endif
+
 function PawnIOWanted(): Boolean;
 var
   Mode, Installed: string;
@@ -108,7 +134,7 @@ begin
   end;
 #else
   if not WizardIsTaskSelected('pawnio') then begin
-    Log('PawnIO: the task is unchecked (opt-in); not installing');
+    Log('PawnIO: the task is unticked; not installing');
     exit;
   end;
   if WizardSilent and (PawnIOState() = 'declined') then begin

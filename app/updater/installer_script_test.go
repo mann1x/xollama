@@ -85,9 +85,11 @@ func TestBothInstallersFetchThePinnedMLX(t *testing.T) {
 	}
 }
 
-// PawnIO is opt-in and never blocks the install (owner, 2026-12-08): xOllama
-// installs per user and this is its only UAC prompt, so the full installer's
-// task is unchecked by default and says so; the setup is the pinned one, a
+// PawnIO never blocks the install (owner, 2026-12-08): xOllama installs per
+// user and this is its only UAC prompt. The full installer's task is ticked by
+// default and says it asks for administrator approval and can be unticked
+// (owner, 2026-12-19); after a refused prompt it starts unticked
+// (PawnIOTasksPage, from the tasks page); the setup is the pinned one, a
 // failure is logged and nothing else (no message box, no exception out of
 // InstallPawnIO), both installers run it after their files are in place, the
 // update installer never installs one the user did not choose, and the
@@ -130,8 +132,16 @@ func TestTheInstallersOfferPawnIOWithoutBlocking(t *testing.T) {
 		t.Error("the update installer's CurStepChanged does not call InstallPawnIO")
 	}
 	task := regexp.MustCompile(`(?m)^Name: "pawnio";.*$`).FindString(main)
-	if task == "" || !strings.Contains(task, "Flags: unchecked") || !strings.Contains(task, "administrator") {
-		t.Errorf("the pawnio task must be opt-in (unchecked) and warn of the administrator prompt: %q", task)
+	if task == "" || strings.Contains(task, "unchecked") || !strings.Contains(task, "administrator") || !strings.Contains(task, "untick") {
+		t.Errorf("the pawnio task must be ticked by default, warn of the administrator prompt and say it can be unticked: %q", task)
+	}
+	tasksPage := regexp.MustCompile(`(?ms)^procedure PawnIOTasksPage\b.*?^end;`).FindString(pawn)
+	if !regexp.MustCompile(`(?s)PawnIOState\(\) = 'declined'.*WizardSelectTasks\('!pawnio'\)`).MatchString(tasksPage) {
+		t.Error("after a refused administrator prompt the pawnio task must start unticked (PawnIOTasksPage)")
+	}
+	changed := regexp.MustCompile(`(?ms)^procedure CurPageChanged\b.*?^end;`).FindString(pages)
+	if !regexp.MustCompile(`if CurPageID = wpSelectTasks then\s*PawnIOTasksPage\(\);`).MatchString(changed) {
+		t.Error("the full installer's CurPageChanged must call PawnIOTasksPage on the tasks page")
 	}
 	wanted := regexp.MustCompile(`(?ms)^function PawnIOWanted\b.*?^end;`).FindString(pawn)
 	if !regexp.MustCompile(`(?s)#ifdef CORE\s*if PawnIOState\(\) <> 'installed' then`).MatchString(wanted) {
@@ -157,6 +167,18 @@ func TestTheInstallersOfferPawnIOWithoutBlocking(t *testing.T) {
 	if strings.Count(elevated, "ShellExec('runas'") != 1 || !strings.Contains(elevated, `{sysnative}\WindowsPowerShell\v1.0\powershell.exe`) ||
 		!strings.Contains(elevated, `-Dir "' + ExpandConstant('{commonpf64}\xOllama\membw')`) {
 		t.Error("InstallPawnIO must make one elevated call, to the 64-bit PowerShell, naming the 64-bit Program Files folder")
+	}
+	// The elevated step runs in Windows PowerShell 5.1 with whatever
+	// PSModulePath the installer's parent had: from PowerShell 7 that path
+	// hides 5.1's own script modules, and Get-FileHash was "not recognized"
+	// on the release runner (2026-12-19). No module-loaded hashing, and the
+	// machine's path first.
+	script := read("../xollama-membw.ps1")
+	if regexp.MustCompile(`(?m)^[^#]*\bGet-FileHash\b`).MatchString(script) {
+		t.Error("xollama-membw.ps1 must hash with .NET (Get-Sha256), not Get-FileHash, which a PowerShell 7 parent's PSModulePath hides")
+	}
+	if !strings.Contains(script, "$env:PSModulePath = [Environment]::GetEnvironmentVariable('PSModulePath', 'Machine')") {
+		t.Error("xollama-membw.ps1 must take the machine's PSModulePath before any module command")
 	}
 	if !regexp.MustCompile(`(?m)^Source: "\.\\xollama-membw\.ps1"; Flags: dontcopy$`).MatchString(main) {
 		t.Error("xollama-membw.ps1 must be extracted to {tmp} only (dontcopy), never installed in the per-user folder")

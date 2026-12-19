@@ -197,11 +197,13 @@
               "/xollama/preload",
               "/xollama/moe-cache",
               "/xollama/runners",
+              "/xollama/archive",
               "/xollama/think-budget",
               "/xollama/tokenize",
               "/xollama/tool-call-progress",
               "/xollama/tool-choice",
               "/xollama/loop-adapter",
+              "/xollama/moe-experts",
               "/xollama/gemma4-drafter"
             ]
           },

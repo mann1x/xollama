@@ -691,6 +691,8 @@ end;
 
 procedure CurPageChanged(CurPageID: Integer);
 begin
+  if CurPageID = wpSelectTasks then
+    PawnIOTasksPage(); // xollama-hook: pawnio
   if CurPageID = PortPage.ID then
     RefreshPortPage();
 end;

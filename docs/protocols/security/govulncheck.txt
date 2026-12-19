@@ -1,2 +1,2 @@
-# govulncheck go1.26.12, tree 0bb1359d0, 2026-12-17
+# govulncheck go1.26.12, tree 57225f4b1, 2026-12-19
 No vulnerabilities found.

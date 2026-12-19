@@ -278,7 +278,7 @@ var DefaultPin = sync.OnceValues(func() (Pin, error) { return LoadPin(pinFS, pin
 
 // components are the component names of pin format 2, in the order an index
 // lists them.
-var components = []string{"engine", "cuda", "cuda12", "sbsa", "vulkan", "macos", "media"}
+var components = []string{"engine", "cuda", "cuda12", "sbsa", "vulkan", "macos", "media", "membw"}
 
 // platforms are the platform labels of a `file` row, `any` aside.
 var platforms = []string{"x86_64", "aarch64", "win-x86_64", ArchMacOS}
@@ -482,7 +482,10 @@ func parseComponent(name, text string) (component, error) {
 		return component{}, fmt.Errorf("%s: rev %q is not a 40-character commit sha; a branch or tag can be moved under the pinned sha256 rows", name, c.rev)
 	case abiSource != "computed" && abiSource != "exported":
 		return component{}, fmt.Errorf("%s: abi-source %q is not computed or exported", name, abiSource)
-	case len(c.abi) == 0:
+	// A library links against the engine's ABI; a component of sidecars
+	// only (membw: a Windows service the engine reads through shared
+	// memory) has none to state, by design.
+	case len(c.abi) == 0 && !c.sidecarsOnly():
 		return component{}, fmt.Errorf("%s: no abi line", name)
 	case len(c.files) == 0:
 		return component{}, fmt.Errorf("%s: no file row", name)
@@ -517,6 +520,18 @@ func (c component) rowsFor(platform string) []fileRow {
 		}
 	}
 	return out
+}
+
+// sidecarsOnly reports whether every file of c is staged as a sidecar: no
+// engine, no GPU library, nothing that links against the engine's ABI.
+func (c component) sidecarsOnly() bool {
+	for _, r := range c.files {
+		switch r.kind {
+		case kindBin, "cuda", "vulkan", "cuda12", "metal", "ape":
+			return false
+		}
+	}
+	return true
 }
 
 // assetOf turns a component's file row into the asset routing knows: the

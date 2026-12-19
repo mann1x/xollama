@@ -2633,6 +2633,11 @@ func (s *Server) GenerateRoutes() (http.Handler, error) {
 	// xollama-hook: runners — see server/xollama_runners.go
 	r.GET(api.XollamaRunnersPath, s.RunnersHandler)
 	r.POST(api.XollamaRunnersPath, s.RunnersHandler)
+	// xollama-hook: archive — see server/xollama_archive.go
+	r.POST(api.XollamaArchiveModelExportPath, s.ArchiveModelExportHandler)
+	r.POST(api.XollamaArchiveModelImportPath, s.ArchiveModelImportHandler)
+	r.POST(api.XollamaArchiveSystemExportPath, s.ArchiveSystemExportHandler)
+	r.POST(api.XollamaArchiveSystemImportPath, s.ArchiveSystemImportHandler)
 	r.GET("/api/status", s.StatusHandler)
 	// Codex uses this existing Ollama listener for both native and Ollama
 	// models. The proxy selects the upstream per request.

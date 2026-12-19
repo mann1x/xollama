@@ -1,9 +1,9 @@
 format     2
 component  engine
-version    2612111329001
+version    2612191129001
 repo       ManniX-ITA/opencoti-llamafile
-rev        0bb4b0090952f899d7209ac986f98a98375dd735
-abi        ggml c79f552c39abf03c9be5aa76ed5f439a1d5f05c57e8635035a611a18be908f67
+rev        7b8149b83c68f75c144e8b3203a2e05da6dfdaf0
+abi        ggml 2e90213d67905f44cf4bc8ea02deff50d857b32d71e281c66eae7765e5994af7
 abi        media b099409b3029a6e380268e31d1caefa6706569961d32e72b3543fbc73903d95c
 abi        loader d6ff34022f1d3fb5af56ca0c80e3f4e552bf09f1bebdf0cb5f314a454bf38dbc
 abi-source exported
@@ -23,12 +23,15 @@ feature    generation_notice_v3
 feature    generation_notice_copy_bar
 feature    kv_reservation_yield_v1
 feature    tool_call_abandon_v1
+feature    type_f8_e4m3_v1
+feature    ple_file_v1
 feature    sinq_gguf_v1
 feature    kv_lowbit_v1
 feature    prompt_cache_reasons_v1
 feature    spec_dm_profit_v1
 feature    spec_draft_ubatch_v1
 feature    kvarn_window_chunk_v1
+feature    kv_cache_names_v1
 feature    loop_adapter_v1
 feature    reasoning_loop_guard_v1
 feature    tool_call_args_replace_v1
@@ -90,14 +93,31 @@ feature    arch_gemma_embedding2_v1
 feature    arch_ricursive_v1
 feature    arch_xing4_0_v1
 feature    arch_flint_v1
+feature    arch_clef2_v1
+feature    decision_nvidia_nemotron_v1
+feature    decision_vllm_d3_v1
+feature    decision_h2o_lightning_v1
+feature    decision_minicpm_ocr_jev_v1
+feature    decision_lfm3_d1_v1
+feature    decision_lfm3_d1_omni_v1
+feature    decision_vllm_decision2_v1
+feature    decision_clef_omni_v1
+feature    decision_granite_switch_v1
+feature    kv_precision_tail_v1
+feature    kvarn_swa_q8_ring_v1
 feature    arch_qwen4exp_v1
+feature    arch_deepseek41_v1
+feature    arch_aion_v1
+feature    arch_nemochonk_v1
 feature    lazy_tensor_read_v1
 feature    vulkan_matvec_tune_v1
 feature    auto_mtp_adaptive_v1
+feature    moe_expert_norm_v1
 feature    moe_strategy_v1
 feature    moe_cache_v1
 feature    moe_cache_auto_v1
 feature    moe_cache_state_v1
+feature    membw_service_v1
 feature    device_pci_v1
 feature    idle_slot_pool_safe_v1
 feature    props_build_id_v1
@@ -116,6 +136,6 @@ feature    images_generate_v1 x86_64 win-x86_64 macos-aarch64
 feature    sdcpp_vid_gen_v1 x86_64 win-x86_64 macos-aarch64
 feature    videos_generate_v1 x86_64 win-x86_64 macos-aarch64
 feature    videos_i2v_v1 x86_64 win-x86_64 macos-aarch64
-file  any            bin        components/engine/2612111329001/opencoti-llamafile-0.10.5-c14-bare.llamafile  fae9c926bfab12b6e9ce5f3150d876f3772959a009703359ea43330635525e93  149390377
-file  win-x86_64     bin        components/engine/2612111329001/opencoti-llamafile-0.10.5-c14-win-x86_64.llamafile.exe  fae9c926bfab12b6e9ce5f3150d876f3772959a009703359ea43330635525e93  149390377
-file  any            build-info components/engine/2612111329001/BUILD_INFO.engine.md  ae6007be699ca6aa31ed75a0838175584f10cf27de19d18c87981c42f2cec2fe  49676
+file  any            bin        components/engine/2612191129001/opencoti-llamafile-0.10.5-c14-bare.llamafile  792bf1367761dee6ac489956f96e0a55e54af3827b09a1563c0986013683f186  150973326
+file  win-x86_64     bin        components/engine/2612191129001/opencoti-llamafile-0.10.5-c14-win-x86_64.llamafile.exe  792bf1367761dee6ac489956f96e0a55e54af3827b09a1563c0986013683f186  150973326
+file  any            build-info components/engine/2612191129001/BUILD_INFO.engine.md  be1b4b5bdfe909bef2d645628e333a0801f870e76d70dbe387b6e462560e9ca8  50655

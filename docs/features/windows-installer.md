@@ -344,15 +344,17 @@ a GGUF variant run on opencoti regardless (`opencoti-first`).
   installer with `/MLX=always` and refuses a missing or wrong `MLX_ID`, then
   the update installer over it. Guard `TestBothInstallersFetchThePinnedMLX`.
 
-## PawnIO, opt-in
+## PawnIO, ticked by default
 
-**Not offered yet.** `#define PawnIOOffered 0` in `app/xollama.iss` compiles
-the `pawnio` task out and makes `InstallPawnIO` log `PawnIO: not offered in
-this release` and return, in both installers (owner, 2026-12-09: PawnIO ships
-together with opencoti's bandwidth service, which the pin carries from c14
-r28; `v0.40.21-xollama.2` ships without either). Set it to 1 to offer what
-follows. The release job checks that log line. Guard
-`TestPawnIOIsOfferedOnlyWithPawnIOOffered`.
+**Offered since the c14 r31 pin** (owner, 2026-12-19), which carries the
+service as the pin component `membw` (`oc-membw-svc.exe` and its NOTICES,
+staged beside the engine on Windows). `#define PawnIOOffered 1` in
+`app/xollama.iss`; at 0 (2026-12-09 to the r31 pin) the `pawnio` task is
+compiled out and `InstallPawnIO` logs `PawnIO: not offered in this release`
+and returns, in both installers. The release job fails an installer that logs
+that line or was built without the service, and warns when the runner's
+silent install did not end with the service's copy hashed to the payload's.
+Guard `TestPawnIOIsOfferedOnlyWithPawnIOOffered`.
 
 opencoti (from c14 r28, 57.105-v2) reads the system's RAM bandwidth to pick its
 CPU thread count and its MoE-cache / KV-window budgets. Windows has no
@@ -362,11 +364,15 @@ uses PawnIO whenever it is installed and openable, and runs without it
 otherwise. It never installs a driver itself; the installer does
 (`app/xollama-pawnio.iss`, `pawnio` hook, owner 2026-12-08).
 
-- **Opt-in, never blocking.** xOllama installs per user
+- **Ticked by default, never blocking.** xOllama installs per user
   (`PrivilegesRequired=lowest`) and this is its only step that needs an
-  administrator, so the full installer's `pawnio` task is **unchecked** by
-  default and its text says Windows will ask for administrator approval (owner,
-  2026-12-08; it was "default on" for one commit, `def46b11f`). Both installers
+  administrator. The full installer's `pawnio` task is **ticked** by default
+  and its text says Windows will ask for administrator approval and that it
+  can be unticked to install without it (owner, 2026-12-19, with c14 r31 and
+  its bandwidth service; opt-in from 2026-12-08). A user who refuses the
+  prompt finishes the install without it, and the next install starts with
+  the task unticked (`PawnIOTasksPage`). A silent install on a machine that
+  never chose shows the prompt once; refusing it is recorded. Both installers
   run `InstallPawnIO` after their files are in place, after MLX. Every failure (download, sha256, a refused
   elevation prompt, a non-zero exit) is logged as `PawnIO: NOT installed: ...`
   and the install goes on: no message box, no exception.

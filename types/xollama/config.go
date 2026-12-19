@@ -34,7 +34,7 @@ const MediaTypeImageJSON = "application/vnd.ollama.image.json"
 
 // SchemaVersion is the newest schema this build can read. It is NOT
 // necessarily what it writes: see requiredVersion.
-const SchemaVersion = 13
+const SchemaVersion = 14
 
 // SchemaVersionBase is the version that expresses everything except the fields
 // added in v2 (kv.unified, kv.residency_mode), v3 (devices) and v4 (council).
@@ -71,6 +71,10 @@ type Config struct {
 	// Loop says how a looped-core adapter runs (the model's ADAPTER layer
 	// when its GGUF says adapter.type = looped): passes and LoopCD.
 	Loop *Loop `json:"loop,omitempty"`
+	// Experts changes a MoE model's routed experts per token and how their
+	// weights are normalized (experts.go, opencoti only, needs
+	// moe_expert_norm_v1).
+	Experts *Experts `json:"experts,omitempty"`
 
 	// KV carries this model's KV cache types. Upstream has one setting,
 	// OLLAMA_KV_CACHE_TYPE, which is server-wide and writes the same type into
@@ -474,6 +478,9 @@ func (c *Config) Validate() error {
 	if err := c.validateLoop(); err != nil {
 		return err
 	}
+	if err := c.validateExperts(); err != nil {
+		return err
+	}
 	if err := c.validateRunnerSettings(); err != nil {
 		return err
 	}
@@ -628,6 +635,11 @@ func (c *Config) requiredVersion() int {
 	// pass count, or as a LoRA, not as the publisher stated.
 	// An older build would drop a runner's settings and the placement and
 	// load the model with neither: a table meant for host memory in VRAM.
+	// An older build would drop experts and run the model's own routing,
+	// not the expert count its publisher stated.
+	if !c.Experts.IsZero() {
+		return 14
+	}
 	if c.setsRunnerSettings() {
 		return 13
 	}
@@ -712,6 +724,7 @@ func (c *Config) IsZero() bool {
 		c.Fit.IsZero() &&
 		c.Tuning.IsZero() &&
 		c.Loop.IsZero() &&
+		c.Experts.IsZero() &&
 		(c.KV == nil || (c.KV.K == "" && c.KV.V == "" && c.KV.KSWA == "" && c.KV.VSWA == "" &&
 			c.KV.Unified == nil && c.KV.ResidencyMode == "" && c.KV.PoolCells == 0 && c.KV.VulkanMatvecTune == nil && c.KV.AdmissionPoolless == "")) &&
 		(c.Slots == nil || (c.Slots.Dynamic == nil && c.Slots.Max == 0 && c.Slots.Live == 0 && c.Slots.TPSFloor == 0 &&

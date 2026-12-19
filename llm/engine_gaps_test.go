@@ -2,11 +2,13 @@ package llm
 
 import (
 	"bytes"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/ollama/ollama/fs/gguf"
 	gguftest "github.com/ollama/ollama/internal/testutil/gguf"
+	"github.com/ollama/ollama/llm/engine"
 )
 
 // What the pinned opencoti misreads is refused on opencoti by name, and left
@@ -44,8 +46,23 @@ func TestTheGapsAreReadFromTheFiles(t *testing.T) {
 	_, model := writeTestGGUF(t, gguftest.KV{"general.architecture": "mistral3"}, []*gguftest.Tensor{
 		{Name: "blk.0.ffn_up.weight", Type: gguf.TensorTypeF8E4M3, Shape: []uint64{32}, WriterTo: bytes.NewReader(make([]byte, 32))},
 	})
-	gaps := engineGaps(model, []string{mmproj})
-	if len(gaps) != 2 || gaps[0].feature != "type_f8_e4m3_v1" || gaps[1].feature != "arch_nemotron_embed_v1" {
-		t.Fatalf("gaps = %+v, want F8_E4M3 then the Nemotron-Embed projector (the pin this build ships declares neither)", gaps)
+	if !slices.Contains(model.TensorTypes(), gguf.TensorTypeF8E4M3) {
+		t.Fatalf("tensor types %v, want F8_E4M3 (type 43) read from the file", model.TensorTypes())
+	}
+	// What is a gap is the pin's to say (r31 declares type_f8_e4m3_v1, not
+	// yet arch_nemotron_embed_v1); what was read is the files'.
+	var want []string
+	if !engine.ServesTensorType(int(gguf.TensorTypeF8E4M3)) {
+		want = append(want, "type_f8_e4m3_v1")
+	}
+	if !engine.ServesProjectorLayout("nemotron-embed") {
+		want = append(want, "arch_nemotron_embed_v1")
+	}
+	var got []string
+	for _, g := range engineGaps(model, []string{mmproj}) {
+		got = append(got, g.feature)
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("gaps = %v, want %v", got, want)
 	}
 }
