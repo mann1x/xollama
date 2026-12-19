@@ -3,6 +3,8 @@ package server
 import (
 	"archive/zip"
 	"bytes"
+	"crypto/sha256"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -50,6 +52,64 @@ func runArchive(t *testing.T, stdin string, args ...string) (string, error) {
 	cmd.SilenceUsage = true
 	err := cmd.Execute()
 	return out.String(), err
+}
+
+// A model pulled before upstream v0.40 has its manifest as a file under
+// manifests/ and no blob of the manifest itself: the export asked for that
+// blob and refused the model (v0.40.24-xollama.1 dry run, qwen2.5:1.5b of a
+// gate store). The manifest goes as manifest.json; the import writes its blob.
+func TestAModelFromBeforeTheV2StoreGoesThroughAnArchive(t *testing.T) {
+	t.Setenv("OLLAMA_MODELS", t.TempDir())
+	t.Setenv("HOME", t.TempDir())
+	s := archiveServer(t)
+	_, digest := createBinFile(t, nil, nil)
+	if w := createRequest(t, s.CreateHandler, api.CreateRequest{Name: "old", Files: map[string]string{"test.gguf": digest}, Template: "{{ .Prompt }}", Stream: &stream}); w.Code != http.StatusOK {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	name := model.ParseName("old")
+	data, err := manifest.ReadManifestData(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The store as v0.39 left it: the legacy file only.
+	legacy, err := manifest.LegacyPathForName(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v2, err := manifest.V2PathForName(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	self, err := manifest.BlobsPath(fmt.Sprintf("sha256:%x", sha256.Sum256(data)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []string{v2, self} {
+		if err := os.Remove(p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.MkdirAll(filepath.Dir(legacy), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(legacy, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := manifest.ReadManifestData(name); err != nil || !bytes.Equal(got, data) {
+		t.Fatalf("the legacy manifest does not read back: %v", err)
+	}
+
+	zipPath := filepath.Join(t.TempDir(), "old.zip")
+	if out, err := runArchive(t, "", "export", "model", "old", zipPath); err != nil {
+		t.Fatal(err, out)
+	}
+	t.Setenv("OLLAMA_MODELS", t.TempDir())
+	if out, err := runArchive(t, "", "import", "model", zipPath, "new:v1"); err != nil {
+		t.Fatal(err, out)
+	}
+	if got, err := manifest.ReadManifestData(model.ParseName("new:v1")); err != nil || !bytes.Equal(got, data) {
+		t.Errorf("the imported manifest differs: %v", err)
+	}
 }
 
 func TestAModelGoesThroughAnArchiveAndBackUnderAnotherName(t *testing.T) {

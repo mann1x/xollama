@@ -38,6 +38,12 @@ func archiveModelBlobs(data []byte) ([]xarchive.Blob, error) {
 	if err != nil {
 		return nil, err
 	}
+	// The manifest's own blob is not one to copy: the manifest travels as
+	// manifest.json, and the import writes its blob (WriteManifestBlob). A
+	// model pulled before upstream v0.40 has none in blobs/ (its manifest is
+	// a file under manifests/), and asking for it refused every such model
+	// (v0.40.24-xollama.1 dry run, a gate store's qwen2.5:1.5b).
+	self := manifest.NormalizeDigest(fmt.Sprintf("sha256:%x", sha256.Sum256(data)))
 	children := map[string]bool{}
 	var m manifest.Manifest
 	if err := m.UnmarshalJSON(data); err == nil {
@@ -47,6 +53,9 @@ func archiveModelBlobs(data []byte) ([]xarchive.Blob, error) {
 	}
 	var out []xarchive.Blob
 	for _, d := range digests {
+		if manifest.NormalizeDigest(d) == self {
+			continue
+		}
 		p, err := manifest.BlobsPath(d)
 		if err != nil {
 			return nil, err

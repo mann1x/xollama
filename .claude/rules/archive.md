@@ -19,8 +19,11 @@ paths:
   N=2^17; `Seal`/`Unseal`) or `secrets/`, and `runners/`. A reader refuses a
   newer format. Bump `Format` for any layout change and keep reading the old.
 - **Model** (`server/xollama_archive.go`): export streams the zip from
-  `ReferencedBlobDigests` (`manifest/xollama_archive.go`); a list's child the
-  store lacks is left out, any other missing blob refused. Import is the CLI
+  `ReferencedBlobDigests` (`manifest/xollama_archive.go`) less the manifest's
+  own blob (it travels as `manifest.json`; a model pulled before v0.40 has no
+  such blob, and asking for it refused every one: v0.40.24-xollama.1 dry run,
+  guard `TestAModelFromBeforeTheV2StoreGoesThroughAnArchive`); a list's child
+  the store lacks is left out, any other missing blob refused. Import is the CLI
   sending each missing blob with `/api/blobs` (digest-checked), then
   `ArchiveModelImportHandler` writing the manifest once every blob is there
   (`WriteManifestData`). The manifest goes as `[]byte` (base64): a
