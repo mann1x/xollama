@@ -5,6 +5,11 @@ release tags, measurements) and what is left. The fixed sections below the
 entries are rewritten in place so they always describe *now*. Plans are
 indexed in [`plans/MASTER_PLAN.md`](plans/MASTER_PLAN.md).
 
+> **2026-12-19 — The Windows installer's PawnIO + bandwidth-service task is ticked by default (owner 10:35: "ticked by default, if the user doesn't accept admin privileges, untick and he can continue without").**
+> - `app/xollama.iss`: the `pawnio` task loses `Flags: unchecked`; its text names the bandwidth service, the administrator prompt and that it can be unticked. `PawnIOTasksPage` (`app/xollama-pawnio.iss`, called from `CurPageChanged` on `wpSelectTasks`) starts it unticked after a refused prompt (`PawnIO=declined`), since Inno's remembered task would tick it back. A refused prompt never blocks the install, as before.
+> - Still compiled out (`PawnIOOffered 0`) until the c14 r31 pin move, which sets it to 1 and takes the `membw` component (owner 2026-12-19: r31 ships fully, the service on Windows; opencoti 0a254ab4ec, mails #3038/#3039/#3048). The Inno compile with `PawnIOOffered 1` and the G9 install check come with that move.
+> - Guard `TestTheInstallersOfferPawnIOWithoutBlocking` (task ticked, untick wording, `PawnIOTasksPage` wired; mutation-checked).
+
 > **2026-12-18 — A MoE model's routed experts become a model setting (`moe-experts` hook, schema v14). Owner 14:43, relayed by opencoti #3016 and confirmed here ("Build now").**
 > - The `experts` block of `xollama.json` (`types/xollama/experts.go`) carries opencoti r31's `--moe-experts` family: `count`, `add`, `norm` (`token` / `renorm` / `global:ALPHA`), `decay`, `decay_end`, `threshold`, `layer_start`, `layer_end`. opencoti checked the names and ranges against the engine (#3018: `layer_end` 1 is layer 1; `add` counts the native top-K; `norm` alone does nothing).
 > - Checked at create against the GGUF (`checkExperts`, hook in `server/create.go`). At load it is refused on stock llama.cpp and on a pin without `moe_expert_norm_v1`, never left off (`expertsRefusal`, `llm/engine_experts.go`). Flags go out through `appendEnginePolicyArgs`. Set with `xollama tweak model --experts …`; not a server default.

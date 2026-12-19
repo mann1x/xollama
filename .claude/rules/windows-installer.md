@@ -49,14 +49,19 @@ paths:
   `C:/Program Files/NVIDIA/CUDNN/bin/x64` and, without it, panics on the first
   cuDNN op and hangs the request (eleven2go, 2026-10-08). The asset comes from
   the fork (`docs/protocols/FORK-SYNC.md`).
-- **PawnIO is not offered until `#define PawnIOOffered 1`** (`app/xollama.iss`,
+- **PawnIO is not offered until `#define PawnIOOffered 1`**, which the c14
+  r31 pin move sets (owner, 2026-12-19: r31 ships the service on Windows) (`app/xollama.iss`,
   0 since 2026-12-09: the owner ships PawnIO with opencoti's bandwidth service,
   pinned from c14 r28). At 0 the `pawnio` task is compiled out and
   `InstallPawnIO` logs `PawnIO: not offered in this release` and returns; the
   release job checks that line. Guard `TestPawnIOIsOfferedOnlyWithPawnIOOffered`.
-- **PawnIO is opt-in and never blocks the install** (owner, 2026-12-08:
-  xOllama installs per user, so this is its only UAC prompt; the `pawnio` task
-  is `Flags: unchecked` and says it asks for administrator approval): `app/xollama-pawnio.iss` (`pawnio` hook) fetches the pinned
+- **PawnIO is ticked by default and never blocks the install** (owner,
+  2026-12-19, with c14 r31; opt-in from 2026-12-08): xOllama installs per user,
+  so this is its only UAC prompt; the `pawnio` task says it asks for
+  administrator approval and can be unticked, and after a refused prompt
+  (`PawnIO=declined`) it starts unticked (`PawnIOTasksPage`, called from
+  `CurPageChanged` on `wpSelectTasks`). A silent install on a machine that
+  never chose shows the prompt once; refusing it records `declined`. `app/xollama-pawnio.iss` (`pawnio` hook) fetches the pinned
   `PawnIO_setup.exe` (2.2.0, `PawnIOSHA256`) and runs it with `runas`
   (`-install -silent`) after MLX, in both installers. Every failure is only
   logged (no `MsgBox`, everything in `try`). Chosen by the `pawnio` task
