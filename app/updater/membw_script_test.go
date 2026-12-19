@@ -20,7 +20,7 @@ func TestTheElevatedStepRunsOnlyTheCheckedBinary(t *testing.T) {
 	}
 	s := string(b)
 	copyAt := strings.Index(s, "Copy-Item -Force $ServiceSource $staged")
-	hashAt := strings.Index(s, "Get-FileHash $staged")
+	hashAt := strings.Index(s, "Get-Sha256 $staged")
 	moveAt := strings.Index(s, "Move-Item -Force $staged")
 	if copyAt < 0 || hashAt < copyAt || moveAt < hashAt {
 		t.Error("the binary must be copied into the admin-only folder, hashed there, and only then put in place")

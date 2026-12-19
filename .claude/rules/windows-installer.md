@@ -74,7 +74,12 @@ paths:
   PowerShell (`{sysnative}`; a bare `powershell.exe` from the 32-bit setup put
   the service in Program Files (x86)) with `-Dir {commonpf64}\xOllama\membw`.
   It copies the service there, hashes the copy against `PKG_MEMBW_SHA256`, and
-  only then installs it. Never run anything from `{app}` elevated: uninstall
+  only then installs it. It hashes with .NET (`Get-Sha256`) after taking the machine's
+  `PSModulePath`: an installer started from PowerShell 7 hands 5.1 pwsh's path,
+  whose `Microsoft.PowerShell.Utility` 5.1 cannot load, and `Get-FileHash`
+  was "not recognized" on the v0.40.24-xollama.1 dry run (the service not
+  installed; reproduced on eleven2go). Guard: the membw lines of
+  `TestTheInstallersOfferPawnIOWithoutBlocking`. Never run anything from `{app}` elevated: uninstall
   is an inline `cmd /c "..."`. Test with `scripts/gates/membw-stub` (a stand-in
   service) and `membw-read`. The Inno Setup on pandorum is too old (no `DownloadTemporaryFile`);
   compile checks need 6.1+ (7.1.1 was used). Guard

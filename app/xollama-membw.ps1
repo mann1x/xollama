@@ -31,6 +31,19 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# An installer started from PowerShell 7 passes pwsh's PSModulePath to this
+# Windows PowerShell 5.1, which then cannot load its own script modules:
+# Get-FileHash (a function of Microsoft.PowerShell.Utility) was "not
+# recognized" on the release runner (2026-12-19) and the service was not
+# installed. Take the machine's path, and hash with .NET, which needs no module.
+$env:PSModulePath = [Environment]::GetEnvironmentVariable('PSModulePath', 'Machine')
+function Get-Sha256([string]$path) {
+    $stream = [System.IO.File]::OpenRead($path)
+    try {
+        $sha = [System.Security.Cryptography.SHA256]::Create()
+        try { return -join ($sha.ComputeHash($stream) | ForEach-Object { $_.ToString('x2') }) } finally { $sha.Dispose() }
+    } finally { $stream.Dispose() }
+}
 $ServiceName = 'xOllamaMemBW'
 $ServiceExe = 'oc-membw-svc.exe'
 # The 64-bit Program Files, whichever PowerShell runs this: a 32-bit one (the
@@ -95,7 +108,7 @@ try {
             & icacls.exe $Dir /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' | Out-Null
             $staged = Join-Path $Dir "$ServiceExe.new"
             Copy-Item -Force $ServiceSource $staged
-            $got = (Get-FileHash $staged -Algorithm SHA256).Hash.ToLowerInvariant()
+            $got = Get-Sha256 $staged
             if ($got -ne $want) {
                 Remove-Item -Force $staged
                 throw "the copied binary's sha256 $got is not the pinned $want"

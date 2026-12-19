@@ -168,6 +168,18 @@ func TestTheInstallersOfferPawnIOWithoutBlocking(t *testing.T) {
 		!strings.Contains(elevated, `-Dir "' + ExpandConstant('{commonpf64}\xOllama\membw')`) {
 		t.Error("InstallPawnIO must make one elevated call, to the 64-bit PowerShell, naming the 64-bit Program Files folder")
 	}
+	// The elevated step runs in Windows PowerShell 5.1 with whatever
+	// PSModulePath the installer's parent had: from PowerShell 7 that path
+	// hides 5.1's own script modules, and Get-FileHash was "not recognized"
+	// on the release runner (2026-12-19). No module-loaded hashing, and the
+	// machine's path first.
+	script := read("../xollama-membw.ps1")
+	if regexp.MustCompile(`(?m)^[^#]*\bGet-FileHash\b`).MatchString(script) {
+		t.Error("xollama-membw.ps1 must hash with .NET (Get-Sha256), not Get-FileHash, which a PowerShell 7 parent's PSModulePath hides")
+	}
+	if !strings.Contains(script, "$env:PSModulePath = [Environment]::GetEnvironmentVariable('PSModulePath', 'Machine')") {
+		t.Error("xollama-membw.ps1 must take the machine's PSModulePath before any module command")
+	}
 	if !regexp.MustCompile(`(?m)^Source: "\.\\xollama-membw\.ps1"; Flags: dontcopy$`).MatchString(main) {
 		t.Error("xollama-membw.ps1 must be extracted to {tmp} only (dontcopy), never installed in the per-user folder")
 	}
