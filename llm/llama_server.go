@@ -422,6 +422,10 @@ func (s *llamaServerRunner) completionPromptForRequest(ctx context.Context, req 
 // leading bytes completionPrompt dropped. It returns nil if no segment is
 // content or the segments don't join to full.
 func (s *llamaServerRunner) segmentedPrompt(ctx context.Context, full string, segments []PromptSegment, skip int) ([]any, error) {
+	// xollama-hook: prompt-segments -- only an engine that takes the mixed list.
+	if !s.takesMixedPrompt() {
+		return nil, nil
+	}
 	if !slices.ContainsFunc(segments, func(seg PromptSegment) bool { return seg.Content || seg.Tokens != nil }) {
 		return nil, nil
 	}
