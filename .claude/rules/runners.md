@@ -27,6 +27,12 @@ paths:
   400 naming the runner and the job, in llama-server's error shape, and the
   runner is never called. Add a job to the table, the manifest's `Routes` and
   docs/xollama/runners.mdx together.
+- **`{mmproj}` is a projector file of its own** (`runnerProjector`,
+  `llm/runner_custom.go`): upstream hands a GGUF that carries its own projector
+  to the engine as both model and projector; a runner gets it once, as
+  `{model}`. Magnitude refuses the same file twice ("target and projector must
+  be distinct package components", qwen3.5:2b on the Mac mini, 2026-12-20).
+  Guard: `TestARunnerGetsAModelsOwnProjectorOnlyAsTheModel` (fails without it).
 - **The shim carries the dialect, not the callers.** `toOpenAIChat` turns
   llama-server's chat body into OpenAI's for an `openai-chat` runner
   (`n_predict` becomes `max_tokens`, a negative `seed` is dropped). Never

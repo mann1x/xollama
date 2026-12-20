@@ -183,9 +183,7 @@ func startCustomRunner(launch llamaServerLaunchConfig, engineName string, out io
 	if launch.opts.NumCtx > 0 {
 		v["num_ctx"] = strconv.Itoa(launch.opts.NumCtx)
 	}
-	if len(launch.projectors) > 0 {
-		v["mmproj"] = launch.projectors[0]
-	}
+	v["mmproj"] = runnerProjector(launch.modelPath, launch.projectors)
 	if launch.opts.NumThread > 0 {
 		v["threads"] = strconv.Itoa(launch.opts.NumThread)
 	}
@@ -399,4 +397,18 @@ func startRunnerShim(m runners.Manifest, runnerPort, numCtx, parallel int, inlin
 		}
 	}()
 	return srv, l.Addr().(*net.TCPAddr).Port, nil
+}
+
+// runnerProjector is a custom runner's {mmproj}: a vision projector in a file
+// of its own. A GGUF that carries its own projector is handed to the engine by
+// upstream as both model and projector; a runner gets it once, as {model}, and
+// reads the vision tensors from there. Magnitude refuses the same file twice
+// ("target and projector must be distinct package components", 0.3.31 and
+// 0.3.44 on qwen3.5:2b, Mac mini 2026-12-20), and so would any runner that
+// treats the two as separate components. Empty drops "--mmproj" with it.
+func runnerProjector(modelPath string, projectors []string) string {
+	if len(projectors) == 0 || projectors[0] == modelPath {
+		return ""
+	}
+	return projectors[0]
 }
