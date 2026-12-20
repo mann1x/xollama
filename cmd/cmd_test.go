@@ -1334,7 +1334,7 @@ func TestSigninHandlerBrowser(t *testing.T) {
 		json.NewEncoder(w).Encode(map[string]string{"error": "unauthorized", "signin_url": signinURL})
 	}))
 	defer server.Close()
-	t.Setenv("OLLAMA_HOST", server.URL)
+	t.Setenv("XOLLAMA_HOST", server.URL)
 	// Skip request signing so the test does not depend on a local keypair.
 	t.Setenv("OLLAMA_AUTH", "0")
 
