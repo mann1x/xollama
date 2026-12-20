@@ -1205,6 +1205,38 @@ var fields = []field{
 		},
 	},
 	{
+		name:    "kv-tail-tokens",
+		path:    "tuning.kv_tail_tokens",
+		title:   "KV precision tail — newest tokens kept exact beside a quantized cache",
+		help:    "--kv-tail-tokens: 0 off, auto (1024 per attention group), N, N,M,... per group, or full=N,swa=M. Unset is off.",
+		kind:    kindOpenChoice,
+		choices: func(*xollama.Config) []string { return []string{"auto", "512", "1024", "2048", "0"} },
+		blocked: opencotiOnly("KV precision tail"),
+		get: func(c *xollama.Config) string {
+			return orEmpty(c.Tuning != nil, func() string { return c.Tuning.KVTailTokens })
+		},
+		set: func(c *xollama.Config, v string) error {
+			tuning(c).KVTailTokens = strings.TrimSpace(v)
+			return nil
+		},
+	},
+	{
+		name:    "kv-tail-type",
+		path:    "tuning.kv_tail_type",
+		title:   "KV precision tail type",
+		help:    "--kv-tail-type: f16 or bf16. Unset is the engine's (bf16, f16 on KVarN).",
+		kind:    kindChoice,
+		choices: func(*xollama.Config) []string { return xollama.ValidKVTailTypes() },
+		blocked: opencotiOnly("KV precision tail type"),
+		get: func(c *xollama.Config) string {
+			return orEmpty(c.Tuning != nil, func() string { return c.Tuning.KVTailType })
+		},
+		set: func(c *xollama.Config, v string) error {
+			tuning(c).KVTailType = strings.TrimSpace(v)
+			return nil
+		},
+	},
+	{
 		name:    "kvarn-stage-window",
 		path:    "tuning.stage_window",
 		title:   "KVarN stage window — exact F16 window per sequence",

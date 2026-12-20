@@ -89,5 +89,6 @@ func enginePolicyRefusal(x *xollama.Config, usedOpencoti bool) error {
 		check(x.Fit != nil && x.Fit.MoEStrategy != "", "fit.moe_strategy", engine.FeatureMoEStrategy),
 		check(x.StatesMoECache(), "fit.moe_cache", engine.FeatureMoECache),
 		check(x.Draft != nil && x.Draft.AutoMTPPolicy == xollama.AutoMTPAdaptive, "draft.auto_mtp_policy adaptive", engine.FeatureAutoMTPAdaptive),
+		check(x.Tuning != nil && (x.Tuning.KVTailTokens != "" || x.Tuning.KVTailType != ""), "tuning.kv_tail_tokens", engine.FeatureKVPrecisionTail),
 	)
 }

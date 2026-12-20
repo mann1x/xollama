@@ -32,9 +32,25 @@ func TestTuningRefusesWhatTheEngineWould(t *testing.T) {
 		"shrink":  {SlotShrinkIdleMs: 500},
 		"ttl":     {ElasticAllocTTL: &below},
 		"share":   {GPUShareWeight: -1},
+		"tailneg": {KVTailTokens: "-1"},
+		"tailtxt": {KVTailTokens: "lots"},
+		"tailmix": {KVTailTokens: "full=1,2"},
+		"taildup": {KVTailTokens: "swa=1,swa=2"},
+		"tailtyp": {KVTailType: "q8_0"},
 	} {
 		if err := (&Config{Version: 10, Tuning: tu}).Validate(); err == nil {
 			t.Errorf("%s: accepted", name)
+		}
+	}
+}
+
+func TestTheKVTailSpecsTheEngineReads(t *testing.T) {
+	for _, s := range []string{"0", "auto", "1024", "512,0,256", "full=1024", "swa=128", "full=2048,swa=256"} {
+		if !ValidKVTailTokens(s) {
+			t.Errorf("%q refused", s)
+		}
+		if err := (&Config{Version: 10, Tuning: &Tuning{KVTailTokens: s, KVTailType: "f16"}}).Validate(); err != nil {
+			t.Errorf("%q: %v", s, err)
 		}
 	}
 }

@@ -2,6 +2,7 @@ package xollama
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -29,6 +30,14 @@ type Tuning struct {
 	// spilled to the host.
 	TailTypeK string `json:"tail_type_k,omitempty"`
 	TailTypeV string `json:"tail_type_v,omitempty"`
+	// KVTailTokens is --kv-tail-tokens: the newest tokens of each sequence
+	// kept exact beside a quantized cache (opencoti's KV precision tail). 0
+	// off, auto (1024 per attention group), N, a positional list N,M,... or
+	// named groups full=N,swa=M.
+	KVTailTokens string `json:"kv_tail_tokens,omitempty"`
+	// KVTailType is --kv-tail-type, f16 or bf16; unset is the engine's
+	// (bf16 on a standard cache, f16 on KVarN).
+	KVTailType string `json:"kv_tail_type,omitempty"`
 	// StageWindow is --kvarn-stage-window, in 128-token groups; 0 is automatic.
 	StageWindow int `json:"stage_window,omitempty"`
 	// SlotInitialCtx is --slot-initial-ctx: cells a sequence starts with,
@@ -54,8 +63,27 @@ var (
 	validFAQuantPrompts      = []string{"auto", "convert", "in-place"}
 	validAdmissionOnError    = []string{"admit", "deny"}
 	// There is no kvarn7: see the cache types in llm/engine_launch.go.
-	validDraftKVarN = []string{"off", "inherit", "kvarn2", "kvarn3", "kvarn4", "kvarn5", "kvarn6", "kvarn8"}
+	validDraftKVarN  = []string{"off", "inherit", "kvarn2", "kvarn3", "kvarn4", "kvarn5", "kvarn6", "kvarn8"}
+	validKVTailTypes = []string{"f16", "bf16"}
+	kvTailPositional = regexp.MustCompile(`^[0-9]+(,[0-9]+)*$`)
+	kvTailNamed      = regexp.MustCompile(`^(full|swa)=[0-9]+(,(full|swa)=[0-9]+)?$`)
 )
+
+// ValidKVTailTypes returns the --kv-tail-type values.
+func ValidKVTailTypes() []string { return slices.Clone(validKVTailTypes) }
+
+// ValidKVTailTokens reports whether s is a --kv-tail-tokens spec the engine
+// reads: 0, auto, N, N,M,... or full=N,swa=M.
+func ValidKVTailTokens(s string) bool {
+	if s == "auto" || kvTailPositional.MatchString(s) {
+		return true
+	}
+	if !kvTailNamed.MatchString(s) {
+		return false
+	}
+	parts := strings.Split(s, ",")
+	return len(parts) == 1 || strings.SplitN(parts[0], "=", 2)[0] != strings.SplitN(parts[1], "=", 2)[0]
+}
 
 // ValidRecurrentStateTypes returns the --recurrent-state-type values.
 func ValidRecurrentStateTypes() []string { return slices.Clone(validRecurrentStateTypes) }
@@ -85,6 +113,7 @@ func (c *Config) validateTuning() error {
 		{"fa_quant_prompt", t.FAQuantPrompt, validFAQuantPrompts},
 		{"admission_on_error", t.AdmissionOnError, validAdmissionOnError},
 		{"draft_kvarn", t.DraftKVarN, validDraftKVarN},
+		{"kv_tail_type", t.KVTailType, validKVTailTypes},
 	} {
 		if s.v != "" && !slices.Contains(s.valid, s.v) {
 			return fmt.Errorf("xollama config: unknown tuning.%s %q (want one of %v)", s.name, s.v, s.valid)
@@ -92,6 +121,9 @@ func (c *Config) validateTuning() error {
 	}
 	if (strings.HasPrefix(t.DraftTypeK, "kvarn") || strings.HasPrefix(t.DraftTypeV, "kvarn")) && t.DraftTypeK != t.DraftTypeV {
 		return fmt.Errorf("xollama config: tuning.draft_type_k %q and draft_type_v %q: a KVarN width needs both, the same", t.DraftTypeK, t.DraftTypeV)
+	}
+	if t.KVTailTokens != "" && !ValidKVTailTokens(t.KVTailTokens) {
+		return fmt.Errorf("xollama config: tuning.kv_tail_tokens %q: want 0, auto, N, N,M,... or full=N,swa=M", t.KVTailTokens)
 	}
 	if t.StageWindow < 0 || t.SlotInitialCtx < 0 || t.SlotShrinkIdleMs < 0 || t.GPUShareWeight < 0 {
 		return fmt.Errorf("xollama config: tuning: stage_window, slot_initial_ctx, slot_shrink_idle_ms and gpu_share_weight must not be negative")

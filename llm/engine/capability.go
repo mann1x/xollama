@@ -151,6 +151,10 @@ const (
 	// whole --moe-experts family a model states: an older engine would run
 	// the same count with renorm, not what the setting says.
 	FeatureMoEExpertNorm = "moe_expert_norm_v1"
+	// FeatureKVPrecisionTail is --kv-tail-tokens and --kv-tail-type read
+	// natively on CUDA, Vulkan, Metal and the CPU (c14 r31), reported on /props
+	// as opencoti.kv.precision_tail.
+	FeatureKVPrecisionTail = "kv_precision_tail_v1"
 )
 
 // FeatureIdleSlotPoolSafe is an engine whose idle-slot clear skips a slot
