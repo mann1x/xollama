@@ -69,14 +69,19 @@ func TestATensorTypeNeedsItsFeature(t *testing.T) {
 
 // opencoti #2995: Nemotron-Embed's Pixtral mmproj (preproc_image_size, no
 // resize algorithm; llama.cpp #30877) is sized by a branch only stock has.
-// Pixtral's own converter writes both keys, and a plain Pixtral neither.
+// Pixtral's GDP converter writes both keys with OpenCV's bicubic, which is
+// NemoChonk's mmproj (llama.cpp #35028; opencoti r33), and a plain Pixtral
+// neither. Glimmer 1.5 and DeepSeek V4.1 vision go by projector type.
 func TestTheNemotronEmbedProjectorIsToldApart(t *testing.T) {
 	layout := func(kv map[string]string) string {
 		return ProjectorLayout(func(k string) string { return kv[k] }, func(k string) bool { _, ok := kv[k]; return ok })
 	}
 	for want, kv := range map[string]map[string]string{
-		"nemotron-embed": {"clip.projector_type": "pixtral", "clip.vision.preproc_image_size": "512"},
-		"":               {"clip.projector_type": "pixtral", "clip.vision.preproc_image_size": "1540", "clip.vision.image_resize_algo": "bicubic_opencv"},
+		"nemotron-embed":    {"clip.projector_type": "pixtral", "clip.vision.preproc_image_size": "512"},
+		"nemochonk-vision":  {"clip.projector_type": "pixtral", "clip.vision.preproc_image_size": "1540", "clip.vision.image_resize_algo": "bicubic_opencv"},
+		"glimmer-1.5":       {"clip.vision.projector_type": "muse-glimmer-1.5"},
+		"deepseek41-vision": {"clip.projector_type": "deepseek41v"},
+		"":                  {"clip.projector_type": "muse-glimmer"},
 	} {
 		if got := layout(kv); got != want {
 			t.Errorf("%v: layout %q, want %q", kv, got, want)
