@@ -10,8 +10,19 @@ package engine
 // (opencoti mail #2995, the owner slotted it for c14 r32). While the pin does
 // not declare a row's feature, such a model is served by stock llama-server
 // and refused on opencoti by name.
+//
+// llama.cpp b13494 adds three more the owner slotted for opencoti c14 r33
+// (2026-12-20, opencoti rows 57.152-57.154): Glimmer 1.5's projector
+// (muse-glimmer-1.5, images and video, #35153; its text is the muse-glimmer
+// architecture opencoti serves, so the projector is what tells it apart),
+// DeepSeek V4.1's vision projector (deepseek41v) and NemoChonk's Pixtral
+// mmproj, which resizes with OpenCV's bicubic (clip.vision.image_resize_algo
+// bicubic_opencv, #35028) where opencoti still floors to the patch grid.
 var projectorFeatures = map[string]string{
-	"nemotron-embed": "arch_nemotron_embed_v1",
+	"nemotron-embed":    "arch_nemotron_embed_v1",
+	"glimmer-1.5":       "arch_glimmer15_v1",
+	"deepseek41-vision": "arch_deepseek41_vision_v1",
+	"nemochonk-vision":  "arch_nemochonk_vision_v1",
 }
 
 // ProjectorLayout names a projector layout with a row, "" for any other.
@@ -21,8 +32,18 @@ func ProjectorLayout(str func(string) string, has func(string) bool) string {
 	if kind == "" {
 		kind = str("clip.vision.projector_type")
 	}
-	if kind == "pixtral" && has("clip.vision.preproc_image_size") && !has("clip.vision.image_resize_algo") {
-		return "nemotron-embed"
+	switch kind {
+	case "muse-glimmer-1.5":
+		return "glimmer-1.5"
+	case "deepseek41v":
+		return "deepseek41-vision"
+	case "pixtral":
+		if str("clip.vision.image_resize_algo") == "bicubic_opencv" {
+			return "nemochonk-vision"
+		}
+		if has("clip.vision.preproc_image_size") && !has("clip.vision.image_resize_algo") {
+			return "nemotron-embed"
+		}
 	}
 	return ""
 }

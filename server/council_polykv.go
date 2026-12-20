@@ -1059,7 +1059,7 @@ func councilRenderer(m *Model, r llm.LlamaServer, opts *api.Options, tools api.T
 		if chatModeForModel(m) == chatExecutionModeNative {
 			return r.ApplyChatTemplate(ctx, llm.ChatRequest{Messages: all, Tools: tools, Options: opts, Think: off})
 		}
-		p, _, err := chatPrompt(ctx, m, r.Tokenize, opts, all, tools, off, false)
+		p, _, _, err := chatPrompt(ctx, m, promptTokenizer(r), opts, all, tools, off, false)
 		return p, err
 	}
 }

@@ -291,7 +291,7 @@ to open nvrtc-builtins.alt64_130.dll"); with the fix it runs a Qwen3.5-4B at
 and lost the device under a tool call (December 2026): use CUDA.
 
 It serves other architectures too (Qwen3 through Qwen4, Gemma 4, Flint): pin
-those models to it with `--engine rustingstrata`. MiniCPM5 (`minicpm5_moe`) is
+those models to it with `--engine=rustingstrata`. MiniCPM5 (`minicpm5_moe`) is
 claimed from 1.8.4, which serves OpenBMB's GGUFs (1.8.2 refused them,
 "unsupported pre-tokenizer 'minicpm5'"): `MiniCPM5-15B-A2.5B` Q4_K_M on an RTX
 3090 runs at 157 tok/s on it against 151 on stock llama.cpp, the same text.
@@ -335,7 +335,7 @@ standalone engine, `magnitude-engine`, built from the release's tag, as
   `shaderInt64`, so Vulkan is refused there.
 - **It needs xOllama `0.40.22-xollama.2` or newer.** Earlier releases never
   see it ready and time its loads out.
-- **It claims nothing; pin a model to it** with `--engine magnitude`. On an
+- **It claims nothing; pin a model to it** with `--engine=magnitude`. On an
   RTX 3090, 320 tokens, temperature 0:
 
   | Model | Magnitude 0.3.31 | Built-in |
@@ -431,7 +431,7 @@ a loopback port that xOllama picks, and it is described by a manifest,
 | `{backend}` | One of `backends`: the backend of the GPUs the load got. |
 | `{devices}` | Those GPUs, comma-separated. On CUDA they are numbered from 0 under `CUDA_VISIBLE_DEVICES`, which xOllama sets; on Vulkan they are discovery's indices. |
 | `{num_ctx}`, `{parallel}`, `{threads}` | The load's context, parallel requests and CPU threads. |
-| `{mmproj}` | The vision projector, when the model has one. |
+| `{mmproj}` | The vision projector, when the model has one in a file of its own. A GGUF that carries its own projector is passed once, as `{model}`. |
 | `{state}` | The runner's own directory for caches and data. It survives version changes. |
 | `{dir}`, `{lib}` | The runner's install directory, and xOllama's library directory. |
 | `{nvrtc}` | The NVRTC library of xOllama's CUDA 13 runtime, for a runner that compiles kernels at run time. On Linux its directory also goes first on the runner's `LD_LIBRARY_PATH`, where NVRTC looks for its builtins library. |

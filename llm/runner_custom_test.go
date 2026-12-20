@@ -212,3 +212,23 @@ func TestACustomRunnerIsNotPricedAsOpencoti(t *testing.T) {
 		t.Fatal("a runner's load was read as opencoti's")
 	}
 }
+
+func TestARunnerGetsAModelsOwnProjectorOnlyAsTheModel(t *testing.T) {
+	m := runners.Launch{Args: []string{"--model", "{model}", "--projector", "{mmproj}", "--port", "{port}"}}
+	for _, tc := range []struct {
+		name       string
+		projectors []string
+		want       []string
+	}{
+		{"no projector", nil, []string{"--model", "/m.gguf", "--port", "1"}},
+		{"projector in the model file", []string{"/m.gguf"}, []string{"--model", "/m.gguf", "--port", "1"}},
+		{"projector file of its own", []string{"/p.gguf"}, []string{"--model", "/m.gguf", "--projector", "/p.gguf", "--port", "1"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := m.Expand(runners.Values{"model": "/m.gguf", "port": "1", "mmproj": runnerProjector("/m.gguf", tc.projectors)})
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("got %q, want %q", got, tc.want)
+			}
+		})
+	}
+}

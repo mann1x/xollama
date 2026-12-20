@@ -71,7 +71,14 @@
   stock sizes right (opencoti #2995): misreads, not refusals, and no
   architecture row can catch the second. `llm/engine/tensor_types.go`
   (`43` -> `type_f8_e4m3_v1`, r31) and `llm/engine/projectors.go`
-  (`nemotron-embed` -> `arch_nemotron_embed_v1`, r32) feed `gapEngine`
+  (`nemotron-embed` -> `arch_nemotron_embed_v1`, r32; since the v0.40.25 sync,
+  llama.cpp b13494's `glimmer-1.5` -> `arch_glimmer15_v1` (projector type
+  `muse-glimmer-1.5`, images and video; its text is the `muse-glimmer`
+  architecture, so a Glimmer 1.5 GGUF without its projector stays on opencoti),
+  `deepseek41-vision` -> `arch_deepseek41_vision_v1` (`deepseek41v`) and
+  `nemochonk-vision` -> `arch_nemochonk_vision_v1` (a Pixtral mmproj with
+  `image_resize_algo` `bicubic_opencv`), all three owner-slotted for r33,
+  2026-12-20) feed `gapEngine`
   (`server/gap_engine.go`, after `runnerClaim`), which sends such a model to
   stock at Warn; `engineGapRefusal` (`llm/engine_gaps.go`) refuses any load
   still bound for opencoti (macOS, a stated `engine: opencoti`) by name. The

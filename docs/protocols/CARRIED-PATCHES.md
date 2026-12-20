@@ -27,6 +27,44 @@ first if a patch looks missing or out of date.
    other row in this file keys on the PR number, and these cannot. They are
    listed apart, below.
 
+**Status as of 2026-12-20: the set moved to upstream v0.40.25 (33 patches, same set and `patches[]` order, all rebased).** Manifest at think-budget `b44e130f` (`base: v0.40.25`, integration `33015ab5`, release `v0.40.25-thinkbudget` @ `7b47bd94`, run 50600306083). Upstream v0.40.25 (6 commits): llama.cpp b13448 -> b13494 (no new architecture or decision type; Glimmer 1.5's projector #35153, the KV-full pause and recompute #33562, CUDA TQ1_0/TQ2_0 #31512, the NextN hidden width #34462, the MoE cache's in-graph lookup #34577), Muse Glimmer 1.5 on MLX with its renderer and parser (#20680), message text that spells a control token tokenized as text (#20661, `CompletionRequest.Segments`), NemoChonk on MLX (#20649), MLX drafting behind a lone verification (#20590) and headless Linux sign-in (#20662); MLX and MLX-C unchanged (archives rebuilt). Consumed on branch `sync/upstream-20261220`: the upstream tag merge (`9b16af8a1`; `llm/llama_server.go`, `server/routes.go` and `server/routes_generate_test.go` each the union of both sides, and our two `chatPrompt` callers take its new segments value), then the 33 patches at the shas below, each its own `--no-ff` merge in `patches[]` order. A merge that conflicted kept the tree before it: every patch was already in the tree, and git's merge appended second copies of tests and fields it already held (`up-think-budget`: the `tagText` runner fields and two reasoning-budget tests; `up-toolcall-tags`: two qwen35 tag tests), kept out; two more such copies (`up-native-thinking-replay`, `up-qwen-unclosed-tool-call`) went in `9db427069`. Proof: our delta over the fork's v0.40.25 integration `33015ab5` equals our delta over its v0.40.24 integration `aa60a38d` file for file, in all 1109 files, except the fork's `PATCHES.json` and release workflow and notes, its own installer and updater files (`app/thinkbudget.iss`, `app/updater/fork*.go`, `app/updater/updater*.go`, `app/.gitignore`: changed on the fork, ours unchanged), and our merge adaptations (`llm/llama_server.go`, `server/routes.go`, `server/council_polykv.go`, `server/routes_generate_test.go`). `llama/compat`, `llama/server` and `LLAMA_CPP_VERSION` equal the integration's; the llama inputs digest (README excluded) is `7fb2a064`, the fork's.
+
+| PR | branch | manifest sha | v0.40.25 merge |
+|---|---|---|---|
+| #17563 | `up-repeat-guard` | `ff900d5a` | `ca29a5be4` |
+| #17564 | `up-truncated-tool-calls` | `92d57920` | `ce2428e07` |
+| #17565 | `up-gemma4-object-close` | `28e1e508` | `bbdda4dc6` |
+| #17566 | `up-think-budget` | `d1087a81` | `0aacd1bf5` |
+| #17567 | `up-mlx-libdl` | `21b94fb6` | `7f9f7245c` |
+| #17626 | `up-gemma4-stray-channel-name` | `3b433e16` | `4f548e6a1` |
+| #17914 | `qwen3coder-tolerate-malformed-tool-calls` | `96f8dbf0` | `d85b07f2c` |
+| #18212 | `up-reasoning-budget-line-boundary` | `c6b029e8` | `311137d32` |
+| #18281 | `up-native-thinking-replay` | `8302c312` | `3044f924e` |
+| #18288 | `up-gemma4-stray-closer` | `109ece76` | `5cdb9ca1a` |
+| #18289 | `up-jinja-runner-reuse` | `f24474dc` | `3ddcbbfac` |
+| fork-only | `gemma4-toolcall-in-thinking` | `eb3f0ef4` | `58fc157f6` |
+| #18624 | `qwen35-toolcall-in-thinking` | `6ec94baf` | `bd0505e05` |
+| fork-only | `up-gemma4-unparsed-tool-call-content` | `98f8b5f2` | `9eb034ccf` |
+| fork-only | `up-toolcall-tags` | `2dc37d76` | `b8b9fc6f8` |
+| fork-only | `up-codex-request-count-mtime` | `cf332368` | `b17f4d8bb` |
+| fork-only | `up-fileutil-root-permission-tests` | `08efcb00` | `2806735fc` |
+| fork-only | `up-gofmt-vision-test-data` | `e8b35a40` | `20b76ff5f` |
+| fork-only | `up-integration-goroutine-fatal` | `f3ba74fa` | `9e371fa28` |
+| fork-only | `up-lfm2-think-off-discard` | `026a0a4e` | `21e85a85a` |
+| fork-only | `up-gemma4-assistant-shape` | `5ed1aa7e` | `daeebf742` |
+| fork-only | `up-gemma4-swallowed-key` | `f15cb9d8` | `c87c290b3` |
+| fork-only | `up-response-scope-think-budget` | `b7dd4f14` | `9df0c470c` |
+| fork-only | `up-modelfile-roundtrip` | `ecc374a2` | `b6f00e84d` |
+| fork-only | `up-qwen35-empty-think-history` | `537c65f3` | `6e172f952` |
+| fork-only | `up-mlxrunner-manifest-list` | `0e7988ac` | `8aabe9510` |
+| fork-only | `up-gemma4-channel-in-thinking` | `0ca8a1d0` | `d0b5e608e` |
+| fork-only | `up-llama-server-memory-lines` | `c49781af` | `8819847d0` |
+| fork-only | `up-qwen-unclosed-tool-call` | `e972bac8` | `8a3263605` |
+| fork-only | `up-completion-generation-prompt` | `7bf7ba81` | `060627027` |
+| fork-only | `up-compat-readme` | `2a78620d` | `02bcbfbec` |
+| fork-only | `up-engine-sampling-defaults` | `ccf606f2` | `064e49109` |
+| fork-only | `up-deepseek41-tags` | `94ce7ee9` | `d2e9f2e7c` |
+
 **Status as of 2026-12-18: the set moved to upstream v0.40.24 (33 patches, same set and `patches[]` order; two ported, two with an import fix, the rest rebased).** Manifest at think-budget `cb255b55` (`base: v0.40.24`, integration `aa60a38d`, release `v0.40.24-thinkbudget` @ `114f61b1`, run 50241869445, darwin binary included; bump #2994, intake #2989). Upstream v0.40.24 (25 commits): llama.cpp b13269 -> b13448 (`aion`, `clef2`, `nemochonk`), MLX and MLX-C unchanged (archives rebuilt), Qwen 4 / 3.8 MXFP8 kernels on MLX, the qwen3-coder parser returning an unparsed call as content without tools (#20597), the parse-failure log split into Warn and Trace (#20639), MolmoWeb 2 browser actions, the Pi launcher rewritten around the Ollama plugin, Go 1.26.12 with `x/crypto` 0.60 and `x/net` 0.64 (our security pins retire). Consumed on branch `sync/upstream-20261218`: the upstream tag merge (`04dc1e0f6`; the Pi launcher taken from upstream with our rebrand re-applied, the docs' tokenize pages re-added, the patch-only parser files kept on our side for the patch merges), then the 33 patches at the shas below, each its own `--no-ff` merge in `patches[]` order. A branch whose delta on v0.40.24 equals its old head's on v0.40.23 (already merged) was required to leave the tree unchanged, and conflicts resolved to the tree before the merge; twice git's merge appended a second copy of a test already in the tree (`up-native-thinking-replay`, `up-qwen-unclosed-tool-call`), and the tree was kept. `up-toolcall-tags`, `up-response-scope-think-budget` (stacked on it) and `up-qwen-unclosed-tool-call` differ from their old heads only by a `slices` or `strings` import in `model/parsers/qwen35_test.go` that upstream now has itself: tree kept. `qwen3coder-tolerate-malformed-tool-calls` (ported onto #20597) merged three-way with its old head `84b4e566` as the base; `up-gemma4-unparsed-tool-call-content` (ported onto #20639) merged clean over the tag merge's same resolution. Proof: our delta over the fork's v0.40.24 integration `aa60a38d` equals our delta over its v0.40.23 integration `ba8eeb97` file for file, in all 1081 files, except the fork's `PATCHES.json` and release notes, the Pi launcher (`cmd/launch/pi*.go`, `pi_setup.mjs`: upstream rewrote it, our rebrand and `XOLLAMA_HOST` re-applied; `pi_catalog_test.go` and `pi_launch_selection_test.go` deleted upstream) and `go.mod`/`go.sum` (our `x/crypto` and `x/net` pins retire into upstream's). The llama inputs digest (README excluded) is `64720ecd`, the fork's.
 
 | PR | branch | manifest sha | v0.40.24 merge |
