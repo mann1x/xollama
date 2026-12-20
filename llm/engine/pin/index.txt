@@ -15,7 +15,23 @@
 # Moving a component is one line here plus its pin file, on a MEASUREMENT
 # (scripts/phase2-engine-ab.py, as the `ollama` user), never on a changelog.
 #
-# THIS PIN (2026-12-19, opencoti mail #3055; index 6eda3f47, pins d9769aa3,
+# THIS PIN (2026-12-20, opencoti mail #3086; index 4cdc3c47, pins b54c1f74,
+# payload 5d3b12da): c14 r32, the bug-4554 hotfix re-cut (patch 1092).
+# Engine 2612200122001 (bare be00e9d5a759); CUDA 13 2612200240001, CUDA 12
+# ..002, sbsa ..003 rebuilt; Vulkan 2612190739004, Metal 2612190739005, media
+# 2611012031001 and membw 2612190739006 the r31 bytes (pin files: new rev,
+# BUILD_INFO, gated-with). No ABI change; feature rows unchanged. Fixes
+# bug-4554: a Qwen4 (qwen4exp) hybrid cache honours the resident request; an
+# AUTO drafter whose streaming scratch has no room is dropped at load (an
+# explicit --spec-type keeps it, Warn); a failed ring grow fails the decode
+# (500), not the process; a failed compute re-reserve leaves no stale layout.
+# MEASURED (solidPC 3090, as ollama, the staged bytes, through xOllama): the
+# Kali RTX 3070 shape (ballast to 7249 MiB free, Qwen4-27B-A3B IQ4_XS,
+# q8_0/kvarn3, -c 128000, auto MTP) answers 200/200 on 17.5k-token prompts
+# with the drafter attached, where r31 aborts; the KV precision tail served
+# on kvarn3 and q4_0. STATE_SUMMARY.md.
+#
+# THE c14 r31 PIN (2026-12-19, opencoti mail #3055; index 6eda3f47, pins d9769aa3,
 # payload 7b8149b8): c14 r31. Engine 2612191129001 (bare 792bf1367761); CUDA 13
 # 2612190739001, CUDA 12 ..002, sbsa ..003, Vulkan ..004, Metal ..005 rebuilt
 # (ABI change: ggml 2e90213d); media 2611012031001 the r30 bytes. A new
@@ -550,11 +566,11 @@
 format   2
 channel  release
 tag      c14
-engine   pin/engine.txt  rev d9769aa3f2ba3646949ad8ad4d647659024054e3  sha256 8e7ad82e16943aef08ced0bfa60346b7f8279b0e258ed3f2cc929c526989be99  version 2612191129001
-cuda     pin/cuda.txt  rev d9769aa3f2ba3646949ad8ad4d647659024054e3  sha256 5e5616e9cda6853e7aaa9de1c610bf686e02c9649e13ba37f8dce6a8a1f1ddc0  version 2612190739001
-cuda12   pin/cuda12.txt  rev d9769aa3f2ba3646949ad8ad4d647659024054e3  sha256 2606052beafdfe01dde18c252a61ef11d9640bd56c4010e66b868698777b6bdd  version 2612190739002
-sbsa     pin/sbsa.txt  rev d9769aa3f2ba3646949ad8ad4d647659024054e3  sha256 2bf23bc8c146ad0ca7f5d86585f45b4d3f59bbd1cc5b445a257ff5873638c63c  version 2612190739003
-vulkan   pin/vulkan.txt  rev d9769aa3f2ba3646949ad8ad4d647659024054e3  sha256 27e6d51d6785818a1797329ee608b230faa20805a463a0f6883916b89d6bf5c0  version 2612190739004
-macos    pin/macos.txt  rev d9769aa3f2ba3646949ad8ad4d647659024054e3  sha256 e4f800184263d1d4c1fd232713e1b112d0e5f48216a3c69d9f338e967d2c8a80  version 2612190739005
-media    pin/media.txt  rev d9769aa3f2ba3646949ad8ad4d647659024054e3  sha256 d866bc034380a1104ec6ddc4d670560d5d2ed69cdee0d368196cd5fa51473b3b  version 2611012031001
-membw    pin/membw.txt  rev d9769aa3f2ba3646949ad8ad4d647659024054e3  sha256 056a7cfcd959397d7a654f5ddf263d5882987296d1f49a77f3b39b2e219df77a  version 2612190739006
+engine   pin/engine.txt  rev b54c1f746747afab2771b1de7f3a2e27aedd538a  sha256 90ea43d3c516b6264121f5f5faedbf5418574af7e5be30d90cf9f64f43a4a19d  version 2612200122001
+cuda     pin/cuda.txt  rev b54c1f746747afab2771b1de7f3a2e27aedd538a  sha256 fe62779dad75c1e9058d65b4ac255534bbfce625bb0720c321b401beb7460a4f  version 2612200240001
+cuda12   pin/cuda12.txt  rev b54c1f746747afab2771b1de7f3a2e27aedd538a  sha256 9b4e8f704c7f1d3a53ad60942c562f9decf28f2b7ae620afffeba1bfff57bded  version 2612200240002
+sbsa     pin/sbsa.txt  rev b54c1f746747afab2771b1de7f3a2e27aedd538a  sha256 63d12a843d6048491a4d44587742aecced6eafea1b6fa61e60d3948f3af2d3df  version 2612200240003
+vulkan   pin/vulkan.txt  rev b54c1f746747afab2771b1de7f3a2e27aedd538a  sha256 f788ecc9e96e911ad54adba59d4079f9d58905defc256c862dc117d86cf62e1a  version 2612190739004
+macos    pin/macos.txt  rev b54c1f746747afab2771b1de7f3a2e27aedd538a  sha256 3baa1aacbd3afcd5aaea51d9482265fa7e591d7aa7e72e28a9df72e45cc4ade3  version 2612190739005
+media    pin/media.txt  rev b54c1f746747afab2771b1de7f3a2e27aedd538a  sha256 b0979fb914c1154589bc20b8959d04f7ffaecfa262485e0269a9686d3e21a8a6  version 2611012031001
+membw    pin/membw.txt  rev b54c1f746747afab2771b1de7f3a2e27aedd538a  sha256 bcb270c4e9b7f5f9c0ac643503255f651706eeae84540ab9925a35db25087dd7  version 2612190739006
