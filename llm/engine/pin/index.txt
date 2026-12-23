@@ -15,7 +15,25 @@
 # Moving a component is one line here plus its pin file, on a MEASUREMENT
 # (scripts/phase2-engine-ab.py, as the `ollama` user), never on a changelog.
 #
-# THIS PIN (2026-12-20, opencoti mail #3086; index 4cdc3c47, pins b54c1f74,
+# THIS PIN (2026-12-23, opencoti mail #3217; index 17464ad8, pins 13ec1a56,
+# payload dfbbb5e3): c14 r33. Engine 2612230959001 (bare 502ba16dedfd); CUDA 13
+# 2612230550001, CUDA 12 ..002, sbsa ..003, Vulkan ..004, Metal ..005 rebuilt
+# (ABI break: ggml 49fb5bbf; the engine refuses every older library and the
+# other way round); media 2611012031001 and membw 2612190739006 r32's bytes.
+# New features: prompt_mixed_tokens_v1 (the mixed prompt list goes to
+# opencoti, and council pools are tokenized from the same segments),
+# arch_glimmer15_v1, arch_deepseek41_vision_v1, arch_nemotron_embed_v1,
+# arch_nemochonk_vision_v1 (those projectors go back to opencoti),
+# moe_cache_fit_alias_v1. Fixes bug-4556 (Arm CPU + MTP drafter load), the
+# GTX 10-series fixes from zns (bug-4572 MoE prefill abort, bug-4573 PTQ1_0
+# prefill, bug-4574 kvarn3 + MTP decode over context), bug-4581; KTQ3_0 has
+# a new block layout under the same type id (older KTQ3_0 files re-exported).
+# MEASURED (solidPC 3090, as ollama, the staged bytes, dev build): G3 8/8,
+# llama3 77.8-78.7 tok/s, 4 slots 734, overflow 4.77 (r32 78.7/689/4.34);
+# T1b spelled [/INST] verbatim on opencoti (48 tokens, as stock); T2b the
+# NemoChonk projector served on opencoti. STATE_SUMMARY.md.
+#
+# THE c14 r32 PIN (2026-12-20, opencoti mail #3086; index 4cdc3c47, pins b54c1f74,
 # payload 5d3b12da): c14 r32, the bug-4554 hotfix re-cut (patch 1092).
 # Engine 2612200122001 (bare be00e9d5a759); CUDA 13 2612200240001, CUDA 12
 # ..002, sbsa ..003 rebuilt; Vulkan 2612190739004, Metal 2612190739005, media
@@ -566,11 +584,11 @@
 format   2
 channel  release
 tag      c14
-engine   pin/engine.txt  rev b54c1f746747afab2771b1de7f3a2e27aedd538a  sha256 90ea43d3c516b6264121f5f5faedbf5418574af7e5be30d90cf9f64f43a4a19d  version 2612200122001
-cuda     pin/cuda.txt  rev b54c1f746747afab2771b1de7f3a2e27aedd538a  sha256 fe62779dad75c1e9058d65b4ac255534bbfce625bb0720c321b401beb7460a4f  version 2612200240001
-cuda12   pin/cuda12.txt  rev b54c1f746747afab2771b1de7f3a2e27aedd538a  sha256 9b4e8f704c7f1d3a53ad60942c562f9decf28f2b7ae620afffeba1bfff57bded  version 2612200240002
-sbsa     pin/sbsa.txt  rev b54c1f746747afab2771b1de7f3a2e27aedd538a  sha256 63d12a843d6048491a4d44587742aecced6eafea1b6fa61e60d3948f3af2d3df  version 2612200240003
-vulkan   pin/vulkan.txt  rev b54c1f746747afab2771b1de7f3a2e27aedd538a  sha256 f788ecc9e96e911ad54adba59d4079f9d58905defc256c862dc117d86cf62e1a  version 2612190739004
-macos    pin/macos.txt  rev b54c1f746747afab2771b1de7f3a2e27aedd538a  sha256 3baa1aacbd3afcd5aaea51d9482265fa7e591d7aa7e72e28a9df72e45cc4ade3  version 2612190739005
-media    pin/media.txt  rev b54c1f746747afab2771b1de7f3a2e27aedd538a  sha256 b0979fb914c1154589bc20b8959d04f7ffaecfa262485e0269a9686d3e21a8a6  version 2611012031001
-membw    pin/membw.txt  rev b54c1f746747afab2771b1de7f3a2e27aedd538a  sha256 bcb270c4e9b7f5f9c0ac643503255f651706eeae84540ab9925a35db25087dd7  version 2612190739006
+engine   pin/engine.txt  rev 13ec1a566367aaae0c0ad8f4017cf2b506450294  sha256 db35f062f345ea206ef42db37694c91719d0033d788d432c451104d05bcf7929  version 2612230959001
+cuda     pin/cuda.txt  rev 13ec1a566367aaae0c0ad8f4017cf2b506450294  sha256 5c4997fe1f380ae73f96a84a50ac29a2ae45e2e711845f4363ad45240c17f360  version 2612230550001
+cuda12   pin/cuda12.txt  rev 13ec1a566367aaae0c0ad8f4017cf2b506450294  sha256 a9eb941897f9a01b41ff7b4c9074c2ff2c0dcfd4b20ff12cb29b0acfdce1a800  version 2612230550002
+sbsa     pin/sbsa.txt  rev 13ec1a566367aaae0c0ad8f4017cf2b506450294  sha256 2f3754c1802a526377778f0bd65a06329317b070faf9f8c4f4c6bec8ed12cb09  version 2612230550003
+vulkan   pin/vulkan.txt  rev 13ec1a566367aaae0c0ad8f4017cf2b506450294  sha256 8d18e2201d12702fc6b7625c542496bded30fcf2a1d155c92b711ed0423ca368  version 2612230550004
+macos    pin/macos.txt  rev 13ec1a566367aaae0c0ad8f4017cf2b506450294  sha256 88ff1088b69fa4def184703d608af1de004b7c48323e30c1ea8c9255f73195a3  version 2612230550005
+media    pin/media.txt  rev 13ec1a566367aaae0c0ad8f4017cf2b506450294  sha256 771f5923f44f075e9528eed601f3370e68878ae517b7c7da117d8564bc6d922a  version 2611012031001
+membw    pin/membw.txt  rev 13ec1a566367aaae0c0ad8f4017cf2b506450294  sha256 231533c454c9113223085caf331c5cf11da7b688f6091febe025c42e287e7822  version 2612190739006

@@ -1,15 +1,14 @@
 format     2
 component  vulkan
-version    2612190739004
-built-from 2612191129001
+version    2612230550004
+built-from 2612230959001
 repo       ManniX-ITA/opencoti-llamafile
-rev        5d3b12da3f2004e38d02da4f89b9e550e16eefa3
-abi        ggml 2e90213d67905f44cf4bc8ea02deff50d857b32d71e281c66eae7765e5994af7
+rev        dfbbb5e3b111c1ea07eb27728f6cbe720a0b8144
+abi        ggml 49fb5bbff11aaf2fe278afdcb532117887c837d58c4cac04f1f76b3cb08e9b6d
 abi-source exported
-engine-min 2612191129001
-gated-with 2612191129001
-gated-with 2612200122001
+engine-min 2612230959001
+gated-with 2612230959001
 requires   x86_64         glibc          2.27
-file  x86_64         vulkan     components/vulkan/2612190739004/ggml-vulkan-x86_64.so  5690784e47ba99844f0cb85817586aa191b9cc9ea260a2d750df4444d6136e28  73711464
-file  win-x86_64     vulkan     components/vulkan/2612190739004/ggml-vulkan-win-x86_64.dll  97778df90a2d3e3822abb10f645da136e9968b74aa07a2b8b43f988729398e22  74777191
-file  any            build-info components/vulkan/2612190739004/BUILD_INFO.vulkan.md  6b1b7eecfc011df5414e90f30fd675ca191e6d7c6c7abc5288788bb0a3c7a254  16440
+file  x86_64         vulkan     components/vulkan/2612230550004/ggml-vulkan-x86_64.so  c30a8186884c9b2e76e323c6986cbd7d57479b37c090c4d24eb9340151457bf9  76017432
+file  win-x86_64     vulkan     components/vulkan/2612230550004/ggml-vulkan-win-x86_64.dll  50231333ce4129de07447cf83e5bbb11b3ef17f4cc9043ed9170cfa705763de6  77101628
+file  any            build-info components/vulkan/2612230550004/BUILD_INFO.vulkan.md  4f602aa520b29f894a3ee6b89d0069d537e5501cbe5bfeb89ca6c8c45fb29aa0  16608

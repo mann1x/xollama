@@ -3,7 +3,7 @@ component  membw
 version    2612190739006
 built-from 2612191129001
 repo       ManniX-ITA/opencoti-llamafile
-rev        5d3b12da3f2004e38d02da4f89b9e550e16eefa3
+rev        dfbbb5e3b111c1ea07eb27728f6cbe720a0b8144
 abi-source computed
 engine-min 2612191129001
 file  win-x86_64     membw      components/membw/2612190739006/oc-membw-svc.exe  34bb9fc1e0762ebeb1b16b8c095ac819c2d7683304ec7ae2059039652cf209ca  112128

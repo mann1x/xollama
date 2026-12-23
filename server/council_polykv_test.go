@@ -68,7 +68,7 @@ func (f *fakeKV) Features(context.Context) map[string]bool {
 	return map[string]bool{"polykv_subpools_v1": true, "kv_status_v1": true, "pool_unowned_v1": f.unowned}
 }
 
-func (f *fakeKV) CreatePool(_ context.Context, session string, parent *int, prompt string) (llm.PoolInfo, error) {
+func (f *fakeKV) CreatePool(_ context.Context, session string, parent *int, prompt string, _ []llm.PromptSegment) (llm.PoolInfo, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if parent != nil && f.noForks {
