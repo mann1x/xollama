@@ -47,6 +47,11 @@ on:
       pr:
         description: 'Release PR number (open = draft dry run, merged = the real release)'
         required: true
+      macos:
+        description: 'hosted = build the macOS app on a GitHub runner; local = take it from the holding draft scripts/release-macos-local.sh filled on the Mac mini (when GitHub has no macOS runner)'
+        type: choice
+        options: [hosted, local]
+        default: hosted
 
 permissions:
   contents: write
@@ -70,6 +75,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       go: ${{ steps.plan.outputs.go }}
+      macos: ${{ steps.plan.outputs.macos }}
       gotoolchain: ${{ steps.plan.outputs.gotoolchain }}
       gomod: ${{ steps.plan.outputs.gomod }}
       mode: ${{ steps.plan.outputs.mode }}
@@ -94,11 +100,19 @@ jobs:
           EVENT_PR: ${{ github.event.pull_request.number }}
           EVENT_ACTION: ${{ github.event.action }}
           INPUT_PR: ${{ inputs.pr }}
+          INPUT_MACOS: ${{ inputs.macos }}
         run: |
           set -euo pipefail
           out() { echo "$1=$2" >> "$GITHUB_OUTPUT"; }
           fail() { echo "::error::$*"; exit 1; }
           out go false
+          # Where the macOS app comes from: a hosted runner, or (a manual run
+          # with macos=local) the holding draft macos-local-<tag> that
+          # scripts/release-macos-local.sh filled from the Mac mini.
+          macos=${INPUT_MACOS:-hosted}
+          [ "$GITHUB_EVENT_NAME" = pull_request ] && macos=hosted
+          case "$macos" in hosted|local) ;; *) fail "macos must be hosted or local, got '$macos'" ;; esac
+          out macos "$macos"
 
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then pr=$EVENT_PR; else pr=$INPUT_PR; fi
           [[ "$pr" =~ ^[0-9]+$ ]] || fail "pr must be a number, got '$pr'"
@@ -649,7 +663,7 @@ jobs:
   # notarization, DMG. A standard hosted runner (the repository is public).
   macos:
     needs: plan
-    if: needs.plan.outputs.go == 'true'
+    if: needs.plan.outputs.go == 'true' && needs.plan.outputs.macos == 'hosted'
     runs-on: macos-26
     # Three notarizations (the binary, the app, the DMG), each waited for.
     timeout-minutes: 300
@@ -752,58 +766,17 @@ jobs:
           ls -l dist/xOllama.dmg dist/xOllama-darwin.zip
 
       # What a Mac decides on when the file is opened, and what the app's own
-      # updater decides on: both files, not only the one that was built last.
+      # updater decides on: both files. The same script checks a build made on
+      # the Mac mini (scripts/build_darwin_local.sh, the macos-local job).
       - name: the app is signed, notarized and stapled
         working-directory: repo
         env:
           WANT: ${{ needs.plan.outputs.gotoolchain }}
-        run: |
-          set -euo pipefail
-          codesign --verify --deep --strict --verbose=2 dist/xOllama.app
-          spctl -a -vv dist/xOllama.app 2>&1 | tee spctl-app.txt
-          grep -q 'source=Notarized Developer ID' spctl-app.txt || { echo "::error::Gatekeeper does not accept the app as notarized"; exit 1; }
-          xcrun stapler validate dist/xOllama.app
-          xcrun stapler validate dist/xOllama.dmg
-          spctl -a -t open --context context:primary-signature -vv dist/xOllama.dmg 2>&1 | tee spctl-dmg.txt
-          grep -q 'source=Notarized Developer ID' spctl-dmg.txt || { echo "::error::Gatekeeper does not accept the DMG as notarized"; exit 1; }
-          # The zip is the only file the updater takes: the app inside it.
-          mkdir unzipped && ditto -x -k dist/xOllama-darwin.zip unzipped
-          xcrun stapler validate unzipped/xOllama.app
-          codesign --verify --deep --strict unzipped/xOllama.app
-          R=unzipped/xOllama.app/Contents
-          "$R/Resources/xollama" --version 2>&1 | tee version.txt
-          grep -q "$VERSION" version.txt || { echo "::error::the bundled xollama does not report $VERSION"; exit 1; }
-          [ "$(plutil -extract CFBundleShortVersionString raw "$R/Info.plist")" = "$VERSION" ] \
-            || { echo "::error::Info.plist does not carry $VERSION"; exit 1; }
-          for exe in "$R/Resources/xollama" "$R/MacOS/xOllama"; do
-            got=$(go version "$exe" | awk '{print $NF}')
-            echo "$exe: $got"
-            [ "$got" = "$WANT" ] || { echo "::error::$exe was built with $got, not $WANT"; exit 1; }
-            lipo "$exe" -verify_arch arm64
-          done
-          # If the app does not ask this fork's releases, it asks ollama.com
-          # and replaces the install with a stock ollama.
-          grep -qa "repos/mann1x/xollama/releases" "$R/MacOS/xOllama" \
-            || { echo "::error::the app does not name the fork's releases endpoint"; exit 1; }
-          # The engine and its loader, as the pin names them for this platform.
-          test -f "$R/Resources/engines/ape-macos-aarch64" || { echo "::error::no engine loader in the bundle"; exit 1; }
-          codesign -d --entitlements - "$R/Resources/engines/ape-macos-aarch64" 2>/dev/null | grep -qa 'allow-unsigned-executable-memory' \
-            || { echo "::error::the engine loader lost its entitlement; under the hardened runtime it is killed at start"; exit 1; }
-          ls -l "$R/Resources/engines"
-          # macOS ships no stock engine: one in the bundle would be a fallback
-          # nobody is told about.
-          if ls "$R/Resources" | grep -Eqx 'llama-server|llama-quantize'; then
-            echo "::error::the bundle carries a stock llama.cpp binary; macOS runs opencoti only"; exit 1
-          fi
+        run: bash scripts/verify_darwin_release.sh dist
 
       - name: attach to the draft
         working-directory: repo
-        run: |
-          for f in dist/xOllama.dmg dist/xOllama-darwin.zip; do
-            size=$(stat -f %z "$f")
-            [ "$size" -lt 2147483648 ] || { echo "::error::$f is $size bytes, over GitHub's 2 GiB asset cap"; exit 1; }
-          done
-          gh release upload "$TAG" dist/xOllama.dmg dist/xOllama-darwin.zip --clobber
+        run: gh release upload "$TAG" dist/xOllama.dmg dist/xOllama-darwin.zip --clobber
 
       - name: remove the signing keychain
         if: always()
@@ -811,9 +784,90 @@ jobs:
           security delete-keychain "$RUNNER_TEMP/xollama-build.keychain-db" 2> /dev/null || true
           rm -f "$RUNNER_TEMP/AuthKey.p8" "$RUNNER_TEMP/cert.p12"
 
+  # The macOS app built on the Mac mini when GitHub has no macOS runner
+  # (RELEASE.md, "When GitHub has no macOS runner"). The Mac ran the same
+  # signing, notarization and Gatekeeper checks (scripts/verify_darwin_release.sh)
+  # and recorded them in macos-build.json; here, on Linux, what can be read
+  # without a Mac is checked again against THIS run's plan: the commit, the
+  # version, the Go toolchain and module revision of both executables, the
+  # bundle's contents and its signature files.
+  macos-local:
+    needs: plan
+    if: needs.plan.outputs.go == 'true' && needs.plan.outputs.macos == 'local'
+    runs-on: ubuntu-latest
+    env:
+      SHA: ${{ needs.plan.outputs.sha }}
+      TAG: ${{ needs.plan.outputs.tag }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      WANT: ${{ needs.plan.outputs.gotoolchain }}
+    steps:
+      - name: take the Mac mini's build from the holding draft
+        run: |
+          set -euo pipefail
+          hold="macos-local-$TAG"
+          gh release view "$hold" --json isDraft --jq .isDraft | grep -qx true \
+            || { echo "::error::no holding draft $hold; run scripts/release-macos-local.sh <pr> first"; exit 1; }
+          mkdir dist && gh release download "$hold" --dir dist -p xOllama.dmg -p xOllama-darwin.zip -p macos-build.json
+          jq . dist/macos-build.json
+          jq -e --arg s "$SHA" '.sha == $s' dist/macos-build.json > /dev/null || { echo "::error::the Mac built $(jq -r .sha dist/macos-build.json), this run releases $SHA"; exit 1; }
+          jq -e --arg v "$VERSION" '.version == $v' dist/macos-build.json > /dev/null || { echo "::error::the Mac built version $(jq -r .version dist/macos-build.json), not $VERSION"; exit 1; }
+          jq -e --arg g "$WANT" '.go == $g' dist/macos-build.json > /dev/null || { echo "::error::the Mac built with $(jq -r .go dist/macos-build.json), the plan names $WANT"; exit 1; }
+          jq -e '.verified == true' dist/macos-build.json > /dev/null || { echo "::error::the Mac did not pass scripts/verify_darwin_release.sh"; exit 1; }
+          for f in xOllama.dmg xOllama-darwin.zip; do
+            got=$(sha256sum "dist/$f" | cut -c1-64)
+            [ "$got" = "$(jq -r --arg f "$f" '.sha256[$f]' dist/macos-build.json)" ] || { echo "::error::$f is not the file the Mac checked"; exit 1; }
+            size=$(stat -c %s "dist/$f")
+            [ "$size" -lt 2147483648 ] || { echo "::error::$f is $size bytes, over GitHub's 2 GiB asset cap"; exit 1; }
+          done
+
+      - name: install the planned Go toolchain
+        run: |
+          set -euo pipefail
+          f="$WANT.linux-amd64.tar.gz"
+          want=$(curl -fsSL --retry 3 'https://go.dev/dl/?mode=json&include=all' \
+            | jq -r --arg f "$f" '.[].files[] | select(.filename == $f) | .sha256' | head -1)
+          [ -n "$want" ] || { echo "::error::go.dev lists no $f"; exit 1; }
+          curl -fsSL --retry 3 "https://go.dev/dl/$f" -o "$RUNNER_TEMP/$f"
+          [ "$(sha256sum "$RUNNER_TEMP/$f" | cut -c1-64)" = "$want" ] || { echo "::error::$f does not match go.dev's digest"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/goroot" && tar -C "$RUNNER_TEMP/goroot" -xzf "$RUNNER_TEMP/$f"
+          echo "$RUNNER_TEMP/goroot/go/bin" >> "$GITHUB_PATH"
+
+      - name: the bundle is this release's
+        run: |
+          set -euo pipefail
+          err() { echo "::error::$*"; exit 1; }
+          mkdir unzipped && (cd unzipped && unzip -q ../dist/xOllama-darwin.zip)
+          R=unzipped/xOllama.app/Contents
+          v=$(python3 -c 'import plistlib,sys; print(plistlib.load(open(sys.argv[1],"rb"))["CFBundleShortVersionString"])' "$R/Info.plist")
+          [ "$v" = "$VERSION" ] || err "Info.plist carries $v, not $VERSION"
+          for exe in "$R/Resources/xollama" "$R/MacOS/xOllama"; do
+            go version -m "$exe" > bi.txt
+            head -1 bi.txt
+            [ "$(head -1 bi.txt | awk '{print $NF}')" = "$WANT" ] || err "$exe was not built with $WANT"
+            grep -qP '^\s+build\s+vcs.revision='"$SHA"'$' bi.txt || err "$exe was not built from $SHA"
+            grep -qP '^\s+build\s+vcs.modified=false$' bi.txt || err "$exe was built from a modified tree"
+            grep -qP '^\s+build\s+GOARCH=arm64$' bi.txt || err "$exe is not arm64"
+          done
+          grep -qa "repos/mann1x/xollama/releases" "$R/MacOS/xOllama" || err "the app does not name the fork's releases endpoint"
+          test -f "$R/Resources/engines/ape-macos-aarch64" || err "no engine loader in the bundle"
+          if ls "$R/Resources" | grep -Eqx 'llama-server|llama-quantize'; then err "the bundle carries a stock llama.cpp binary"; fi
+          test -f "$R/_CodeSignature/CodeResources" || err "the app is not signed"
+          test -f "$R/CodeResources" || err "the app carries no stapled notarization ticket"
+          echo "the Mac mini's build of $SHA ($VERSION, $WANT) is this release's"
+
+      - name: attach to the draft
+        run: |
+          set -euo pipefail
+          gh release upload "$TAG" dist/xOllama.dmg dist/xOllama-darwin.zip --clobber
+          gh release delete "macos-local-$TAG" --yes
+
   publish:
-    needs: [plan, windows, linux, macos]
-    if: needs.plan.outputs.go == 'true'
+    needs: [plan, windows, linux, macos, macos-local]
+    # One of macos / macos-local runs, the other is skipped.
+    if: >-
+      !cancelled() && needs.plan.outputs.go == 'true'
+      && needs.windows.result == 'success' && needs.linux.result == 'success'
+      && (needs.macos.result == 'success' || needs.macos-local.result == 'success')
     runs-on: ubuntu-latest
     env:
       PR: ${{ needs.plan.outputs.pr }}
