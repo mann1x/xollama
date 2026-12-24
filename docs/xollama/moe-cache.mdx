@@ -153,8 +153,9 @@ Pinned memory cannot be paged out:
   experts from the file instead of pinning them; the limit is read from the
   container. xOllama leaves that choice to the engine: it does not turn mmap
   off for host memory pressure on opencoti, as upstream does for llama.cpp
-  (Qwen4 ternary on a 3090 in a 6 GiB container: 75 tok/s using 1.4 GiB,
-  against 52 tok/s with all 6 GiB pinned under `--no-mmap`). A `use_mmap`
+  (Qwen4 ternary on a 3090 held to about 7 GB, in a 6 GiB container: 1.4 GiB
+  used with the mapping, against all 6 GiB pinned under `--no-mmap`, at the
+  same decode speed). A `use_mmap`
   you set on the model still goes to the engine.
 
 ## Warm start
