@@ -178,6 +178,29 @@ xollama tweak model <model> --moe-cache-warm-start=off
 An engine update starts every model from no profile and no record: the
 engine's directory is cleared when a different engine arrives.
 
+## The prompt chunk
+
+With an engine that declares `fit_ubatch_batch_bound_v1` (opencoti c14 r35),
+xOllama lets the engine choose how many prompt tokens a MoE model processes
+per pass. The launch sends `-b 8192` and no `-ub`. When the model's experts do
+not all fit the card, the engine tries 8192, 4096, 2048 and 1024 tokens and
+keeps the largest that pays. The larger buffer comes out of the expert cache,
+so the model uses no more VRAM in total. On a 3090 with about 7 GB for
+Qwen3.6 27B-A3B, opencoti measured the first token after a 7k-token prompt at
+3.7 s this way, against 26 s with a fixed 1024-token chunk.
+
+This happens only when xOllama's own estimate puts the model on one GPU with
+part of it left in RAM (against the GPU's free memory, or the model's
+`--vram-target` when that is smaller), and only when `num_batch` is chosen
+automatically. A MoE model that fits its card, or one split over two GPUs,
+keeps the fixed chunk: there the engine would start from 512 tokens, below
+the 1024 xOllama sends. A `num_batch` you
+set, in the request or the model's parameters, is still sent as both `-b` and
+`-ub`, and the engine uses exactly that. It also stays forced with dual chunk
+attention, with `--moe-cache=off` or a stated cache size, for embedding and
+decision models, and on stock llama.cpp. The server log names each load the
+engine chooses for (`opencoti chooses the prompt chunk of this MoE load`).
+
 ## Limits
 
 - The text differs slightly with the cache on: a cached expert is computed on

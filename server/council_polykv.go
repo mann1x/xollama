@@ -83,8 +83,11 @@ type councilTree struct {
 	// to and so run on the owner's session, inside its window (place).
 	onOwner sync.Mutex
 
-	kv       llm.PolyKV
-	render   func(ctx context.Context, msgs []api.Message) (string, error)
+	kv     llm.PolyKV
+	render func(ctx context.Context, msgs []api.Message) (string, error)
+	// rendered keeps the segments of the latest renders, for a pool over a
+	// prefix of one (poolSegments).
+	rendered *renderedSegments
 	tokenize func(ctx context.Context, s string) ([]int, error)
 	owner    string
 	// window and floor are the ask; grant is what the engine gave, once known.
@@ -410,7 +413,7 @@ func (t *councilTree) buildRoot(ctx context.Context, conv []api.Message) error {
 		// The engine never releases a pool with a child, so the old root
 		// stays as the new one's parent; each is charged only its own part.
 		pid := prev.id
-		if p, err = t.kv.CreatePool(ctx, owner, &pid, text); err == nil {
+		if p, err = t.kv.CreatePool(ctx, owner, &pid, text, t.rendered.cut(text)); err == nil {
 			chain, built = append(slices.Clone(prev.chain), prev.id), true
 			prev = nil
 		} else {
@@ -459,13 +462,13 @@ func (t *councilTree) buildRoot(ctx context.Context, conv []api.Message) error {
 // builds the root from nothing, beside the client's pool.
 func (t *councilTree) createRoot(ctx context.Context, owner, text string) (llm.PoolInfo, error) {
 	if t.clientPool != nil {
-		p, err := t.kv.CreatePool(ctx, owner, t.clientPool, text)
+		p, err := t.kv.CreatePool(ctx, owner, t.clientPool, text, t.rendered.cut(text))
 		if err == nil {
 			return p, nil
 		}
 		slog.Info("council: the conversation root could not stand on the client's pool; building its own", "pool", *t.clientPool, "error", err)
 	}
-	return t.kv.CreatePool(ctx, owner, nil, text)
+	return t.kv.CreatePool(ctx, owner, nil, text, t.rendered.cut(text))
 }
 
 // releaseRoot lets a kept root go, and the older roots it was forked from,
@@ -646,7 +649,7 @@ func (t *councilTree) layer(ctx context.Context, text string, msgs []api.Message
 	if t.unowned {
 		owner = ""
 	}
-	p, err := t.kv.CreatePool(ctx, owner, pid, text)
+	p, err := t.kv.CreatePool(ctx, owner, pid, text, t.rendered.cut(text))
 	l.id, l.err = p.ID, err
 	if err == nil {
 		t.mu.Lock()
@@ -1030,13 +1033,15 @@ func (s *Server) councilTreeFor(ctx context.Context, m *Model, req api.ChatReque
 	if req.Placement != nil && req.Placement.PoolID != nil && *req.Placement.PoolID >= 0 {
 		clientPool = req.Placement.PoolID
 	}
+	rendered := &renderedSegments{}
 	return &councilTree{
 		clientPool:    clientPool,
 		unowned:       unowned,
 		canUnown:      canUnown,
 		numCtx:        opts.NumCtx,
 		kv:            kv,
-		render:        councilRenderer(m2, r, opts, req.Tools),
+		render:        councilRenderer(m2, r, opts, req.Tools, rendered),
+		rendered:      rendered,
 		tokenize:      r.Tokenize,
 		owner:         session,
 		window:        window,
@@ -1052,14 +1057,17 @@ func (s *Server) councilTreeFor(ctx context.Context, m *Model, req api.ChatReque
 // the model's own MESSAGE turns first, thinking off, the turn's tools (every
 // member carries them), on whichever path -- the engine's template or
 // ollama's -- the model's chats take.
-func councilRenderer(m *Model, r llm.LlamaServer, opts *api.Options, tools api.Tools) func(context.Context, []api.Message) (string, error) {
+func councilRenderer(m *Model, r llm.LlamaServer, opts *api.Options, tools api.Tools, rendered *renderedSegments) func(context.Context, []api.Message) (string, error) {
 	off := &api.ThinkValue{Value: false}
 	return func(ctx context.Context, msgs []api.Message) (string, error) {
 		all := filterThinkTags(append(slices.Clone(m.Messages), msgs...), m)
 		if chatModeForModel(m) == chatExecutionModeNative {
 			return r.ApplyChatTemplate(ctx, llm.ChatRequest{Messages: all, Tools: tools, Options: opts, Think: off})
 		}
-		p, _, _, err := chatPrompt(ctx, m, promptTokenizer(r), opts, all, tools, off, false)
+		p, _, segments, err := chatPrompt(ctx, m, promptTokenizer(r), opts, all, tools, off, false)
+		if err == nil {
+			rendered.keep(p, segments) // prompt-segments: the pools tokenize as the members do
+		}
 		return p, err
 	}
 }

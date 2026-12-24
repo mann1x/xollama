@@ -15,7 +15,46 @@
 # Moving a component is one line here plus its pin file, on a MEASUREMENT
 # (scripts/phase2-engine-ab.py, as the `ollama` user), never on a changelog.
 #
-# THIS PIN (2026-12-20, opencoti mail #3086; index 4cdc3c47, pins b54c1f74,
+# THIS PIN (2026-12-24, opencoti mail #3251; index 74228505, pins 281c82b2,
+# payload 9f7d7a7f): c14 r35, the cut v0.40.25-xollama.1 was held for (#3230).
+# Engine 2612241115001 (bare f3293a0a841e); Vulkan 2612241235001 rebuilt
+# (engine-min 2612241115001); CUDA 13/12/sbsa, Metal, media and membw keep
+# r34's bytes (pin files: new rev, BUILD_INFO only). New features:
+# fit_ubatch_batch_bound_v1 (the engine chooses a MoE load's prompt chunk,
+# batch-bound hook) and spec_dm_confidence_v1 (engine default, nothing sent).
+# Fixes bug-4592 (DFlash with several sessions), 4593 (free RAM read as 0;
+# container limits in the fit), 4594-4597, 4598/4599 (Qwen4 and Qwen4 ternary
+# with experts in RAM), 4600 (ternary on NVIDIA through Vulkan).
+#
+# THE c14 r34 PIN (2026-12-24, opencoti mail #3225; index 4f9b676f, pins 67b08c8d,
+# payload 936e42da): c14 r34, the MoE hotfix the owner put before the next
+# release (#3220). Engine 2612240201001 (bare 7e4afef4ca23); CUDA 13
+# 2612232328001, CUDA 12 ..002, sbsa ..003 rebuilt (no interface change, but
+# only the r34 CUDA library has the MoE speed); Vulkan, Metal, media and membw
+# r33's bytes (pin files: new rev, a `gated-with` row). No new feature. Fixes
+# MoE larger than VRAM on NVIDIA (1146/1147), bug-4586 (attention mask above
+# 256 MiB), bug-4587 (Qwen4 working buffer), bug-4585 (Gemma-4 + expert cache
+# at -ub 2048), bug-4591 (auto drafter on MoE + expert cache).
+#
+# THE c14 r33 PIN (2026-12-23, opencoti mail #3217; index 17464ad8, pins 13ec1a56,
+# payload dfbbb5e3): c14 r33. Engine 2612230959001 (bare 502ba16dedfd); CUDA 13
+# 2612230550001, CUDA 12 ..002, sbsa ..003, Vulkan ..004, Metal ..005 rebuilt
+# (ABI break: ggml 49fb5bbf; the engine refuses every older library and the
+# other way round); media 2611012031001 and membw 2612190739006 r32's bytes.
+# New features: prompt_mixed_tokens_v1 (the mixed prompt list goes to
+# opencoti, and council pools are tokenized from the same segments),
+# arch_glimmer15_v1, arch_deepseek41_vision_v1, arch_nemotron_embed_v1,
+# arch_nemochonk_vision_v1 (those projectors go back to opencoti),
+# moe_cache_fit_alias_v1. Fixes bug-4556 (Arm CPU + MTP drafter load), the
+# GTX 10-series fixes from zns (bug-4572 MoE prefill abort, bug-4573 PTQ1_0
+# prefill, bug-4574 kvarn3 + MTP decode over context), bug-4581; KTQ3_0 has
+# a new block layout under the same type id (older KTQ3_0 files re-exported).
+# MEASURED (solidPC 3090, as ollama, the staged bytes, dev build): G3 8/8,
+# llama3 77.8-78.7 tok/s, 4 slots 734, overflow 4.77 (r32 78.7/689/4.34);
+# T1b spelled [/INST] verbatim on opencoti (48 tokens, as stock); T2b the
+# NemoChonk projector served on opencoti. STATE_SUMMARY.md.
+#
+# THE c14 r32 PIN (2026-12-20, opencoti mail #3086; index 4cdc3c47, pins b54c1f74,
 # payload 5d3b12da): c14 r32, the bug-4554 hotfix re-cut (patch 1092).
 # Engine 2612200122001 (bare be00e9d5a759); CUDA 13 2612200240001, CUDA 12
 # ..002, sbsa ..003 rebuilt; Vulkan 2612190739004, Metal 2612190739005, media
@@ -566,11 +605,11 @@
 format   2
 channel  release
 tag      c14
-engine   pin/engine.txt  rev b54c1f746747afab2771b1de7f3a2e27aedd538a  sha256 90ea43d3c516b6264121f5f5faedbf5418574af7e5be30d90cf9f64f43a4a19d  version 2612200122001
-cuda     pin/cuda.txt  rev b54c1f746747afab2771b1de7f3a2e27aedd538a  sha256 fe62779dad75c1e9058d65b4ac255534bbfce625bb0720c321b401beb7460a4f  version 2612200240001
-cuda12   pin/cuda12.txt  rev b54c1f746747afab2771b1de7f3a2e27aedd538a  sha256 9b4e8f704c7f1d3a53ad60942c562f9decf28f2b7ae620afffeba1bfff57bded  version 2612200240002
-sbsa     pin/sbsa.txt  rev b54c1f746747afab2771b1de7f3a2e27aedd538a  sha256 63d12a843d6048491a4d44587742aecced6eafea1b6fa61e60d3948f3af2d3df  version 2612200240003
-vulkan   pin/vulkan.txt  rev b54c1f746747afab2771b1de7f3a2e27aedd538a  sha256 f788ecc9e96e911ad54adba59d4079f9d58905defc256c862dc117d86cf62e1a  version 2612190739004
-macos    pin/macos.txt  rev b54c1f746747afab2771b1de7f3a2e27aedd538a  sha256 3baa1aacbd3afcd5aaea51d9482265fa7e591d7aa7e72e28a9df72e45cc4ade3  version 2612190739005
-media    pin/media.txt  rev b54c1f746747afab2771b1de7f3a2e27aedd538a  sha256 b0979fb914c1154589bc20b8959d04f7ffaecfa262485e0269a9686d3e21a8a6  version 2611012031001
-membw    pin/membw.txt  rev b54c1f746747afab2771b1de7f3a2e27aedd538a  sha256 bcb270c4e9b7f5f9c0ac643503255f651706eeae84540ab9925a35db25087dd7  version 2612190739006
+engine   pin/engine.txt  rev 281c82b2de20c384ff4ecb7bea6249bdddce3edd  sha256 c54cbf3f3bd5ed89a23ee16fe7951d4305ca223d0d28f642afcc2969f5899432  version 2612241115001
+cuda     pin/cuda.txt  rev 281c82b2de20c384ff4ecb7bea6249bdddce3edd  sha256 ac89476af36e27171d2c636825eb6b9f3b529092404702f99ef4c240c2d759f8  version 2612232328001
+cuda12   pin/cuda12.txt  rev 281c82b2de20c384ff4ecb7bea6249bdddce3edd  sha256 d972e117ee9ca18d7d8e9032eb92169abb68758eb7c3ce720af76c5bc6b46846  version 2612232328002
+sbsa     pin/sbsa.txt  rev 281c82b2de20c384ff4ecb7bea6249bdddce3edd  sha256 4c64e5e7c109acf0c0c0fb22e75577fb926f2f662ca77da1a685e0ca1a02e4d5  version 2612232328003
+vulkan   pin/vulkan.txt  rev 281c82b2de20c384ff4ecb7bea6249bdddce3edd  sha256 ee3d5a4a5ee93db8e574c3927f446d7894fd5bad2ee03e539be9aaf349ee4638  version 2612241235001
+macos    pin/macos.txt  rev 281c82b2de20c384ff4ecb7bea6249bdddce3edd  sha256 be1c464a6d1cef515519607762ccb65c985884b6c69f680a1761e9220e2de924  version 2612230550005
+media    pin/media.txt  rev 281c82b2de20c384ff4ecb7bea6249bdddce3edd  sha256 1534f653a00ccf0f37fd1312d8ea9701e41aa77c336b05b17e3b6c5a105bd041  version 2611012031001
+membw    pin/membw.txt  rev 281c82b2de20c384ff4ecb7bea6249bdddce3edd  sha256 6d6077e262ea2aeacddbbb894cf72cebf674a28ea5eb986bdd1ec1e484f45637  version 2612190739006

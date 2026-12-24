@@ -497,7 +497,7 @@ func (s *Server) councilCompactorFor(ctx context.Context, m *Model, req api.Chat
 		slog.Debug("council: no runner to size the conversation; not compacting", "error", err)
 		return nil
 	}
-	return newCouncilCompactor(members, nil, cc, cfg, councilRenderer(m2, r, opts, req.Tools), r.Tokenize, opts.NumCtx, reserve)
+	return newCouncilCompactor(members, nil, cc, cfg, councilRenderer(m2, r, opts, req.Tools, nil), r.Tokenize, opts.NumCtx, reserve)
 }
 
 // councilConversation is the conversation as every member sends it: an empty

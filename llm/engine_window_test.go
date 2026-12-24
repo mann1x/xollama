@@ -58,7 +58,7 @@ func TestACouncilPoolWithoutASessionIsUnowned(t *testing.T) {
 	}{{"", true}, {"conv-1", false}} {
 		stub := &poolStub{payload: `{"pool_id":0}`, tokenPayload: `{"tokens":[1,2]}`}
 		s := poolRunner(t, stub)
-		if _, err := s.CreatePool(t.Context(), tc.session, nil, "prefix"); err != nil {
+		if _, err := s.CreatePool(t.Context(), tc.session, nil, "prefix", nil); err != nil {
 			t.Fatal(err)
 		}
 		var sent map[string]any
@@ -84,7 +84,7 @@ func TestAFullSessionRefusalIsErrSessionFull(t *testing.T) {
 	} {
 		stub := &poolStub{status: http.StatusServiceUnavailable, payload: tc.payload, tokenPayload: `{"tokens":[1,2]}`}
 		s := poolRunner(t, stub)
-		_, err := s.CreatePool(t.Context(), "conv-1", nil, "prefix")
+		_, err := s.CreatePool(t.Context(), "conv-1", nil, "prefix", nil)
 		if err == nil || errors.Is(err, ErrSessionFull) != tc.full {
 			t.Errorf("%s: err %v, want ErrSessionFull %v", tc.payload, err, tc.full)
 		}

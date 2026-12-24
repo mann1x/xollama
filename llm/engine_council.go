@@ -64,8 +64,11 @@ type PolyKV interface {
 	// Features is the engine's /props feature set.
 	Features(ctx context.Context) map[string]bool
 	// CreatePool makes a pinned pool over prompt, owned by session; with a
-	// parent it forks that pool instead of starting from nothing.
-	CreatePool(ctx context.Context, session string, parent *int, prompt string) (PoolInfo, error)
+	// parent it forks that pool instead of starting from nothing. segments
+	// are prompt's as rendered (nil when the renderer gives none): a member's
+	// completion sends them as the mixed list (prompt-segments), so the pool
+	// is tokenized from them too.
+	CreatePool(ctx context.Context, session string, parent *int, prompt string, segments []PromptSegment) (PoolInfo, error)
 	ReleasePool(ctx context.Context, id int) error
 	// CloseSession ends a session and frees its booking. An unknown session is
 	// not an error: the engine may have reclaimed it already.
@@ -219,14 +222,14 @@ func (s *llamaServerRunner) Features(ctx context.Context) map[string]bool {
 	return s.features
 }
 
-func (s *llamaServerRunner) CreatePool(ctx context.Context, session string, parent *int, prompt string) (PoolInfo, error) {
+func (s *llamaServerRunner) CreatePool(ctx context.Context, session string, parent *int, prompt string, segments []PromptSegment) (PoolInfo, error) {
 	if prompt == "" {
 		return PoolInfo{}, errors.New("refusing to create a pool over no text")
 	}
 	// Tokens, not text: the engine's own tokenization of the prompt with the
 	// flags a completion uses, as the automatic pools do, so a member's prompt
 	// and its pool agree token for token. A fork takes the child's FULL prefix.
-	tokens, err := s.tokenizePrompt(ctx, prompt)
+	tokens, err := s.poolTokens(ctx, prompt, segments)
 	if err != nil {
 		return PoolInfo{}, err
 	}

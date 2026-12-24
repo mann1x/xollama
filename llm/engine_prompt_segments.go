@@ -1,6 +1,8 @@
 package llm
 
 import (
+	"context"
+
 	"github.com/ollama/ollama/llm/engine"
 	"github.com/ollama/ollama/runners"
 )
@@ -26,4 +28,51 @@ func (s *llamaServerRunner) takesMixedPrompt() bool {
 		return ok && m.Protocol == runners.ProtocolLlamaCpp
 	}
 	return true
+}
+
+// poolTokens is a council pool's tokens: those of the mixed list a member's
+// completion sends for the same text when it sends one (segmentedPrompt),
+// else the whole string's, as before. Message text that spells a control
+// token is IDs of its plain text in the completion; a pool tokenized whole
+// read it as the control token, and the two parted there (mail #3189).
+func (s *llamaServerRunner) poolTokens(ctx context.Context, prompt string, segments []PromptSegment) ([]int, error) {
+	mixed, err := s.segmentedPrompt(ctx, prompt, segments, 0)
+	if err != nil {
+		return nil, err
+	}
+	if mixed == nil {
+		return s.tokenizePrompt(ctx, prompt)
+	}
+	// The flags of tokenizePrompt: what the engine does to a prompt it runs.
+	parseSpecial := true
+	return s.tokenizeRequest(ctx, mixed, true, &parseSpecial)
+}
+
+// CutSegments returns the segments of the first n bytes of their text, for a
+// pool over a prefix of a rendered prompt. Nil when n falls inside token IDs
+// a renderer gave, which cannot be cut, or past the end.
+func CutSegments(segments []PromptSegment, n int) []PromptSegment {
+	if segments == nil {
+		return nil
+	}
+	var out []PromptSegment
+	for _, seg := range segments {
+		if n == 0 {
+			return out
+		}
+		if len(seg.Text) <= n {
+			out = append(out, seg)
+			n -= len(seg.Text)
+			continue
+		}
+		if seg.Tokens != nil {
+			return nil
+		}
+		seg.Text = seg.Text[:n]
+		return append(out, seg)
+	}
+	if n > 0 {
+		return nil
+	}
+	return out
 }

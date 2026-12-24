@@ -243,6 +243,7 @@ type llamaServerLaunchConfig struct {
 	// xollama-hook: engine-session
 	recurrentState       bool
 	sinq                 bool        // xollama-hook: sinq -- a SINQ GGUF (llm/engine_sinq.go)
+	moe                  bool        // xollama-hook: batch-bound -- the GGUF has experts (llm/engine_batch_bound.go)
 	engineGaps           []engineGap // xollama-hook: engine-gaps -- what the pinned opencoti misreads (llm/engine_gaps.go)
 	unknownTypes         []int       // xollama-hook: runners -- tensor types only a llama.cpp runner has (llm/runner_llamacpp_types.go)
 	draftType            string
@@ -802,6 +803,7 @@ func startLlamaServer(launch llamaServerLaunchConfig, out io.Writer) (cmd *exec.
 	if err != nil {
 		return nil, 0, false, err
 	}
+	args = batchBoundArgs(args, launch, dca.Enabled, usedOpencoti) // xollama-hook: batch-bound -- opencoti chooses a MoE load's prompt chunk
 	// xollama-hook: runners -- tensor types no engine of ours has are refused by name.
 	if err := unknownTypesRefusal(launch.unknownTypes, fork); err != nil {
 		return nil, 0, false, err
@@ -1526,6 +1528,7 @@ func NewLlamaServerRunner(
 		trainContext:   int(f.KV().ContextLength()),
 		recurrentState: modelKeepsRecurrentState(f),
 		sinq:           isSINQ(f),                            // xollama-hook: sinq
+		moe:            f.KV().Uint("expert_count") > 0,      // xollama-hook: batch-bound
 		engineGaps:     engineGaps(f, splitModel.projectors), // xollama-hook: engine-gaps
 		unknownTypes:   unknownTensorTypes(f),                // xollama-hook: runners
 		draftType:      draftType,

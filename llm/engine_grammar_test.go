@@ -1,6 +1,7 @@
 package llm
 
 import (
+	"container/list"
 	"encoding/json"
 	"io"
 	"net"
@@ -14,6 +15,10 @@ import (
 // window of its own, so it is not booked a whole default one; on stock
 // llama.cpp the body is upstream's. Either way the result is remembered.
 func TestASchemaConversionStatesItsWindowOnOpencotiOnly(t *testing.T) {
+	// The cache is the process's: a repeated run (-count) found its schemas
+	// already converted by the run before.
+	forgetSchemaGrammars()
+	t.Cleanup(forgetSchemaGrammars)
 	for _, tc := range []struct {
 		name     string
 		opencoti bool
@@ -47,4 +52,11 @@ func TestASchemaConversionStatesItsWindowOnOpencotiOnly(t *testing.T) {
 			t.Errorf("%s: the converted schema is not remembered", tc.name)
 		}
 	}
+}
+
+func forgetSchemaGrammars() {
+	schemaGrammars.Lock()
+	defer schemaGrammars.Unlock()
+	schemaGrammars.entries = map[string]*list.Element{}
+	schemaGrammars.order.Init()
 }

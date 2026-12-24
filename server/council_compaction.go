@@ -1162,7 +1162,7 @@ func (t *councilTree) reviewLayer(ctx context.Context, reviewed []api.Message) (
 			owner = t.owner
 		}
 		id := root.id
-		p, err := t.kv.CreatePool(ctx, owner, &id, text)
+		p, err := t.kv.CreatePool(ctx, owner, &id, text, t.rendered.cut(text))
 		l.id, l.err = p.ID, err
 	}
 	key := layerKey(text)

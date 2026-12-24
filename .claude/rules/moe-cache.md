@@ -91,8 +91,32 @@ paths:
   r20 names a GPU library entered off the main thread (`OPENCOTI_GPU_THREAD_CHECK`,
   0877): send such a line to opencoti.
 
+- **The prompt chunk is the engine's** (`batch-bound` hook, opencoti 57.168,
+  `fit_ubatch_batch_bound_v1`, c14 r35, mail #3232): `batchBoundArgs`
+  (`llm/engine_batch_bound.go`) turns upstream's `-b N -ub N` into
+  `-b max(N, 8192)` with no `-ub` for a MoE load (`expert_count` > 0) on
+  opencoti whose `num_batch` was automatic (`LlamaServerConfig.BatchAuto`,
+  set by the scheduler from `numBatchAuto`) and that our estimate puts on
+  one GPU with part of the model in RAM (`ExpertsInRAM`, `expertsInRAM` in
+  `server/xollama_batch_bound.go`: predicted weights and context above the
+  GPU's free memory or `fit.vram_target_mib`, whichever is smaller). Where
+  the engine does not choose (the model fits, two GPUs) it starts at 512,
+  below our 1024 (opencoti #3234), so those keep `-b N -ub N`; an estimate
+  wrong the other way only loses prefill speed (`/props` n_ubatch 512). The engine then picks 8192 /
+  4096 / 2048 / 1024 from the expert cache's budget, never above `-b`. Kept
+  forced: a stated `num_batch`, DCA (its chunk is a multiple of `num_batch`,
+  `resolveDCAChunk`), `fit.moe_cache` off or a size, embedding and decision
+  models, stock, a pin without the row. The estimate is unchanged: the
+  chunk's buffer comes out of the cache inside `--vram-target` / `--fit`.
+  Never send a `-b` from a per-token cost (it overbooks). Guards:
+  `TestOnlyAnAutomaticMoEBatchIsLeftToTheEngine`,
+  `TestTheLaunchKnowsAnAutomaticBatch`,
+  `TestOnlyALoadThatSpillsToRAMOnOneGPULetsTheEngineChoose` (all
+  mutation-checked).
+
 ```sh
-go test ./llm/ -run 'MoECache|ShutDown|DoesNotExit|PCIAddress'
+go test ./llm/ -run 'MoECache|ShutDown|DoesNotExit|PCIAddress|AutomaticMoEBatch'
+go test ./server/ -run 'TheLaunchKnowsAnAutomaticBatch|SpillsToRAM'
 go test ./server/ -run 'ProfileKey|BenchKey|ForgettingTheProfile'
 go test ./types/xollama/ -run MoECache
 go test ./cmd/tweak/ -run MoECache

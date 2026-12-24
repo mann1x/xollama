@@ -686,6 +686,9 @@ func (s *Scheduler) load(req *LlmRequest, systemInfo ml.SystemInfo, gpus []ml.De
 
 			config := llamaServerConfigForModel(req.model)
 			config.ContextShift = launchContextShift(req.shift, req.model)
+			// xollama-hook: batch-bound -- llm/engine_batch_bound.go, server/xollama_batch_bound.go
+			config.BatchAuto = req.numBatchAuto
+			config.ExpertsInRAM = expertsInRAM(predicted, loadGpus, launchOpts, config.Xollama)
 			logModelLoad(req.model, f, loadGpus, launchOpts, numParallel, predictedForLoad, req.numBatchAuto) // xollama-hook: load-log
 			llama, err = s.newServerFn(systemInfo, loadGpus, req.model.ModelPath, f, req.model.AdapterPaths, req.model.ProjectorPaths, launchOpts, numParallel, config)
 			if err != nil {
