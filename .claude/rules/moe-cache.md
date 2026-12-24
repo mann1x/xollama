@@ -91,8 +91,24 @@ paths:
   r20 names a GPU library entered off the main thread (`OPENCOTI_GPU_THREAD_CHECK`,
   0877): send such a line to opencoti.
 
+- **The prompt chunk is the engine's** (`batch-bound` hook, opencoti 57.168,
+  `fit_ubatch_batch_bound_v1`, c14 r35, mail #3232): `batchBoundArgs`
+  (`llm/engine_batch_bound.go`) turns upstream's `-b N -ub N` into
+  `-b max(N, 8192)` with no `-ub` for a MoE load (`expert_count` > 0) on
+  opencoti whose `num_batch` was automatic (`LlamaServerConfig.BatchAuto`,
+  set by the scheduler from `numBatchAuto`). The engine then picks 8192 /
+  4096 / 2048 / 1024 from the expert cache's budget, never above `-b`. Kept
+  forced: a stated `num_batch`, DCA (its chunk is a multiple of `num_batch`,
+  `resolveDCAChunk`), `fit.moe_cache` off or a size, embedding and decision
+  models, stock, a pin without the row. The estimate is unchanged: the
+  chunk's buffer comes out of the cache inside `--vram-target` / `--fit`.
+  Never send a `-b` from a per-token cost (it overbooks). Guards:
+  `TestOnlyAnAutomaticMoEBatchIsLeftToTheEngine`,
+  `TestTheLaunchKnowsAnAutomaticBatch` (both mutation-checked).
+
 ```sh
-go test ./llm/ -run 'MoECache|ShutDown|DoesNotExit|PCIAddress'
+go test ./llm/ -run 'MoECache|ShutDown|DoesNotExit|PCIAddress|AutomaticMoEBatch'
+go test ./server/ -run TheLaunchKnowsAnAutomaticBatch
 go test ./server/ -run 'ProfileKey|BenchKey|ForgettingTheProfile'
 go test ./types/xollama/ -run MoECache
 go test ./cmd/tweak/ -run MoECache

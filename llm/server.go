@@ -93,6 +93,12 @@ type LlamaServerConfig struct {
 	// draft length of 0 alone cannot carry. See appendDraftOffArgs.
 	DraftOff bool
 
+	// xollama-hook: batch-bound — num_batch was chosen automatically, so a
+	// MoE load on opencoti may let the engine choose its prompt chunk
+	// (llm/engine_batch_bound.go). Set by the scheduler per load, never by
+	// llamaServerConfigForModel, so the reuse check ignores it.
+	BatchAuto bool
+
 	// xollama-hook: media — the model's media, in the LLM's process on
 	// opencoti, and the memory it books. See CombinedMedia.
 	MediaArgs     []string
