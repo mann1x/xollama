@@ -442,6 +442,37 @@ gh workflow run xollama-release.yaml --repo mann1x/xollama -f pr=<N>
 
 (On a **merged** PR a manual run is a real release, not a dry run.)
 
+#### When GitHub has no macOS runner
+
+GitHub's macOS arm64 runners run out of capacity. The macos job then never
+starts: "The job was not acquired by Runner of type hosted even after multiple
+attempts", cancelled after 15 minutes with no step run, and `publish` is
+skipped (v0.40.25-xollama.1, twice, 2026-12-24). First re-run the failed
+jobs (`gh run rerun <run> --failed`): the other platforms are kept. When the
+runner stays out, build the app on the Mac mini instead (owner, 2026-12-24):
+
+```sh
+claude-hooks-res acquire macmini -r "xollama: macOS app of <tag>" --ttl 2h --no-perf
+scripts/release-macos-local.sh <N> --dispatch
+```
+
+The script names the commit, version and Go toolchain exactly as `plan` does,
+builds that commit on the Mac from a fresh clone of GitHub
+(`scripts/build_darwin_local.sh`), signs and notarizes it with the Mac's own
+`~/dev/xollama/release-signing.env` (never in the repository), runs the hosted
+job's checks (`scripts/verify_darwin_release.sh`, shared by both), and puts
+`xOllama.dmg`, `xOllama-darwin.zip` and `macos-build.json` on a holding draft
+`macos-local-<tag>` (no git tag: `plan` recreates the release draft on every
+run, so the files cannot wait there). `--dispatch` then starts the workflow
+with `macos=local` from dev's definition (`--ref dev`; the commit built is
+still the PR's). The hosted macos job is skipped; `macos-local` checks the
+files against its own plan (commit, version, Go toolchain and `vcs.revision`
+of both executables, bundle contents, signature and stapled ticket present),
+moves them to the release draft and deletes the holding draft; `publish`
+takes either job. Cancel the hosted run first (`gh run cancel <run>`): both
+share one concurrency group, and the dispatch waits behind it. The Mac
+mini's `gh` is not logged in, so the script runs where `gh` is (solidPC).
+
 ### 5. Verify the artifact
 
 ```sh

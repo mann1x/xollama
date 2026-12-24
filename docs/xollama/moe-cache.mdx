@@ -148,6 +148,15 @@ Pinned memory cannot be paged out:
 - The automatic cache can put more expert layers in RAM than the fit alone
   (the "41 expert layers in RAM (the fit alone: 34)" above). VRAM use stays
   within what the fit had.
+- **When the model file does not fit the free RAM** (a container with a
+  memory limit, a busy host), the engine keeps the mapping and reads the
+  experts from the file instead of pinning them; the limit is read from the
+  container. xOllama leaves that choice to the engine: it does not turn mmap
+  off for host memory pressure on opencoti, as upstream does for llama.cpp
+  (Qwen4 ternary on a 3090 held to about 7 GB, in a 6 GiB container: 1.4 GiB
+  used with the mapping, against all 6 GiB pinned under `--no-mmap`, at the
+  same decode speed). A `use_mmap`
+  you set on the model still goes to the engine.
 
 ## Warm start
 

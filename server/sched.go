@@ -1361,6 +1361,13 @@ func (s *Scheduler) maybeDisableMmapForHostPressure(req *LlmRequest, launchOpts 
 	if !disableMmapForHostPressure(runtime.GOOS, req.opts, systemInfo, placementGpus, modelSize, loadedMmapSize, predictedVRAM, availableVRAM) {
 		return
 	}
+	if hostPressureLeftToEngine(req, placementGpus) { // xollama-hook: mmap-pressure -- server/xollama_mmap_pressure.go
+		slog.Info("keeping mmap for an opencoti load under host memory pressure: the engine plans its own host memory",
+			"model", req.model.ModelPath,
+			"model_size", format.HumanBytes2(modelSize),
+			"system_free", format.HumanBytes2(systemInfo.FreeMemory))
+		return
+	}
 
 	useMmap := false
 	req.opts.UseMMap = &useMmap

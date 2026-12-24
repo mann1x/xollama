@@ -55,4 +55,18 @@ paths:
   `v0.35.1-xollama.5`); the Mac mini checks what the workflow built (the
   draft's two files against `sha256sum.txt`, put in `~/dev/xollama/ci-app`,
   then G11 with `scripts/gates/mac-ci.sh`). Releases up to `.4`
-  were built there and attached by hand, which remains the fallback.
+  were built there and attached by hand.
+- **When GitHub has no macOS runner** (owner, 2026-12-24, after the hosted
+  job was cancelled unstarted twice on v0.40.25-xollama.1): the Mac mini builds
+  the release, `scripts/release-macos-local.sh <pr> --dispatch` (RELEASE.md,
+  "When GitHub has no macOS runner"). The checks are one script,
+  `scripts/verify_darwin_release.sh`, run by the hosted job and by
+  `scripts/build_darwin_local.sh` alike, so the two paths cannot drift. The
+  workflow's `macos` input (`hosted` | `local`, dispatch only; a
+  `pull_request` run is always hosted) skips the hosted job and runs
+  `macos-local` on Linux: it takes the holding draft `macos-local-<tag>`,
+  checks `macos-build.json` and both executables' Go build info (toolchain,
+  `vcs.revision` = the plan's commit, `vcs.modified=false`, arm64) against its
+  own plan, moves the two files to the release draft and deletes the holding
+  draft. `publish` takes either job. Signing on the Mac comes from
+  `~/dev/xollama/release-signing.env` there, never the repository.
