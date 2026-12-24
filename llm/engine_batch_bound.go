@@ -24,6 +24,10 @@ var engineBatchBound = engine.HasBatchBound
 // Only when every one of these holds, otherwise args are returned unchanged:
 //   - the load runs on opencoti and the pin declares fit_ubatch_batch_bound_v1;
 //   - num_batch was chosen automatically (a stated one stays forced);
+//   - the scheduler's estimate puts the load on one GPU with part of the
+//     model in RAM (ExpertsInRAM): where the engine does not choose (the
+//     model fits, two GPUs) it starts from 512, below the 1024 we would force
+//     (opencoti #3234);
 //   - the model has experts (expert_count > 0), is not an embedding or a
 //     decision model;
 //   - the expert cache is the engine's to size (fit.moe_cache neither off nor
@@ -31,10 +35,10 @@ var engineBatchBound = engine.HasBatchBound
 //   - DCA is off: its chunk must be a multiple of n_ubatch, which xOllama
 //     computes from num_batch (resolveDCAChunk).
 //
-// Whether the experts fit VRAM is the engine's question, not ours: a MoE that
-// fits takes the engine's older table from spare VRAM, never above -b.
+// When our estimate says "does not fit" and the model does, the engine starts
+// at 512: prefill is slower, memory is never overbooked.
 func batchBoundArgs(args []string, launch llamaServerLaunchConfig, dca, usedOpencoti bool) []string {
-	if !usedOpencoti || !launch.config.BatchAuto || !launch.moe || launch.embedding || launch.decision || dca {
+	if !usedOpencoti || !launch.config.BatchAuto || !launch.config.ExpertsInRAM || !launch.moe || launch.embedding || launch.decision || dca {
 		return args
 	}
 	if f := launch.config.xollamaFit(); f != nil && (f.MoECache == xollama.MoECacheOff || xollama.MoECacheMiB(f.MoECache) > 0) {

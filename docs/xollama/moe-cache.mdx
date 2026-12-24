@@ -189,7 +189,12 @@ so the model uses no more VRAM in total. On a 3090 with about 7 GB for
 Qwen3.6 27B-A3B, opencoti measured the first token after a 7k-token prompt at
 3.7 s this way, against 26 s with a fixed 1024-token chunk.
 
-This happens only when `num_batch` is chosen automatically. A `num_batch` you
+This happens only when xOllama's own estimate puts the model on one GPU with
+part of it left in RAM (against the GPU's free memory, or the model's
+`--vram-target` when that is smaller), and only when `num_batch` is chosen
+automatically. A MoE model that fits its card, or one split over two GPUs,
+keeps the fixed chunk: there the engine would start from 512 tokens, below
+the 1024 xOllama sends. A `num_batch` you
 set, in the request or the model's parameters, is still sent as both `-b` and
 `-ub`, and the engine uses exactly that. It also stays forced with dual chunk
 attention, with `--moe-cache=off` or a stated cache size, for embedding and

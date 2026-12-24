@@ -97,7 +97,11 @@ type LlamaServerConfig struct {
 	// MoE load on opencoti may let the engine choose its prompt chunk
 	// (llm/engine_batch_bound.go). Set by the scheduler per load, never by
 	// llamaServerConfigForModel, so the reuse check ignores it.
-	BatchAuto bool
+	// ExpertsInRAM is the scheduler's estimate that the load runs on one GPU
+	// with part of the model in RAM: only then does the engine choose
+	// (opencoti #3234), elsewhere it starts from 512.
+	BatchAuto    bool
+	ExpertsInRAM bool
 
 	// xollama-hook: media — the model's media, in the LLM's process on
 	// opencoti, and the memory it books. See CombinedMedia.

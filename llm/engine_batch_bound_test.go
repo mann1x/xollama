@@ -10,7 +10,8 @@ import (
 // A MoE load whose num_batch was chosen automatically goes to an engine that
 // declares fit_ubatch_batch_bound_v1 as "-b 8192" with no -ub, so the engine
 // chooses its prompt chunk (opencoti 57.168, mail #3232). Everything else keeps
-// upstream's "-b N -ub N": a stated num_batch, a dense model, an embedding or
+// upstream's "-b N -ub N": a stated num_batch, a load our estimate fits on
+// its GPU or splits over two (the engine would start at 512), a dense model, an embedding or
 // decision model, DCA, a cache that is off or of a stated size, stock
 // llama.cpp, and a pin without the feature.
 func TestOnlyAnAutomaticMoEBatchIsLeftToTheEngine(t *testing.T) {
@@ -22,7 +23,7 @@ func TestOnlyAnAutomaticMoEBatchIsLeftToTheEngine(t *testing.T) {
 	base := []string{"--model", "m.gguf", "-b", "1024", "-ub", "1024", "-ngl", "99"}
 	chosen := []string{"--model", "m.gguf", "-b", "8192", "-ngl", "99"}
 	moe := func(mod func(*llamaServerLaunchConfig)) llamaServerLaunchConfig {
-		l := llamaServerLaunchConfig{moe: true, config: LlamaServerConfig{BatchAuto: true}}
+		l := llamaServerLaunchConfig{moe: true, config: LlamaServerConfig{BatchAuto: true, ExpertsInRAM: true}}
 		if mod != nil {
 			mod(&l)
 		}
@@ -49,6 +50,7 @@ func TestOnlyAnAutomaticMoEBatchIsLeftToTheEngine(t *testing.T) {
 		{name: "pin without the feature", launch: moe(nil), opencoti: true, want: base},
 		{name: "stock llama.cpp", launch: moe(nil), declared: true, want: base},
 		{name: "a stated num_batch", launch: moe(func(l *llamaServerLaunchConfig) { l.config.BatchAuto = false }), opencoti: true, declared: true, want: base},
+		{name: "the model fits its GPU, or two GPUs", launch: moe(func(l *llamaServerLaunchConfig) { l.config.ExpertsInRAM = false }), opencoti: true, declared: true, want: base},
 		{name: "a dense model", launch: moe(func(l *llamaServerLaunchConfig) { l.moe = false }), opencoti: true, declared: true, want: base},
 		{name: "an embedding model", launch: moe(func(l *llamaServerLaunchConfig) { l.embedding = true }), opencoti: true, declared: true, want: base},
 		{name: "a decision model", launch: moe(func(l *llamaServerLaunchConfig) { l.decision = true }), opencoti: true, declared: true, want: base},

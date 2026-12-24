@@ -96,7 +96,13 @@ paths:
   (`llm/engine_batch_bound.go`) turns upstream's `-b N -ub N` into
   `-b max(N, 8192)` with no `-ub` for a MoE load (`expert_count` > 0) on
   opencoti whose `num_batch` was automatic (`LlamaServerConfig.BatchAuto`,
-  set by the scheduler from `numBatchAuto`). The engine then picks 8192 /
+  set by the scheduler from `numBatchAuto`) and that our estimate puts on
+  one GPU with part of the model in RAM (`ExpertsInRAM`, `expertsInRAM` in
+  `server/xollama_batch_bound.go`: predicted weights and context above the
+  GPU's free memory or `fit.vram_target_mib`, whichever is smaller). Where
+  the engine does not choose (the model fits, two GPUs) it starts at 512,
+  below our 1024 (opencoti #3234), so those keep `-b N -ub N`; an estimate
+  wrong the other way only loses prefill speed (`/props` n_ubatch 512). The engine then picks 8192 /
   4096 / 2048 / 1024 from the expert cache's budget, never above `-b`. Kept
   forced: a stated `num_batch`, DCA (its chunk is a multiple of `num_batch`,
   `resolveDCAChunk`), `fit.moe_cache` off or a size, embedding and decision
@@ -104,11 +110,13 @@ paths:
   chunk's buffer comes out of the cache inside `--vram-target` / `--fit`.
   Never send a `-b` from a per-token cost (it overbooks). Guards:
   `TestOnlyAnAutomaticMoEBatchIsLeftToTheEngine`,
-  `TestTheLaunchKnowsAnAutomaticBatch` (both mutation-checked).
+  `TestTheLaunchKnowsAnAutomaticBatch`,
+  `TestOnlyALoadThatSpillsToRAMOnOneGPULetsTheEngineChoose` (all
+  mutation-checked).
 
 ```sh
 go test ./llm/ -run 'MoECache|ShutDown|DoesNotExit|PCIAddress|AutomaticMoEBatch'
-go test ./server/ -run TheLaunchKnowsAnAutomaticBatch
+go test ./server/ -run 'TheLaunchKnowsAnAutomaticBatch|SpillsToRAM'
 go test ./server/ -run 'ProfileKey|BenchKey|ForgettingTheProfile'
 go test ./types/xollama/ -run MoECache
 go test ./cmd/tweak/ -run MoECache
