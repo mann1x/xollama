@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -101,5 +102,32 @@ func TestARunnerWithCompletionServesAGenerate(t *testing.T) {
 	w := createRequest(t, s.GenerateHandler, api.GenerateRequest{Model: "claimed", Prompt: "hi", Raw: true, Stream: &noStream})
 	if w.Code != http.StatusOK || loads.Load() != 1 {
 		t.Fatalf("%d %s, loads %d: want it served", w.Code, w.Body.String(), loads.Load())
+	}
+}
+
+// Embeddings the runner has no route for are refused before they are
+// scheduled, on /api/embed and /api/embeddings; a request with no input
+// only loads the model and is kept.
+func TestEmbeddingsARunnerCannotServeAreRefusedBeforeTheyLoad(t *testing.T) {
+	s, loads := runnerGenerateServer(t, false)
+
+	refusals := map[string]*httptest.ResponseRecorder{
+		"embed":      createRequest(t, s.EmbedHandler, api.EmbedRequest{Model: "claimed", Input: "hi", Options: map[string]any{"num_ctx": 2048}}),
+		"embeddings": createRequest(t, s.EmbeddingsHandler, api.EmbeddingRequest{Model: "claimed", Prompt: "hi", Options: map[string]any{"num_ctx": 2048}}),
+	}
+	for route, w := range refusals {
+		if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "runner strata 1.0 does not support embeddings") {
+			t.Fatalf("%s: %d %s, want the runner's refusal by name", route, w.Code, w.Body.String())
+		}
+	}
+	if n := loads.Load(); n != 0 {
+		t.Fatalf("the refused embeddings loaded the model %d times", n)
+	}
+
+	if w := createRequest(t, s.EmbedHandler, api.EmbedRequest{Model: "claimed"}); w.Code != http.StatusOK {
+		t.Fatalf("load: %d %s", w.Code, w.Body.String())
+	}
+	if n := loads.Load(); n != 1 {
+		t.Fatalf("the load request loaded %d times, want 1", n)
 	}
 }

@@ -33,8 +33,13 @@ paths:
   route and a prompt. Refused only by the shim, a raw generate with other
   options reloaded Magnitude first and the client's 60 s timeout ran out
   before the refusal (G13, 2026-12-25). A prompt-less generate (a load) is
-  kept. Guard: `TestAGenerateARunnerCannotServeIsRefusedBeforeItLoads`
-  (fails with the `if` disabled).
+  kept. Embeddings likewise (`runnerEmbedRefusal`, no `embedding` route and
+  input; marked `if`s in `EmbedHandler` before `scheduleRunnerForModel` and in
+  `EmbeddingsHandler` before `scheduleRunner`, the latter looking the model up
+  only with a runner installed). All three share `runnerRouteRefusal`. Guards:
+  `TestAGenerateARunnerCannotServeIsRefusedBeforeItLoads`,
+  `TestEmbeddingsARunnerCannotServeAreRefusedBeforeTheyLoad` (each fails with
+  its `if` disabled).
 - **`{mmproj}` is a projector file of its own** (`runnerProjector`,
   `llm/runner_custom.go`): upstream hands a GGUF that carries its own projector
   to the engine as both model and projector; a runner gets it once, as

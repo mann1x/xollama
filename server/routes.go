@@ -1281,6 +1281,13 @@ func (s *Server) EmbedHandler(c *gin.Context) {
 		return
 	}
 
+	// xollama-hook: runners — embeddings the model's custom runner has no
+	// route for are refused before they are scheduled (server/xollama_runner_route.go).
+	if err := runnerEmbedRefusal(m, len(input) > 0); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
 	r, m, opts, err := s.scheduleRunnerForModel(c.Request.Context(), m, []model.Capability{}, req.Options, req.KeepAlive, nil)
 	if err != nil {
 		handleScheduleError(c, req.Model, err)
@@ -1526,6 +1533,12 @@ func (s *Server) EmbeddingsHandler(c *gin.Context) {
 	}
 
 	name := modelRef.Name
+
+	// xollama-hook: runners — see runnerEmbedRefusal (server/xollama_runner_route.go).
+	if err := s.runnerEmbedRefusalByName(name.String(), req.Runner, req.Prompt != ""); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
 
 	r, m, _, err := s.scheduleRunner(c.Request.Context(), name.String(), req.Runner, []model.Capability{}, req.Options, req.KeepAlive, nil)
 	if err != nil {
