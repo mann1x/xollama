@@ -120,6 +120,10 @@ var archFeatures = map[string]string{
 	"aion":      "arch_aion_v1",
 	"clef2":     "arch_clef2_v1",
 	"nemochonk": "arch_nemochonk_v1",
+	// b13665 (v0.40.26 sync, 2026-12-25): Quark, 165M hybrid models with
+	// sliding-window attention and LFM2's short conv (#34041). The owner put it
+	// on opencoti's roadmap, low (opencoti 57.181, mails #3271/#3273).
+	"quark": "arch_quark_v1",
 }
 
 // ArchFeature is the pin feature that says the engine serves GGUF architecture
