@@ -469,6 +469,9 @@ The runner listens on its own port. In front of it xOllama puts a shim, a
 small proxy in xOllama's process, that maps each route xOllama asks for onto
 the manifest's route and answers a route the runner lacks with the refusal.
 The runner never sees a request for a job it did not declare.
+A generate to a runner without a `completion` route is refused by the server
+before it is scheduled, so it never loads or reloads the model; a generate
+with no prompt, which only loads the model, is kept.
 
 To an `openai-chat` runner the shim speaks OpenAI's dialect: llama-server's
 `n_predict` becomes `max_tokens`, and a negative `seed` (llama-server's

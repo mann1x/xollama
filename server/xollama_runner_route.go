@@ -105,6 +105,28 @@ func runnerChatOnly(m *Model) bool {
 	return ok && mode == chatExecutionModeNative
 }
 
+// runnerGenerateRefusal refuses a generate whose model runs on a custom
+// runner without a raw-prompt route, before it is scheduled: every generate
+// with a prompt ends at the runner's /completion, which the shim refuses.
+// Refused only after the load, a request whose options differed from the
+// loaded model's reloaded it first, and Magnitude's minute-long load outlived
+// a client's 60 s timeout before the refusal came (G13, 2026-12-25). A
+// generate with no prompt only loads the model and is kept.
+func runnerGenerateRefusal(m *Model, prompt string) error {
+	if prompt == "" || m == nil || m.IsMLX() || runnerStore().Empty() {
+		return nil
+	}
+	cfg := launchXollama(m)
+	if cfg == nil || !llm.IsCustomRunner(cfg.Engine) {
+		return nil
+	}
+	man, found := llm.CustomRunnerManifest(cfg.Engine)
+	if !found || man.Routes.Completion != "" {
+		return nil
+	}
+	return llm.RunnerNoRoute(man, "/completion")
+}
+
 // psEngine names the engine serving a loaded model for ps: opencoti or a
 // custom runner. Empty for stock llama.cpp and MLX, whose runner field
 // already says it (and XOLLAMA_ENGINE=llamacpp stays upstream's response).

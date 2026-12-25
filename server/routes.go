@@ -570,6 +570,13 @@ func (s *Server) GenerateHandler(c *gin.Context) {
 		}
 	}
 
+	// xollama-hook: runners — a generate the model's custom runner has no
+	// route for is refused before it is scheduled (server/xollama_runner_route.go).
+	if err := runnerGenerateRefusal(m, req.Prompt); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
 	r, m, opts, err := s.scheduleRunnerForModel(c.Request.Context(), m, caps, req.Options, req.KeepAlive, req.Shift)
 	if errors.Is(err, errCapabilityCompletion) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("%q does not support generate", req.Model)})

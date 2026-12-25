@@ -26,7 +26,15 @@ paths:
   xOllama's client calls, onto the manifest's routes. A missing route gets a
   400 naming the runner and the job, in llama-server's error shape, and the
   runner is never called. Add a job to the table, the manifest's `Routes` and
-  docs/xollama/runners.mdx together.
+  docs/xollama/runners.mdx together. The message is `llm.RunnerNoRoute`.
+- **A generate the runner cannot serve is refused before scheduling**
+  (`runnerGenerateRefusal`, `server/xollama_runner_route.go`, one marked `if`
+  in `GenerateHandler` before `scheduleRunnerForModel`): no `completion`
+  route and a prompt. Refused only by the shim, a raw generate with other
+  options reloaded Magnitude first and the client's 60 s timeout ran out
+  before the refusal (G13, 2026-12-25). A prompt-less generate (a load) is
+  kept. Guard: `TestAGenerateARunnerCannotServeIsRefusedBeforeItLoads`
+  (fails with the `if` disabled).
 - **`{mmproj}` is a projector file of its own** (`runnerProjector`,
   `llm/runner_custom.go`): upstream hands a GGUF that carries its own projector
   to the engine as both model and projector; a runner gets it once, as
