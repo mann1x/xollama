@@ -61,7 +61,7 @@ func runWebTool(t *testing.T, tool coreagent.Tool, args map[string]any, path str
 		_, _ = w.Write([]byte(body))
 	}))
 	t.Cleanup(ts.Close)
-	t.Setenv("OLLAMA_HOST", ts.URL)
+	t.Setenv("XOLLAMA_HOST", ts.URL)
 	_, err := tool.Execute(t.Context(), coreagent.ToolContext{}, args)
 	return err
 }
@@ -171,7 +171,7 @@ func TestWebFetchBoundsContentBeforeReturning(t *testing.T) {
 		}
 	}))
 	defer ts.Close()
-	t.Setenv("OLLAMA_HOST", ts.URL)
+	t.Setenv("XOLLAMA_HOST", ts.URL)
 
 	result, err := (&WebFetch{}).Execute(t.Context(), coreagent.ToolContext{}, map[string]any{
 		"url": "https://ollama.com",

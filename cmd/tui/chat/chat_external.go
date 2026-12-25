@@ -16,7 +16,7 @@ type externalClosedMsg struct{ err error }
 var diffViewerLookPath = exec.LookPath
 
 func buildDiffViewerCmd(workingDir string) (*exec.Cmd, error) {
-	if override := strings.TrimSpace(envconfig.Var("OLLAMA_DIFF")); override != "" {
+	if override := strings.TrimSpace(envconfig.CommandVar("OLLAMA_DIFF")); override != "" {
 		cmd := exec.Command("sh", "-c", override)
 		cmd.Dir = workingDir
 		return cmd, nil
@@ -32,7 +32,7 @@ func buildDiffViewerCmd(workingDir string) (*exec.Cmd, error) {
 var editorLookPath = exec.LookPath
 
 func buildEditorCmd(workingDir string) (*exec.Cmd, error) {
-	if override := strings.TrimSpace(envconfig.Var("OLLAMA_EDITOR")); override != "" {
+	if override := strings.TrimSpace(envconfig.CommandVar("OLLAMA_EDITOR")); override != "" {
 		cmd := exec.Command("sh", "-c", override)
 		cmd.Dir = workingDir
 		return cmd, nil
