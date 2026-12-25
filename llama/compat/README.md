@@ -27,31 +27,17 @@ intentionally skipped so a developer can iterate on a local llama.cpp tree.
   It currently touches `src/llama-model-loader.cpp` and `tools/mtmd/mtmd-model.cpp`
   (the file upstream refactored and renamed from `tools/mtmd/clip.cpp`, first
   seen at b12257, upstream #31865).
-- `004-reasoning-budget-line-boundary.patch` - makes a spent reasoning budget
-  close the thinking block at a line boundary instead of as soon as the current
-  UTF-8 codepoint completes, which lands mid-word. Carried here until
-  ggml-org/llama.cpp merges it; drop this file when the pinned llama.cpp
-  contains the change.
-- `005-gemma4-assistant-unchecked-tensor-shape.patch` - makes an empty expected
-  `ne` mean "shape unchecked" in `check_tensor_dims` and stops
-  `llama_format_tensor_shape` throwing while it reports an error. Without it, loading a
-  Gemma 4 **E2B/E4B** assistant drafter always fails with
-  `vector::_M_range_check: __n (which is 0) >= this->size() (which is 0)`.
-  Carried here until ggml-org/llama.cpp merges it; drop this file when the
-  pinned llama.cpp contains the change.
-- `006-completion-generation-prompt.patch` - accepts `generation_prompt` on
-  llama-server's completion request again, so a thinking block the template
-  opens is replayed into the reasoning budget sampler. llama.cpp b11669 dropped
-  the field; without it a `think_budget` on any model whose prompt ends with the
-  opening tag (qwen3, gemma4) is reported but never enforced. Drop this file
-  when the pinned llama.cpp accepts the field again.
+- `002-vulkan-rdna2-flash-attn.patch` - turns off the scalar flash attention
+  tuning from upstream #34153 at head size 64 on RDNA2 cards with AMD's Windows
+  driver, where it more than halves prompt speed. Remove it once upstream fixes
+  this.
 - `compat.cmake` - CMake glue that invokes the shared
   `cmake/apply-git-patches.cmake` idempotent applier (used by
   `llama/server/CMakeLists.txt`) for every `*.patch` under
   this directory by numeric filename order.
 
 The compatibility source files stay in this directory and are linked into the
-fetched llama.cpp targets. The patch file only adds call sites.
+fetched llama.cpp targets. `001-llama-cpp-hooks.patch` only adds call sites.
 
 ## Load-Time Hooks
 
@@ -131,7 +117,7 @@ dispatching them from `translate_metadata` / `translate_clip_metadata`. For
 monolithic vision models, also update the `compatClipArches` allowlist in
 `llm/llama_server.go` so Ollama passes the main GGUF as `--mmproj`.
 
-## Regenerating the Patch File
+## Regenerating the Patch Files
 
 After a llama.cpp bump moves the insertion points, re-apply the edits to a
 fresh checkout and run:
@@ -142,6 +128,9 @@ git diff -- \
     src/llama-model-loader.cpp \
     tools/mtmd/mtmd-model.cpp \
     > /path/to/ollama/llama/compat/001-llama-cpp-hooks.patch
+git diff -- \
+    ggml/src/ggml-vulkan/ggml-vulkan.cpp \
+    > /path/to/ollama/llama/compat/002-vulkan-rdna2-flash-attn.patch
 ```
 
 ## Implementation Notes
