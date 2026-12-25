@@ -1,4 +1,5 @@
-// app/xollama-pawnio.iss -- the PawnIO driver, ticked by default.
+// app/xollama-pawnio.iss -- the PawnIO driver and the RAM-bandwidth service,
+// installed by both installers.
 //
 // Owner, 2026-12-08: opencoti (c14 r28, 57.105-v2) reads the system's RAM
 // bandwidth to pick its CPU thread count and its MoE-cache / KV-window budgets.
@@ -8,23 +9,22 @@
 // Intel. The engine uses PawnIO when it is installed and openable, and runs
 // without it otherwise. It never installs a driver itself: that is this file.
 //
-// The rules (owner): TICKED BY DEFAULT (owner, 2026-12-19, with c14 r31 and
-// its bandwidth service; it was opt-in from 2026-12-08). xOllama installs per
-// user and this is the only step that asks for administrator rights, so the
-// task says so and a user who will not approve unticks it and goes on. It
-// NEVER blocks the install: a failure is logged and the install goes on (no
-// message box, the silent updater included).
-//   - Full installer: the "pawnio" task, ticked by default, its text warning
-//     of the UAC prompt. Inno remembers the choice (UsePreviousTasks) for every
-//     later install and silent update. After a refused prompt the task starts
-//     unticked (PawnIOTasksPage).
-//   - /PAWNIO=skip never installs it; /PAWNIO=auto (default) follows the task.
-//   - A refused elevation prompt counts as opting out: it is recorded
-//     (HKCU\Software\xOllama, PawnIO=declined) and a SILENT run (the updater)
-//     never asks again. An interactive install with the task checked asks again.
-//   - The update-only installer has no tasks page: it only upgrades a PawnIO
-//     xOllama installed (PawnIO=installed) to a newer pin; it never installs
-//     one the user did not choose.
+// The rules (owner, 2026-12-25: "The service should be set auto, it has to
+// work not being optional or harmful"; it was a ticked task from 2026-12-19
+// and opt-in from 2026-12-08):
+//   - NOT OPTIONAL: no task to untick. Both installers, the full one and the
+//     update one (the silent updater included), install the driver when it is
+//     missing or older than PawnIOMinVersion, and the service when it is
+//     missing, not the pinned binary, not set to start automatically, or not
+//     running (MemBWServiceHealthy), so a service someone set to Manual or
+//     stopped is put back.
+//   - It is the only step that asks for administrator rights. A refused UAC
+//     prompt is logged and recorded (HKCU\Software\xOllama, PawnIO=declined,
+//     for the log only): the next install, silent or not, asks again.
+//   - It NEVER blocks the install: a failure is logged and the install goes on
+//     (no message box, the silent updater included).
+//   - /PAWNIO=skip skips both for one run: for unattended test and managed
+//     deployments, not offered to users.
 //
 // The setup is the official one, pinned below by version and sha256:
 // DownloadTemporaryFile refuses any other bytes. It is skipped when PawnIO
@@ -93,30 +93,6 @@ begin
   RegWriteStringValue(HKEY_CURRENT_USER, PawnIOStateKey, PawnIOStateValue, State);
 end;
 
-// PawnIOTasksPage runs when the full installer shows its tasks page. The task
-// is ticked by default (owner, 2026-12-19), but a user who refused the
-// administrator prompt before gets it unticked, once per run, so the next
-// install goes on without asking; ticking it again asks again. Inno's
-// remembered task (UsePreviousTasks) would otherwise tick it back, since it
-// was ticked when the prompt was refused.
-#ifndef CORE
-var
-  PawnIOTasksSeen: Boolean;
-
-procedure PawnIOTasksPage();
-begin
-#if PawnIOOffered
-  if PawnIOTasksSeen then
-    exit;
-  PawnIOTasksSeen := True;
-  if PawnIOState() = 'declined' then begin
-    Log('PawnIO: the administrator prompt was refused before; the task starts unticked');
-    WizardSelectTasks('!pawnio');
-  end;
-#endif
-end;
-#endif
-
 function PawnIOWanted(): Boolean;
 var
   Mode, Installed: string;
@@ -127,21 +103,8 @@ begin
     Log('PawnIO: /PAWNIO=skip');
     exit;
   end;
-#ifdef CORE
-  if PawnIOState() <> 'installed' then begin
-    Log('PawnIO: not chosen in the full installer; the update installer does not install it');
-    exit;
-  end;
-#else
-  if not WizardIsTaskSelected('pawnio') then begin
-    Log('PawnIO: the task is unticked; not installing');
-    exit;
-  end;
-  if WizardSilent and (PawnIOState() = 'declined') then begin
-    Log('PawnIO: the elevation prompt was refused earlier; a silent run does not ask again');
-    exit;
-  end;
-#endif
+  if PawnIOState() = 'declined' then
+    Log('PawnIO: the elevation prompt was refused before; asking again (not optional, owner 2026-12-25)');
   Installed := PawnIOInstalledVersion();
   if (Installed <> '') and (PawnIOCompareVersions(Installed, PawnIOMinVersion) >= 0) then
     Log('PawnIO: ' + Installed + ' already installed')
@@ -155,7 +118,7 @@ end;
 // The RAM-bandwidth service (opencoti's oc-membw-svc.exe, pin component
 // "membw"). The full installer lays it in the engine payload; the elevated
 // step copies it to %ProgramFiles%\xOllama\membw (admin-only) and runs it as
-// LocalSystem. It rides the pawnio opt-in: the service needs the driver.
+// LocalSystem. It goes with the driver: the service needs it.
 // PKG_MEMBW_SHA256 is the pinned digest, exported by scripts/build_windows.ps1
 // from the staged binary; a build without the component has none and offers
 // the driver alone.
@@ -179,18 +142,34 @@ begin
     Result := Lowercase(Trim(String(S)));
 end;
 
+// True when the service is set to start automatically and is running. sc.exe
+// answers an unprivileged query; its AUTO_START and RUNNING are not
+// translated. Anything it cannot read counts as not healthy.
+function MemBWServiceHealthy(): Boolean;
+var
+  OutFile: string;
+  Code: Integer;
+  S: AnsiString;
+begin
+  Result := False;
+  OutFile := ExpandConstant('{tmp}\membw-sc.txt');
+  DeleteFile(OutFile);
+  // Wrapped in one pair of quotes: cmd /c strips exactly those.
+  if not Exec(ExpandConstant('{cmd}'), '/c "sc.exe qc ' + MemBWService + ' > "' + OutFile + '" & sc.exe query ' + MemBWService + ' >> "' + OutFile + '""',
+              '', SW_HIDE, ewWaitUntilTerminated, Code) then
+    exit;
+  if not LoadStringFromFile(OutFile, S) then
+    exit;
+  Result := (Pos('AUTO_START', String(S)) > 0) and (Pos('RUNNING', String(S)) > 0);
+end;
+
 function MemBWWanted(): Boolean;
 begin
   Result := False;
-#ifndef CORE
   if Lowercase(ExpandConstant('{param:PAWNIO|auto}')) = 'skip' then
     exit;
-  if not WizardIsTaskSelected('pawnio') then
-    exit;
-  if WizardSilent and (PawnIOState() = 'declined') then
-    exit;
   if '{#PKG_MEMBW_SHA256}' = '' then begin
-    Log('membw: this installer was built without the bandwidth service; the driver alone is offered');
+    Log('membw: this installer was built without the bandwidth service; the driver alone is installed');
     exit;
   end;
   if not FileExists(MemBWSource()) then begin
@@ -198,11 +177,13 @@ begin
     exit;
   end;
   if MemBWInstalledSHA() = '{#PKG_MEMBW_SHA256}' then begin
-    Log('membw: the service {#PKG_MEMBW_SHA256} is already installed');
-    exit;
+    if MemBWServiceHealthy() then begin
+      Log('membw: the service {#PKG_MEMBW_SHA256} is installed, automatic and running');
+      exit;
+    end;
+    Log('membw: the service {#PKG_MEMBW_SHA256} is installed but not automatic or not running; putting it back');
   end;
   Result := True;
-#endif
 end;
 
 function DownloadPawnIO(): Boolean;
@@ -279,7 +260,7 @@ begin
     // Program Files (x86) while every check here looks in {commonpf64}.
     if not ShellExec('runas', ExpandConstant('{sysnative}\WindowsPowerShell\v1.0\powershell.exe'), Params, '', SW_HIDE, ewWaitUntilTerminated, Code) then begin
       if Code = ErrorCancelled then begin
-        Log('PawnIO: NOT installed: the elevation prompt was refused (recorded; a silent run will not ask again)');
+        Log('PawnIO: NOT installed: the elevation prompt was refused (recorded; the next install asks again)');
         SetPawnIOState('declined');
       end else
         Log(Format('PawnIO: NOT installed: the elevated step could not be started (%d: %s)', [Code, SysErrorMessage(Code)]));
