@@ -27,6 +27,46 @@ first if a patch looks missing or out of date.
    other row in this file keys on the PR number, and these cannot. They are
    listed apart, below.
 
+**Bump of 2026-12-26 on the same base (fork mail #3333): manifest at think-budget `fdb80b61` (integration `f1b30fac`), no base move, no runtime change (inputs digest `0fc14ee8`), no fork release.** A review on #18288 found that `Gemma4CollectingContent` checked `<|channel>`, the stray `<channel|>` and `<|tool_call>` in a fixed order, so a buffer holding two tags handled the one first in the code, not in the text: a stray `<channel|>` before `<|channel>` leaked as content, and a tool call before a stray `<channel|>` leaked whole as content. `up-gemma4-stray-closer` `2d3662e3` (one commit on `1392977e`) handles the earliest tag first (`earliestTag`) with three subtests. Its `gemma4.go` conflict with `up-gemma4-stray-channel-name`'s orphaned-"thought" strip was resolved by hand as both, the strip first, then `earliestTag` on the stripped buffer; the result is byte-identical to `f1b30fac`'s. `up-gemma4-channel-in-thinking` was rebuilt on it (`2ce69421`, old head archived in the fork) and brought no other content here: its one conflict, in `model/parsers/parsers.go`, was `CutOffParser` placed differently, kept where it was (identical to `f1b30fac`). Merged in `patches[]` order, each `--no-ff`; the two rows below carry the new shas, the old ones in brackets.
+
+**Status as of 2026-12-25: the set moved to upstream v0.40.26 (33 patches, same set and `patches[]` order, all rebased).** Manifest at think-budget `c0ad9db8` (`base: v0.40.26`, integration `086db23a`, release `v0.40.26-thinkbudget` @ `575b17ec`, run 51785305685, darwin binary pending GitHub macOS capacity; notice #3267, intake #3268, bumps #3270/#3274/#3275). Upstream v0.40.26 (19 commits): llama.cpp b13494 -> b13665 (`quark`, no new decision type; upstream's new compat `002-vulkan-rdna2-flash-attn.patch`), the Glimmer parser rewrite with `CutOffParser` (#20855, #20728), a native agent runtime in `ollama run` (#20443), NemoChonk follow-ups (#20663), blank OpenAI tool-call arguments (#20595), buffered Responses streaming (#20733); MLX and MLX-C unchanged (all three archives rebuilt). Consumed on branch `sync/upstream-20261225`: the upstream tag merge (`c9f4580db`; `model/parsers/parsers.go` the union in the fork's order, `cmd/cmd_test.go` both sides' tests, `llama/compat/README.md` upstream's until `up-compat-readme`, `scripts/install.sh` ours, `.github/workflows/test.yaml` upstream's), then the 33 patches at the shas below, each its own `--no-ff` merge in `patches[]` order. Every patch was already in the tree: a merge that conflicted kept the tree before it, except `up-compat-readme`, which takes the fork's full README (compat-origin). git appended second copies of two reasoning-budget tests and three qwen35 tests, removed in `009077a60` (byte-identical to the copies kept). Proof: our delta over the fork's v0.40.26 integration `086db23a` equals our delta over its v0.40.25 integration `33015ab5` file for file, in all 1130 files, except the fork's `PATCHES.json` and release notes, upstream's moved test (`TestLlamaServerRejectsMediaWithTokenizedPrompt`, same text at the file's end), and our sync adaptations (`XOLLAMA_HOST` in upstream's new tests, `envconfig.CommandVar` for `OLLAMA_DIFF`/`OLLAMA_EDITOR`, `scripts/install.sh`'s launch line, the `quark` row, the pins). `llama/compat` (README included), `llama/server` and `LLAMA_CPP_VERSION` equal the integration's; the llama inputs digest (README excluded) is `0fc14ee8`, the fork's.
+
+| PR | branch | manifest sha | v0.40.26 merge |
+|---|---|---|---|
+| #17563 | `up-repeat-guard` | `7e394b6e` | `eb7900fb4` |
+| #17564 | `up-truncated-tool-calls` | `54ed2ceb` | `9d309dcc3` |
+| #17565 | `up-gemma4-object-close` | `d7e8be78` | `112c4d197` |
+| #17566 | `up-think-budget` | `2c793155` | `013a3f724` |
+| #17567 | `up-mlx-libdl` | `7a5fc4ca` | `dd1fb5e00` |
+| #17626 | `up-gemma4-stray-channel-name` | `a33d2cf9` | `9ea6a61b3` |
+| #17914 | `qwen3coder-tolerate-malformed-tool-calls` | `fb46c646` | `5e45fc478` |
+| #18212 | `up-reasoning-budget-line-boundary` | `2710133f` | `0f8d1c1e6` |
+| #18281 | `up-native-thinking-replay` | `97840f89` | `01fdd6fbf` |
+| #18288 | `up-gemma4-stray-closer` | `2d3662e3` (was `1392977e`) | `c057c21dd` (was `bf6921556`) |
+| #18289 | `up-jinja-runner-reuse` | `2bfdefd9` | `e375a6b0e` |
+| fork-only | `gemma4-toolcall-in-thinking` | `15087c11` | `be4380dee` |
+| #18624 | `qwen35-toolcall-in-thinking` | `b4b08ede` | `26de7d4a0` |
+| fork-only | `up-gemma4-unparsed-tool-call-content` | `181b24cb` | `e5956a3a5` |
+| fork-only | `up-toolcall-tags` | `4f237579` | `cf3e8ecd9` |
+| fork-only | `up-codex-request-count-mtime` | `6cc46de6` | `a7900f7c0` |
+| fork-only | `up-fileutil-root-permission-tests` | `6fdc12ed` | `94ba3a80d` |
+| fork-only | `up-gofmt-vision-test-data` | `8a89baf6` | `bc9a128cd` |
+| fork-only | `up-integration-goroutine-fatal` | `f48b7cfa` | `ffeaec272` |
+| fork-only | `up-lfm2-think-off-discard` | `13fb0fc8` | `eab7ad470` |
+| fork-only | `up-gemma4-assistant-shape` | `efaf1142` | `2f7f56c19` |
+| fork-only | `up-gemma4-swallowed-key` | `eb111bb3` | `9aea1a5bf` |
+| fork-only | `up-response-scope-think-budget` | `8557680f` | `266b5c54c` |
+| fork-only | `up-modelfile-roundtrip` | `112213ff` | `3a7bb664a` |
+| fork-only | `up-qwen35-empty-think-history` | `d658d0d2` | `d7fafdb14` |
+| fork-only | `up-mlxrunner-manifest-list` | `3ca80549` | `7688793cb` |
+| fork-only | `up-gemma4-channel-in-thinking` | `2ce69421` (was `09c473d1`) | `7595f0f21` (was `3d9affba3`) |
+| fork-only | `up-llama-server-memory-lines` | `1e5eb5f7` | `27f8fe679` |
+| fork-only | `up-qwen-unclosed-tool-call` | `d038d071` | `4fe4424ce` |
+| fork-only | `up-completion-generation-prompt` | `f4a00fe9` | `88d42acd8` |
+| fork-only | `up-compat-readme` | `0e7b0b37` | `cc563813e` |
+| fork-only | `up-engine-sampling-defaults` | `02b1be36` | `778db9526` |
+| fork-only | `up-deepseek41-tags` | `e1925138` | `9292ba2ca` |
+
 **Status as of 2026-12-20: the set moved to upstream v0.40.25 (33 patches, same set and `patches[]` order, all rebased).** Manifest at think-budget `b44e130f` (`base: v0.40.25`, integration `33015ab5`, release `v0.40.25-thinkbudget` @ `7b47bd94`, run 50600306083). Upstream v0.40.25 (6 commits): llama.cpp b13448 -> b13494 (no new architecture or decision type; Glimmer 1.5's projector #35153, the KV-full pause and recompute #33562, CUDA TQ1_0/TQ2_0 #31512, the NextN hidden width #34462, the MoE cache's in-graph lookup #34577), Muse Glimmer 1.5 on MLX with its renderer and parser (#20680), message text that spells a control token tokenized as text (#20661, `CompletionRequest.Segments`), NemoChonk on MLX (#20649), MLX drafting behind a lone verification (#20590) and headless Linux sign-in (#20662); MLX and MLX-C unchanged (archives rebuilt). Consumed on branch `sync/upstream-20261220`: the upstream tag merge (`9b16af8a1`; `llm/llama_server.go`, `server/routes.go` and `server/routes_generate_test.go` each the union of both sides, and our two `chatPrompt` callers take its new segments value), then the 33 patches at the shas below, each its own `--no-ff` merge in `patches[]` order. A merge that conflicted kept the tree before it: every patch was already in the tree, and git's merge appended second copies of tests and fields it already held (`up-think-budget`: the `tagText` runner fields and two reasoning-budget tests; `up-toolcall-tags`: two qwen35 tag tests), kept out; two more such copies (`up-native-thinking-replay`, `up-qwen-unclosed-tool-call`) went in `9db427069`. Proof: our delta over the fork's v0.40.25 integration `33015ab5` equals our delta over its v0.40.24 integration `aa60a38d` file for file, in all 1109 files, except the fork's `PATCHES.json` and release workflow and notes, its own installer and updater files (`app/thinkbudget.iss`, `app/updater/fork*.go`, `app/updater/updater*.go`, `app/.gitignore`: changed on the fork, ours unchanged), and our merge adaptations (`llm/llama_server.go`, `server/routes.go`, `server/council_polykv.go`, `server/routes_generate_test.go`). `llama/compat`, `llama/server` and `LLAMA_CPP_VERSION` equal the integration's; the llama inputs digest (README excluded) is `7fb2a064`, the fork's.
 
 | PR | branch | manifest sha | v0.40.25 merge |

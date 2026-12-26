@@ -278,6 +278,17 @@ func shimRoutes(m runners.Manifest) map[string]struct{ job, route string } {
 	}
 }
 
+// RunnerNoRoute is the refusal of a job runner m has no route for, by the
+// llama-server path xOllama's client calls for it: the shim answers it, and
+// the server says it before a request is scheduled (runnerGenerateRefusal).
+func RunnerNoRoute(m runners.Manifest, path string) error {
+	job := path
+	if rt, ok := shimRoutes(m)[path]; ok {
+		job = rt.job
+	}
+	return fmt.Errorf("runner %s %s does not support %s (its runner.json declares no route for it)", m.Name, m.Version, job)
+}
+
 // toOpenAIChat turns xOllama's chat body, written in llama-server's dialect,
 // into OpenAI's for an openai-chat runner: a positive n_predict becomes
 // max_tokens, and a negative seed (llama-server's "random") is dropped, as
@@ -374,14 +385,10 @@ func startRunnerShim(m runners.Manifest, runnerPort, numCtx, parallel int, inlin
 				"total_slots":                 parallel,
 			})
 		default:
-			job := rt.job
-			if !known {
-				job = r.URL.Path
-			}
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusBadRequest)
 			_ = json.NewEncoder(w).Encode(map[string]any{"error": map[string]any{
-				"message": fmt.Sprintf("runner %s %s does not support %s (its runner.json declares no route for it)", m.Name, m.Version, job),
+				"message": RunnerNoRoute(m, r.URL.Path).Error(),
 				"code":    http.StatusBadRequest, "type": "invalid_request_error",
 			}})
 		}

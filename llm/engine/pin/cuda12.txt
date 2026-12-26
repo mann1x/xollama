@@ -1,16 +1,16 @@
 format     2
 component  cuda12
-version    2612232328002
-built-from 2612240201001
+version    2612251935002
+built-from 2612252256001
 repo       ManniX-ITA/opencoti-llamafile
-rev        9f7d7a7f121adcfc2fb201a2c1b72e6fb3cfdf01
+rev        4c9d9c616cce2c7986861501ce1482567a080907
 abi        ggml 49fb5bbff11aaf2fe278afdcb532117887c837d58c4cac04f1f76b3cb08e9b6d
 abi-source exported
-engine-min 2612240201001
-gated-with 2612240201001
-gated-with 2612241115001
+engine-min 2612252256001
+gated-with 2612252256001
+gated-with 2612260746001
 sass       52 61 70
 requires   x86_64         glibc          2.27
-file  x86_64         cuda12     components/cuda12/2612232328002/ggml-cuda-cu12-x86_64.so  6d9c986629938d9899d94c32840bee0ffb5eadda21fd83728491b7c377bd8bc1  322185944
-file  win-x86_64     cuda12     components/cuda12/2612232328002/ggml-cuda-cu12-win-x86_64.dll  963b4147aa91f781879a8888e7aad8eb2191709b52141636acf20100c501a962  302975488
-file  any            build-info components/cuda12/2612232328002/BUILD_INFO.cuda12.md  d48211bb0bb6a068154bd3b568d5c11634befd8ac6ad7ffb62de43d77cf53719  10042
+file  x86_64         cuda12     components/cuda12/2612251935002/ggml-cuda-cu12-x86_64.so  2694aed18fb5f78e738189ca296723505e946f8d678efac3569469bc86b11404  335426176
+file  win-x86_64     cuda12     components/cuda12/2612251935002/ggml-cuda-cu12-win-x86_64.dll  c4e61a5220bb6aaa78a2d592529f282663a74ce4967e325e9ae30675ee1937e4  316217856
+file  any            build-info components/cuda12/2612251935002/BUILD_INFO.cuda12.md  bc957f616e4dc25e909b3aaad9c899f8bcf91eff54b5f1b355ca87d0c42a4f6f  10800

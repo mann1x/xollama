@@ -570,6 +570,13 @@ func (s *Server) GenerateHandler(c *gin.Context) {
 		}
 	}
 
+	// xollama-hook: runners — a generate the model's custom runner has no
+	// route for is refused before it is scheduled (server/xollama_runner_route.go).
+	if err := runnerGenerateRefusal(m, req.Prompt); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
 	r, m, opts, err := s.scheduleRunnerForModel(c.Request.Context(), m, caps, req.Options, req.KeepAlive, req.Shift)
 	if errors.Is(err, errCapabilityCompletion) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("%q does not support generate", req.Model)})
@@ -1274,6 +1281,13 @@ func (s *Server) EmbedHandler(c *gin.Context) {
 		return
 	}
 
+	// xollama-hook: runners — embeddings the model's custom runner has no
+	// route for are refused before they are scheduled (server/xollama_runner_route.go).
+	if err := runnerEmbedRefusal(m, len(input) > 0); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
 	r, m, opts, err := s.scheduleRunnerForModel(c.Request.Context(), m, []model.Capability{}, req.Options, req.KeepAlive, nil)
 	if err != nil {
 		handleScheduleError(c, req.Model, err)
@@ -1519,6 +1533,12 @@ func (s *Server) EmbeddingsHandler(c *gin.Context) {
 	}
 
 	name := modelRef.Name
+
+	// xollama-hook: runners — see runnerEmbedRefusal (server/xollama_runner_route.go).
+	if err := s.runnerEmbedRefusalByName(name.String(), req.Runner, req.Prompt != ""); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
 
 	r, m, _, err := s.scheduleRunner(c.Request.Context(), name.String(), req.Runner, []model.Capability{}, req.Options, req.KeepAlive, nil)
 	if err != nil {
@@ -3561,6 +3581,7 @@ func (s *Server) ChatHandler(c *gin.Context) {
 	if modelRef.Source == modelSourceCloud {
 		req.Model = modelRef.Base
 		req.Runner = ""
+		middleware.KeepArgumentNumbers(req.Messages...)
 		if c.GetBool(cloudWebSearchOrchestrationKey) {
 			proxyCloudJSONRequestWithPath(c, req, "/api/chat", cloudErrRemoteInferenceUnavailable)
 			return
@@ -3645,6 +3666,7 @@ func (s *Server) ChatHandler(c *gin.Context) {
 		}
 
 		req.Messages = chatMessagesForRequest(m, req.Messages)
+		middleware.KeepArgumentNumbers(req.Messages...)
 
 		for k, v := range m.Options {
 			if _, ok := req.Options[k]; !ok {
@@ -3659,6 +3681,7 @@ func (s *Server) ChatHandler(c *gin.Context) {
 		c.Header("Content-Type", contentType)
 
 		fn := func(resp api.ChatResponse) error {
+			middleware.KeepArgumentNumbers(resp.Message)
 			resp.Model = origModel
 			resp.RemoteModel = m.Config.RemoteModel
 			resp.RemoteHost = m.Config.RemoteHost
@@ -3804,7 +3827,7 @@ func (s *Server) ChatHandler(c *gin.Context) {
 	processedTools := req.Tools
 
 	if parserName != "" {
-		builtinParser = parsers.ParserForRenderer(parserName, m.Config.Renderer)
+		builtinParser = parsers.ParserForName(parserName)
 		if builtinParser != nil {
 			// Determine last message for chat prefill
 			var lastMessage *api.Message
@@ -3949,6 +3972,9 @@ func (s *Server) ChatHandler(c *gin.Context) {
 			if builtinParser != nil {
 				slog.Log(ctx, logutil.LevelTrace, "builtin parser input", "parser", parserName, "content", r.Content)
 
+				if p, ok := builtinParser.(parsers.CutOffParser); ok && r.Done && r.DoneReason == llm.DoneReasonLength {
+					p.CutOff()
+				}
 				content, thinking, toolCalls, err := builtinParser.Add(r.Content, r.Done)
 				if err != nil {
 					parserErr = err
@@ -4316,8 +4342,9 @@ func chatMessagesForRequest(m *Model, requestMessages []api.Message) []api.Messa
 
 	// Loaded runners retain m, so request messages must not share its backing slice.
 	msgs := append(slices.Clone(m.Messages), requestMessages...)
-	if m.Config.Renderer == "inkling2" {
-		// Inkling2's serving protocol maps developer instructions to system messages.
+	if m.Config.Renderer == "inkling2" || m.Config.Renderer == "nemochonk" {
+		// Inkling2's serving protocol and Mistral's v15 format map developer
+		// instructions to system messages.
 		for i := range msgs {
 			if msgs[i].Role == "developer" {
 				msgs[i].Role = "system"

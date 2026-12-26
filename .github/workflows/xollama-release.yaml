@@ -537,12 +537,11 @@ jobs:
             "${when}: MLX $id, $((Get-ChildItem $d -Recurse -File | Measure-Object Length -Sum).Sum / 1MB) MB"
           }
           checkMLX 'full installer'
-          # PawnIO and opencoti's RAM-bandwidth service (app/xollama-pawnio.iss,
-          # offered since the c14 r31 pin): the pawnio task is ticked by default,
-          # so the silent full install takes it. The runner is elevated, so the
-          # service should be installed and its copy hashed to the pinned one;
-          # anything else is a warning (a runner is not a user's machine), and
-          # an installer that says it is "not offered" is a failure.
+          # PawnIO and opencoti's RAM-bandwidth service (app/xollama-pawnio.iss):
+          # not optional (owner, 2026-12-25), so every install takes them. The
+          # runner is elevated, so the service must be installed, its copy
+          # hashed to the pinned one and set to start automatically; anything
+          # else fails the release.
           $pawnLines = Get-Content "$env:RUNNER_TEMP\xOllamaSetup.log" | Select-String 'PawnIO:|membw:|elevated:' | ForEach-Object { $_.Line }
           $pawnLines
           if ($pawnLines -match 'PawnIO: not offered in this release') { throw "the full installer did not offer PawnIO, yet PawnIOOffered is 1" }
@@ -551,8 +550,10 @@ jobs:
           if (-not (Test-Path $payloadSvc)) { throw "no $payloadSvc in the installed payload; the pin carries membw" }
           $membwSha = (Get-FileHash $payloadSvc -Algorithm SHA256).Hash.ToLowerInvariant()
           $svcSha = "$env:ProgramFiles\xOllama\membw\SERVICE_SHA256"
-          if ((Test-Path $svcSha) -and ((Get-Content $svcSha -Raw).Trim() -ceq $membwSha)) { "membw service $membwSha installed" }
-          else { "::warning::the runner's install did not get the bandwidth service (see the PawnIO/membw lines above)" }
+          if (-not ((Test-Path $svcSha) -and ((Get-Content $svcSha -Raw).Trim() -ceq $membwSha))) { throw "the runner's install did not get the bandwidth service $membwSha (see the PawnIO/membw lines above)" }
+          $qc = (& sc.exe qc xOllamaMemBW | Out-String)
+          if ($qc -notmatch 'AUTO_START') { throw "the bandwidth service is not set to start automatically: $qc" }
+          "membw service $membwSha installed, automatic"
           $want = (Get-Content dist\payload-id.txt -Raw).Trim()
           $got = (Get-Content "$inst\lib\ollama\PAYLOAD_ID" -Raw).Trim()
           if ($got -cne $want) { throw "installed PAYLOAD_ID [$got] is not payload-id.txt [$want]" }
@@ -572,7 +573,16 @@ jobs:
             "${when}: sidecar wrote version $($m.version), $(@($m.gpus).Count) GPU(s)"
           }
           checkSidecar 'full installer'
+          # A service set to Manual and stopped (by hand, or an old installer)
+          # is put back by the next install, the update installer included
+          # (MemBWServiceHealthy, owner 2026-12-25: not optional).
+          & sc.exe stop xOllamaMemBW | Out-Null
+          & sc.exe config xOllamaMemBW start= demand | Out-Null
           runInstaller (Resolve-Path dist\xOllamaUpdate.exe).Path 'xOllamaUpdate'
+          Get-Content "$env:RUNNER_TEMP\xOllamaUpdate.log" | Select-String 'PawnIO:|membw:|elevated:' | ForEach-Object { $_.Line }
+          $qc = (& sc.exe qc xOllamaMemBW | Out-String)
+          if ($qc -notmatch 'AUTO_START') { throw "the update installer did not put the bandwidth service back to automatic: $qc" }
+          "update installer: membw service back to automatic"
           checkMLX 'update installer'
           checkSidecar 'update installer'
           $v = (& "$inst\xollama.exe" --version 2>&1 | Out-String)

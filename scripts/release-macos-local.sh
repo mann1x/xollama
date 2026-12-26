@@ -46,7 +46,7 @@ rm -rf "$out" && mkdir -p "$out"
 ssh "$host" "mkdir -p ~/dev/xollama/local-release"
 scp -q "$here/build_darwin_local.sh" "$here/verify_darwin_release.sh" "$host:dev/xollama/local-release/"
 # The Mac's login shell is zsh; the build script is bash.
-ssh "$host" "SHA=$sha VERSION=$version WANT=$want bash ~/dev/xollama/local-release/build_darwin_local.sh ~/$work" 2>&1 \
+ssh "$host" "BUILD_HOST=$host SHA=$sha VERSION=$version WANT=$want bash ~/dev/xollama/local-release/build_darwin_local.sh ~/$work" 2>&1 \
   | tee "$out/build.log" | grep -E 'DARWIN-|^::error::|error:|accepted|source=|valid' || true
 grep -q DARWIN-LOCAL-BUILD-OK "$out/build.log" || { echo "the Mac build failed; log: $out/build.log"; exit 1; }
 for f in xOllama.dmg xOllama-darwin.zip macos-build.json; do

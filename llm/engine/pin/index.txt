@@ -15,7 +15,31 @@
 # Moving a component is one line here plus its pin file, on a MEASUREMENT
 # (scripts/phase2-engine-ab.py, as the `ollama` user), never on a changelog.
 #
-# THIS PIN (2026-12-24, opencoti mail #3251; index 74228505, pins 281c82b2,
+# THIS PIN (2026-12-26, opencoti mail #3328; index 5c73f32f, pins 6e407cca,
+# payload 4c9d9c61): c14 r38, engine only, the cut the owner held
+# v0.40.26-xollama for (owner 2026-12-26 07:27: "we ship r38"). Engine
+# 2612260746001 (bare 20514ee8ac72); every library is r37's file (pin files:
+# new rev, BUILD_INFO, gated-with); no interface change. New feature
+# decensor_v1 (--decensor, off by default; xOllama sends nothing). Fixes
+# bug-4626 (r34-r37 could crash with the MoE cache on NVIDIA: r37 while
+# serving after the cache was given back in place, r34-r37 at exit after a
+# long prompt) and bug-4625 (two of the engine's CPU threads on one core after
+# another program disturbs one: the 70B overflow at 2.35-3.08 tok/s on r37).
+# A 429 body carries error_kind; a missing PolyKV pool is named.
+#
+# THE c14 r37 PIN (2026-12-26, opencoti mail #3316; index 561721a5, pins e972a3e7,
+# payload 6f77d5b1): c14 r37, the engine v0.40.26-xollama waited for (owner
+# 2026-12-25 14:04). Engine 2612252256001 (bare e521f1457552); CUDA 13
+# 2612251935001, CUDA 12 ..002, sbsa ..003, Vulkan ..004, media ..005 and membw
+# ..006 rebuilt; Metal keeps r36's bytes (BUILD_INFO only). The media interface
+# changed (abi media 494241b8): engine and media move together. No feature row
+# added or removed. Fixes bug-4613, 4614 (ternary experts on the CPU), 4616 and
+# 4618 (VRAM taken by the desktop: MoE cache given back in place; a request
+# during a refit waits), 4617 (RAM bandwidth on Windows), 4620 (KVarN sizer:
+# kvarn3 at 48k decoded 4.5 tok/s on zns), 4621 and 4623 (an auto drafter's
+# verdict measured again). Known: bug-4624 (accepted by the owner).
+#
+# THE c14 r35 PIN (2026-12-24, opencoti mail #3251; index 74228505, pins 281c82b2,
 # payload 9f7d7a7f): c14 r35, the cut v0.40.25-xollama.1 was held for (#3230).
 # Engine 2612241115001 (bare f3293a0a841e); Vulkan 2612241235001 rebuilt
 # (engine-min 2612241115001); CUDA 13/12/sbsa, Metal, media and membw keep
@@ -605,11 +629,11 @@
 format   2
 channel  release
 tag      c14
-engine   pin/engine.txt  rev 281c82b2de20c384ff4ecb7bea6249bdddce3edd  sha256 c54cbf3f3bd5ed89a23ee16fe7951d4305ca223d0d28f642afcc2969f5899432  version 2612241115001
-cuda     pin/cuda.txt  rev 281c82b2de20c384ff4ecb7bea6249bdddce3edd  sha256 ac89476af36e27171d2c636825eb6b9f3b529092404702f99ef4c240c2d759f8  version 2612232328001
-cuda12   pin/cuda12.txt  rev 281c82b2de20c384ff4ecb7bea6249bdddce3edd  sha256 d972e117ee9ca18d7d8e9032eb92169abb68758eb7c3ce720af76c5bc6b46846  version 2612232328002
-sbsa     pin/sbsa.txt  rev 281c82b2de20c384ff4ecb7bea6249bdddce3edd  sha256 4c64e5e7c109acf0c0c0fb22e75577fb926f2f662ca77da1a685e0ca1a02e4d5  version 2612232328003
-vulkan   pin/vulkan.txt  rev 281c82b2de20c384ff4ecb7bea6249bdddce3edd  sha256 ee3d5a4a5ee93db8e574c3927f446d7894fd5bad2ee03e539be9aaf349ee4638  version 2612241235001
-macos    pin/macos.txt  rev 281c82b2de20c384ff4ecb7bea6249bdddce3edd  sha256 be1c464a6d1cef515519607762ccb65c985884b6c69f680a1761e9220e2de924  version 2612230550005
-media    pin/media.txt  rev 281c82b2de20c384ff4ecb7bea6249bdddce3edd  sha256 1534f653a00ccf0f37fd1312d8ea9701e41aa77c336b05b17e3b6c5a105bd041  version 2611012031001
-membw    pin/membw.txt  rev 281c82b2de20c384ff4ecb7bea6249bdddce3edd  sha256 6d6077e262ea2aeacddbbb894cf72cebf674a28ea5eb986bdd1ec1e484f45637  version 2612190739006
+engine   pin/engine.txt  rev 6e407cca62d22750c259147b64056feaa8449713  sha256 fa7fbc2a6c9d59007e5bc93cef7d5974dffa3dcee0a3af221cf10d498d06f0fe  version 2612260746001
+cuda     pin/cuda.txt  rev 6e407cca62d22750c259147b64056feaa8449713  sha256 c9cd4f7bdce5393cfb7276a4de0832d140f459ef43f5fc4e1c38b109bd40ece9  version 2612251935001
+cuda12   pin/cuda12.txt  rev 6e407cca62d22750c259147b64056feaa8449713  sha256 c88635129b1573e0cb1bda42c2556aebb5231f00f0613c7efd256f4de37472d0  version 2612251935002
+sbsa     pin/sbsa.txt  rev 6e407cca62d22750c259147b64056feaa8449713  sha256 5f6603c057e479b9cf1e3da899e21a4591accdc699702fb2aa211916df613c1b  version 2612251935003
+vulkan   pin/vulkan.txt  rev 6e407cca62d22750c259147b64056feaa8449713  sha256 687d39b3eb255a091798f711012fd9dd2aabbc39ca4133616ad2fcc70a633e60  version 2612251935004
+macos    pin/macos.txt  rev 6e407cca62d22750c259147b64056feaa8449713  sha256 b64aad020ba9a43bda12cbfdf1066a2e5185c73d8deb78dfb7974ab4fa7c164f  version 2612230550005
+media    pin/media.txt  rev 6e407cca62d22750c259147b64056feaa8449713  sha256 c2550af7e20a47ffe234222d8629ddb9111386bd5a36b9b9317c38d798901d2b  version 2612251935005
+membw    pin/membw.txt  rev 6e407cca62d22750c259147b64056feaa8449713  sha256 993b727b41fb96580c706bde7a00489c0acfd339955026c111ff5ae0eaee1d21  version 2612251935006
