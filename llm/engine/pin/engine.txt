@@ -1,8 +1,8 @@
 format     2
 component  engine
-version    2612252256001
+version    2612260746001
 repo       ManniX-ITA/opencoti-llamafile
-rev        6f77d5b13aeb34eefc889c51ea5108c14754699a
+rev        4c9d9c616cce2c7986861501ce1482567a080907
 abi        ggml 49fb5bbff11aaf2fe278afdcb532117887c837d58c4cac04f1f76b3cb08e9b6d
 abi        media 494241b8bcba37da080f86523cd90fbdd37aea57d5dec815e7c8ec5c3722fc2d
 abi        loader d6ff34022f1d3fb5af56ca0c80e3f4e552bf09f1bebdf0cb5f314a454bf38dbc
@@ -30,6 +30,7 @@ feature    kv_lowbit_v1
 feature    prompt_cache_reasons_v1
 feature    spec_dm_profit_v1
 feature    spec_dm_confidence_v1
+feature    decensor_v1
 feature    spec_draft_ubatch_v1
 feature    kvarn_window_chunk_v1
 feature    kv_cache_names_v1
@@ -144,6 +145,6 @@ feature    images_generate_v1 x86_64 win-x86_64 macos-aarch64
 feature    sdcpp_vid_gen_v1 x86_64 win-x86_64 macos-aarch64
 feature    videos_generate_v1 x86_64 win-x86_64 macos-aarch64
 feature    videos_i2v_v1 x86_64 win-x86_64 macos-aarch64
-file  any            bin        components/engine/2612252256001/opencoti-llamafile-0.10.5-c14-bare.llamafile  e521f1457552ddf5e5d539402273393b2d47077844c49b103990d7fd4f501cd2  152509010
-file  win-x86_64     bin        components/engine/2612252256001/opencoti-llamafile-0.10.5-c14-win-x86_64.llamafile.exe  e521f1457552ddf5e5d539402273393b2d47077844c49b103990d7fd4f501cd2  152509010
-file  any            build-info components/engine/2612252256001/BUILD_INFO.engine.md  b2737a4635acd6c87ddaa12edea501d2d59addd43003fea174011ee31571c1f3  64210
+file  any            bin        components/engine/2612260746001/opencoti-llamafile-0.10.5-c14-bare.llamafile  20514ee8ac722a7bb20c25c28cb1695af7b2352c3861d83baa7396cf708da4ea  152628086
+file  win-x86_64     bin        components/engine/2612260746001/opencoti-llamafile-0.10.5-c14-win-x86_64.llamafile.exe  20514ee8ac722a7bb20c25c28cb1695af7b2352c3861d83baa7396cf708da4ea  152628086
+file  any            build-info components/engine/2612260746001/BUILD_INFO.engine.md  e48b06c82f71f045da63c99cbe558ccd7fa2e2bb8178aef4eff26bb3950d163a  66064
