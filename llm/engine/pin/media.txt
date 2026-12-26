@@ -1,13 +1,13 @@
 format     2
 component  media
-version    2611012031001
-built-from 2611012008001
+version    2612251935005
+built-from 2612252256001
 repo       ManniX-ITA/opencoti-llamafile
-rev        9f7d7a7f121adcfc2fb201a2c1b72e6fb3cfdf01
-abi        media b099409b3029a6e380268e31d1caefa6706569961d32e72b3543fbc73903d95c
+rev        6f77d5b13aeb34eefc889c51ea5108c14754699a
+abi        media 494241b8bcba37da080f86523cd90fbdd37aea57d5dec815e7c8ec5c3722fc2d
 abi-source exported
-engine-min 2611012008001
-gated-with 2611012008001
+engine-min 2612252256001
+gated-with 2612252256001
 feature    media_codec_v1
 feature    audio_speech_audiocpp_v1
 feature    audio_speech_espeak_v1
@@ -15,20 +15,20 @@ feature    audio_sfx_audiocpp_v1
 requires   macos-aarch64  macos          13.0
 requires   x86_64         glibc          2.28
 requires   aarch64        glibc          2.29
-file  x86_64         codec      components/media/2611012031001/oc-codec-linux-x86_64.so  c19e216ee6d2ba86987de1daad574861368e76011e2e3ca82823206b36f0f3cf  4968600
-file  aarch64        codec      components/media/2611012031001/oc-codec-linux-aarch64.so  542b4316a2ac7c001c9c80a83f3e36ae8844f7332d056107f2bebc1fffe40fae  4771256
-file  win-x86_64     codec      components/media/2611012031001/oc-codec-win-x86_64.dll  3ebf8f6a07431bd861b096a89c2bde5eb7a0e9318087b79749f1c7cfc897cf4c  6328832
-file  macos-aarch64  codec      components/media/2611012031001/oc-codec-macos-aarch64.dylib  0d2febe2f2203d1ce6427d0e6d2519c7dffe99f5b001686b032ffba998563725  4585088
-file  x86_64         audiocpp   components/media/2611012031001/oc-audiocpp-linux-x86_64.so  8bf98506dc5183f0b9a03832888ed816e2838103f64251c17c011c63658270f4  8699496
-file  aarch64        audiocpp   components/media/2611012031001/oc-audiocpp-linux-aarch64.so  471e186a8796c5c0a0908ad8af9e72cd68523341e3f28c7f0c63d4035d4815f3  7392360
-file  win-x86_64     audiocpp   components/media/2611012031001/oc-audiocpp-win-x86_64.dll  43e4c97e2496fb3a284442b4edf8b942a05f6de8b9b1344da4b949dbb704fe56  8702976
-file  macos-aarch64  audiocpp   components/media/2611012031001/oc-audiocpp-macos-aarch64.dylib  7879e9a4a31d739b3b0305f9241d017600618714573125d8a3f9b0219fcc9ce7  4432160
-file  x86_64         espeak     components/media/2611012031001/oc-espeak-linux-x86_64.so  2a4ca6ecb5a714c5bd96286c666b0ee0328ace6302aa6d9e2d29d740159be4a5  18899232
-file  aarch64        espeak     components/media/2611012031001/oc-espeak-linux-aarch64.so  be689f872e583ed0aec1095a4ccb0363c671914b931e6344fbbe73cb12176924  18853976
-file  win-x86_64     espeak     components/media/2611012031001/oc-espeak-win-x86_64.dll  4620a2e6d5498cb53a587c51dc72115690c8cf136291c40a56142f51da1ec90b  18928120
-file  macos-aarch64  espeak     components/media/2611012031001/oc-espeak-macos-aarch64.dylib  ee7181f36287cdb110bc74004cef09c94c1fc193f41a2eff274fc83bfa299517  18889808
-file  any            licence    components/media/2611012031001/COPYING.espeak-ng  8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903  35147  for espeak
-file  any            licence    components/media/2611012031001/COPYING.LGPLv2.1.ffmpeg  246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30  26517  for codec
-file  any            licence    components/media/2611012031001/COPYING.lame  bfe4a52dc4645385f356a8e83cc54216a293e3b6f1cb4f79f5fc0277abf937fd  25284  for codec
-file  any            licence    components/media/2611012031001/LICENSE.openh264  dd5c1c9668512530fa5a96e4c29ac4033d70a7eeb0eed7a42fddb6dd794ebdbb  1295  for codec
-file  any            build-info components/media/2611012031001/BUILD_INFO.media.md  e653f6eba42697939b53e802485922955ab4050db4177261e7f0e58621042ac2  8126
+file  x86_64         codec      components/media/2612251935005/oc-codec-linux-x86_64.so  f3b4bcfd24db2d542e1fb1d7b8ff92d4fdc976b06e874622e977317d36da0be3  4968600
+file  aarch64        codec      components/media/2612251935005/oc-codec-linux-aarch64.so  9a2a29853a0a9504b75e6801f7d70517358ad2ff6741fd1525b52e8f1ca6da1a  4771256
+file  win-x86_64     codec      components/media/2612251935005/oc-codec-win-x86_64.dll  6affd63e1828945135cf339d6130a2f7d3ecb6cd0d2663155dc4a1cfd29e139c  6328832
+file  macos-aarch64  codec      components/media/2612251935005/oc-codec-macos-aarch64.dylib  7302388a405063eb2f321bdd7cadf2a41d145e901fcbae5902ef70ae45cca7a9  4585088
+file  x86_64         audiocpp   components/media/2612251935005/oc-audiocpp-linux-x86_64.so  21cbc21328281cff57d940f8c287cb490a69756fa0c3b38a6bad65e42c537876  11457480
+file  aarch64        audiocpp   components/media/2612251935005/oc-audiocpp-linux-aarch64.so  edfb3916260306ba2dcc40563ba2312e8574a4cc05f8c1a2b7be0d512e7117ea  9675520
+file  win-x86_64     audiocpp   components/media/2612251935005/oc-audiocpp-win-x86_64.dll  423327d1f5fbc9d5eeb488bbbf8e51e44f7e62e73962e733ea48d0b15f5acee1  11331072
+file  macos-aarch64  audiocpp   components/media/2612251935005/oc-audiocpp-macos-aarch64.dylib  1f861145cc09bb754fc42278ad99b332ba8a0c9c2b1f2d1c03de283d26b03a1c  5962736
+file  x86_64         espeak     components/media/2612251935005/oc-espeak-linux-x86_64.so  31ba73693783882ec6e9ba6aa5f2b9f883c1a6cd2325ff084755eee115cb518f  18899232
+file  aarch64        espeak     components/media/2612251935005/oc-espeak-linux-aarch64.so  713a546014bd6a3730f3e4ac78a5d618b2dd943d2ce0ce6312a0ed9db1ede228  18853976
+file  win-x86_64     espeak     components/media/2612251935005/oc-espeak-win-x86_64.dll  aa8d7a8902abaa500dc20426f9422eb792a3c7720c69d1279bfe7343af1dc79c  18928120
+file  macos-aarch64  espeak     components/media/2612251935005/oc-espeak-macos-aarch64.dylib  8d3d1fcb461725797745704a5c68bc18c9b69f3ffa65dbd99b81b21ece29e543  18889808
+file  any            licence    components/media/2612251935005/COPYING.espeak-ng  8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903  35147  for espeak
+file  any            licence    components/media/2612251935005/COPYING.LGPLv2.1.ffmpeg  246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30  26517  for codec
+file  any            licence    components/media/2612251935005/COPYING.lame  bfe4a52dc4645385f356a8e83cc54216a293e3b6f1cb4f79f5fc0277abf937fd  25284  for codec
+file  any            licence    components/media/2612251935005/LICENSE.openh264  dd5c1c9668512530fa5a96e4c29ac4033d70a7eeb0eed7a42fddb6dd794ebdbb  1295  for codec
+file  any            build-info components/media/2612251935005/BUILD_INFO.media.md  3c6f9af2142563447403ec45aa8efa70787d596d3e1a1069bd3266fb8b13c6a1  3179

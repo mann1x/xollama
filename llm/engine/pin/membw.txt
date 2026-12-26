@@ -1,11 +1,11 @@
 format     2
 component  membw
-version    2612190739006
-built-from 2612191129001
+version    2612251935006
+built-from 2612252256001
 repo       ManniX-ITA/opencoti-llamafile
-rev        9f7d7a7f121adcfc2fb201a2c1b72e6fb3cfdf01
+rev        6f77d5b13aeb34eefc889c51ea5108c14754699a
 abi-source computed
-engine-min 2612191129001
-file  win-x86_64     membw      components/membw/2612190739006/oc-membw-svc.exe  34bb9fc1e0762ebeb1b16b8c095ac819c2d7683304ec7ae2059039652cf209ca  112128
-file  any            licence    components/membw/2612190739006/oc-membw-svc-NOTICES.txt  27a37fcfb61f7810a7473e5a42ac0c56c6b49e9f1f2dc95ad9de35e83e3d1c9a  27484
-file  any            build-info components/membw/2612190739006/BUILD_INFO.membw.md  5f8fe7a4c48a54fbd73790cbe87251a196ff6b42a8afb2fef18977c092de989b  1896
+engine-min 2612252256001
+file  win-x86_64     membw      components/membw/2612251935006/oc-membw-svc.exe  b95ede4851cb32cc43df11c2e427c1b09e880f044f397d1a500397b66fba5c62  113152
+file  any            licence    components/membw/2612251935006/oc-membw-svc-NOTICES.txt  27a37fcfb61f7810a7473e5a42ac0c56c6b49e9f1f2dc95ad9de35e83e3d1c9a  27484
+file  any            build-info components/membw/2612251935006/BUILD_INFO.membw.md  8961d75e2a8bd88d4ae844ddb54c9da5bb1bec1e77cbfbb63b31db22dc58a803  2169

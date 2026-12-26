@@ -15,7 +15,19 @@
 # Moving a component is one line here plus its pin file, on a MEASUREMENT
 # (scripts/phase2-engine-ab.py, as the `ollama` user), never on a changelog.
 #
-# THIS PIN (2026-12-24, opencoti mail #3251; index 74228505, pins 281c82b2,
+# THIS PIN (2026-12-26, opencoti mail #3316; index 561721a5, pins e972a3e7,
+# payload 6f77d5b1): c14 r37, the engine v0.40.26-xollama waited for (owner
+# 2026-12-25 14:04). Engine 2612252256001 (bare e521f1457552); CUDA 13
+# 2612251935001, CUDA 12 ..002, sbsa ..003, Vulkan ..004, media ..005 and membw
+# ..006 rebuilt; Metal keeps r36's bytes (BUILD_INFO only). The media interface
+# changed (abi media 494241b8): engine and media move together. No feature row
+# added or removed. Fixes bug-4613, 4614 (ternary experts on the CPU), 4616 and
+# 4618 (VRAM taken by the desktop: MoE cache given back in place; a request
+# during a refit waits), 4617 (RAM bandwidth on Windows), 4620 (KVarN sizer:
+# kvarn3 at 48k decoded 4.5 tok/s on zns), 4621 and 4623 (an auto drafter's
+# verdict measured again). Known: bug-4624 (accepted by the owner).
+#
+# THE c14 r35 PIN (2026-12-24, opencoti mail #3251; index 74228505, pins 281c82b2,
 # payload 9f7d7a7f): c14 r35, the cut v0.40.25-xollama.1 was held for (#3230).
 # Engine 2612241115001 (bare f3293a0a841e); Vulkan 2612241235001 rebuilt
 # (engine-min 2612241115001); CUDA 13/12/sbsa, Metal, media and membw keep
@@ -605,11 +617,11 @@
 format   2
 channel  release
 tag      c14
-engine   pin/engine.txt  rev 281c82b2de20c384ff4ecb7bea6249bdddce3edd  sha256 c54cbf3f3bd5ed89a23ee16fe7951d4305ca223d0d28f642afcc2969f5899432  version 2612241115001
-cuda     pin/cuda.txt  rev 281c82b2de20c384ff4ecb7bea6249bdddce3edd  sha256 ac89476af36e27171d2c636825eb6b9f3b529092404702f99ef4c240c2d759f8  version 2612232328001
-cuda12   pin/cuda12.txt  rev 281c82b2de20c384ff4ecb7bea6249bdddce3edd  sha256 d972e117ee9ca18d7d8e9032eb92169abb68758eb7c3ce720af76c5bc6b46846  version 2612232328002
-sbsa     pin/sbsa.txt  rev 281c82b2de20c384ff4ecb7bea6249bdddce3edd  sha256 4c64e5e7c109acf0c0c0fb22e75577fb926f2f662ca77da1a685e0ca1a02e4d5  version 2612232328003
-vulkan   pin/vulkan.txt  rev 281c82b2de20c384ff4ecb7bea6249bdddce3edd  sha256 ee3d5a4a5ee93db8e574c3927f446d7894fd5bad2ee03e539be9aaf349ee4638  version 2612241235001
-macos    pin/macos.txt  rev 281c82b2de20c384ff4ecb7bea6249bdddce3edd  sha256 be1c464a6d1cef515519607762ccb65c985884b6c69f680a1761e9220e2de924  version 2612230550005
-media    pin/media.txt  rev 281c82b2de20c384ff4ecb7bea6249bdddce3edd  sha256 1534f653a00ccf0f37fd1312d8ea9701e41aa77c336b05b17e3b6c5a105bd041  version 2611012031001
-membw    pin/membw.txt  rev 281c82b2de20c384ff4ecb7bea6249bdddce3edd  sha256 6d6077e262ea2aeacddbbb894cf72cebf674a28ea5eb986bdd1ec1e484f45637  version 2612190739006
+engine   pin/engine.txt  rev e972a3e7ebe9e46561b0943407bb56b2298ac522  sha256 e9bd5d55fd291e82bbd24b16a3c23b42a943446aefaab6bcf337afefae2ef070  version 2612252256001
+cuda     pin/cuda.txt  rev e972a3e7ebe9e46561b0943407bb56b2298ac522  sha256 3ce80b0f93c16d141fefd855d1ed6c3e46984e94d61f478ee31aca27ffca1b5c  version 2612251935001
+cuda12   pin/cuda12.txt  rev e972a3e7ebe9e46561b0943407bb56b2298ac522  sha256 60b5fc29f97262df3f1e8bc5c0c83734585a5d01adae55b476ac3264a1d7df97  version 2612251935002
+sbsa     pin/sbsa.txt  rev e972a3e7ebe9e46561b0943407bb56b2298ac522  sha256 094cfbbd0a3c4864eb5acb339121d2a3b02f82e43f4167008ad8ecce7346d084  version 2612251935003
+vulkan   pin/vulkan.txt  rev e972a3e7ebe9e46561b0943407bb56b2298ac522  sha256 6a8219eaf3fb6f66f7b12dfa5cd06e5e4d5ebc43ef1580b4131da01d5212894a  version 2612251935004
+macos    pin/macos.txt  rev e972a3e7ebe9e46561b0943407bb56b2298ac522  sha256 aac0b2ecc409450017fa3abf037c13af41fb43d5e3f5c7b7fbe415432f989802  version 2612230550005
+media    pin/media.txt  rev e972a3e7ebe9e46561b0943407bb56b2298ac522  sha256 112b207c3ad39d3b653d28605e5dc4df767e25e34d7eb9bb5d556ec3adf2f52b  version 2612251935005
+membw    pin/membw.txt  rev e972a3e7ebe9e46561b0943407bb56b2298ac522  sha256 268cf77a04ea51f0c87df6f2247888004bd021248b511b8a9b35b4ea2fbd9623  version 2612251935006
