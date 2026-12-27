@@ -105,6 +105,60 @@ func runnerChatOnly(m *Model) bool {
 	return ok && mode == chatExecutionModeNative
 }
 
+// runnerGenerateRefusal refuses a generate whose model runs on a custom
+// runner without a raw-prompt route, before it is scheduled: every generate
+// with a prompt ends at the runner's /completion, which the shim refuses.
+// Refused only after the load, a request whose options differed from the
+// loaded model's reloaded it first, and Magnitude's minute-long load outlived
+// a client's 60 s timeout before the refusal came (G13, 2026-12-25). A
+// generate with no prompt only loads the model and is kept.
+func runnerGenerateRefusal(m *Model, prompt string) error {
+	if prompt == "" {
+		return nil
+	}
+	return runnerRouteRefusal(m, "/completion", func(r runners.Routes) string { return r.Completion })
+}
+
+// runnerEmbedRefusal is the same for an embedding request with input, on a
+// runner without an embedding route (/api/embed, /api/embeddings and the
+// OpenAI route through them).
+func runnerEmbedRefusal(m *Model, hasInput bool) error {
+	if !hasInput {
+		return nil
+	}
+	return runnerRouteRefusal(m, "/v1/embeddings", func(r runners.Routes) string { return r.Embedding })
+}
+
+// runnerEmbedRefusalByName looks the model up only when a runner is
+// installed: /api/embeddings schedules by name. A model it cannot find is
+// left to the scheduler's own error.
+func (s *Server) runnerEmbedRefusalByName(name, runner string, hasInput bool) error {
+	if !hasInput || runnerStore().Empty() {
+		return nil
+	}
+	if m, err := s.getExistingModelForRunner(name, runner); err == nil {
+		return runnerEmbedRefusal(m, true)
+	}
+	return nil
+}
+
+// runnerRouteRefusal is the shim's refusal of the job at path, said before
+// scheduling, when m runs on a custom runner whose manifest has no route for it.
+func runnerRouteRefusal(m *Model, path string, route func(runners.Routes) string) error {
+	if m == nil || m.IsMLX() || runnerStore().Empty() {
+		return nil
+	}
+	cfg := launchXollama(m)
+	if cfg == nil || !llm.IsCustomRunner(cfg.Engine) {
+		return nil
+	}
+	man, found := llm.CustomRunnerManifest(cfg.Engine)
+	if !found || route(man.Routes) != "" {
+		return nil
+	}
+	return llm.RunnerNoRoute(man, path)
+}
+
 // psEngine names the engine serving a loaded model for ps: opencoti or a
 // custom runner. Empty for stock llama.cpp and MLX, whose runner field
 // already says it (and XOLLAMA_ENGINE=llamacpp stays upstream's response).

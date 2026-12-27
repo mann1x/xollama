@@ -49,7 +49,9 @@ sh scripts/build_darwin.sh build sign app
 # release commit made before they existed has none in its tree.
 VERSION=$VERSION WANT=$WANT bash "$here/verify_darwin_release.sh" dist
 # What the workflow's macos-local job checks against its own plan.
-host=$(hostname -s)
+# The host as the driver names it (its ssh alias), never the Mac's own name:
+# a Mac's computer name usually carries its owner's.
+host=${BUILD_HOST:-mac}
 jq -n --arg sha "$SHA" --arg version "$VERSION" --arg go "$WANT" --arg host "$host" \
   --arg macos "$(sw_vers -productVersion)" --arg xcode "$(xcodebuild -version | head -1)" \
   --arg built "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \

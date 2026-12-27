@@ -17,11 +17,11 @@
   #define PKG_PAYLOAD_ID "unset"
 #endif
 ; xollama-hook: pawnio — PawnIO and opencoti's RAM-bandwidth service ship
-; together, and not before the pin carries the service (owner, 2026-12-09: kept
-; for the release after v0.40.21-xollama.2, confirmed with c14 r28). At 0 the
-; full installer offers no pawnio task and InstallPawnIO does nothing in either
-; installer; set 1 to offer them (app/xollama-pawnio.iss). 1 since the c14 r31
-; pin, which carries the service as component membw (owner, 2026-12-19).
+; together, and not before the pin carries the service (owner, 2026-12-09). At
+; 0 InstallPawnIO does nothing in either installer; at 1 both installers install
+; them, with no task to untick (owner, 2026-12-25: "it has to work not being
+; optional or harmful"; app/xollama-pawnio.iss). 1 since the c14 r31 pin, which
+; carries the service as component membw (owner, 2026-12-19).
 #define PawnIOOffered 1
 #define MyAppPublisher "ManniX"
 #define MyAppURL "https://github.com/mann1x/xollama"
@@ -220,17 +220,6 @@ Type: filesandordirs; Name: "{%LOCALAPPDATA}\Programs\xOllama"
 Type: filesandordirs; Name: "{userstartup}\{#MyAppName}.lnk"
 ; NOTE: if the user has a custom OLLAMA_MODELS it will be preserved
 
-#ifndef CORE
-[Tasks]
-; xollama-hook: pawnio — see app/xollama-pawnio.iss. Ticked by default (owner,
-; 2026-12-19); it is the only step that asks for administrator rights, and a
-; refused prompt unticks it for the next install (PawnIOTasksPage). Inno
-; remembers the choice for every later install and silent update.
-#if PawnIOOffered
-Name: "pawnio"; Description: "Install the PawnIO driver and xOllama's RAM-bandwidth service so the engine can read RAM bandwidth (Windows will ask for administrator approval; untick to install without them)"
-#endif
-
-#endif
 [InstallDelete]
 Type: filesandordirs; Name: "{%TEMP}\xollama*"
 #ifndef CORE

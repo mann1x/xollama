@@ -798,11 +798,17 @@ installed release passes step 7, never before. They are the fallback until then.
   put them in `~/dev/xollama/ci-app` and run `scripts/gates/mac-ci.sh` there (G11 on the unpacked app: Gatekeeper, the engine
   on Metal, bench, speech). Before promoting, run the update from the previous
   release's app: `open --env XOLLAMA_UPDATE_PRERELEASE=1
-  /Applications/xOllama.app`, wait for `update checksum verified` and `bundle
-  passed verification` in `~/Library/Logs/xOllama/app.log` (`~/.ollama/logs/app.log`
-  for an app older than `v0.35.1-xollama.4`), quit it, start it with
-  `--args hidden` (a normal start only offers "Restart to update") and read
-  the version. Releases up to `.4` were built on the Mac mini
+  /Applications/xOllama.app`, wait for `new update downloaded` in
+  `~/Library/Logs/xOllama/app.log` (`~/.ollama/logs/app.log` for an app older
+  than `v0.35.1-xollama.4`; the log rotates at each start, so read the newest
+  file, not an offset), stop it (it refuses an AppleScript quit: kill the app's
+  PID, then its `xollama serve`), start it with `--args hidden` (a normal start
+  only offers "Restart to update"; the log says `starting upgrade`) and read
+  the version. The checksum and bundle checks (`update checksum verified`,
+  `bundle passed verification`) log at Debug, so a default install does not
+  show them: a failed checksum stops the download before `new update
+  downloaded`, a failed bundle check stops the upgrade and the old version
+  stays, which is why the version is read last. Releases up to `.4` were built on the Mac mini
   (`sh build-release.sh`) and attached by hand; that still works if the hosted
   job cannot run.
 - **No Windows arm64.** Linux has the install tarballs (since

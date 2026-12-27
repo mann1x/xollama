@@ -85,15 +85,14 @@ func TestBothInstallersFetchThePinnedMLX(t *testing.T) {
 	}
 }
 
-// PawnIO never blocks the install (owner, 2026-12-08): xOllama installs per
-// user and this is its only UAC prompt. The full installer's task is ticked by
-// default and says it asks for administrator approval and can be unticked
-// (owner, 2026-12-19); after a refused prompt it starts unticked
-// (PawnIOTasksPage, from the tasks page); the setup is the pinned one, a
-// failure is logged and nothing else (no message box, no exception out of
-// InstallPawnIO), both installers run it after their files are in place, the
-// update installer never installs one the user did not choose, and the
-// uninstaller removes only a PawnIO xOllama installed.
+// PawnIO and the bandwidth service are not optional (owner, 2026-12-25: "it
+// has to work not being optional or harmful"): no task to untick, both
+// installers install them, a refused UAC prompt is asked again next time, and
+// a service that is not automatic or not running is put back. They never block
+// the install (owner, 2026-12-08): the setup is the pinned one, a failure is
+// logged and nothing else (no message box, no exception out of InstallPawnIO),
+// both installers run it after their files are in place, and the uninstaller
+// removes only a PawnIO xOllama installed.
 func TestTheInstallersOfferPawnIOWithoutBlocking(t *testing.T) {
 	read := func(name string) string {
 		b, err := os.ReadFile(name)
@@ -131,21 +130,22 @@ func TestTheInstallersOfferPawnIOWithoutBlocking(t *testing.T) {
 	if !strings.Contains(core, "InstallPawnIO()") {
 		t.Error("the update installer's CurStepChanged does not call InstallPawnIO")
 	}
-	task := regexp.MustCompile(`(?m)^Name: "pawnio";.*$`).FindString(main)
-	if task == "" || strings.Contains(task, "unchecked") || !strings.Contains(task, "administrator") || !strings.Contains(task, "untick") {
-		t.Errorf("the pawnio task must be ticked by default, warn of the administrator prompt and say it can be unticked: %q", task)
-	}
-	tasksPage := regexp.MustCompile(`(?ms)^procedure PawnIOTasksPage\b.*?^end;`).FindString(pawn)
-	if !regexp.MustCompile(`(?s)PawnIOState\(\) = 'declined'.*WizardSelectTasks\('!pawnio'\)`).MatchString(tasksPage) {
-		t.Error("after a refused administrator prompt the pawnio task must start unticked (PawnIOTasksPage)")
-	}
-	changed := regexp.MustCompile(`(?ms)^procedure CurPageChanged\b.*?^end;`).FindString(pages)
-	if !regexp.MustCompile(`if CurPageID = wpSelectTasks then\s*PawnIOTasksPage\(\);`).MatchString(changed) {
-		t.Error("the full installer's CurPageChanged must call PawnIOTasksPage on the tasks page")
+	if strings.Contains(main, `Name: "pawnio"`) || strings.Contains(pawn, "WizardIsTaskSelected") ||
+		strings.Contains(pawn, "PawnIOTasksPage") || strings.Contains(pages, "PawnIOTasksPage") {
+		t.Error("PawnIO and the service are not optional: no pawnio task, nothing reads one")
 	}
 	wanted := regexp.MustCompile(`(?ms)^function PawnIOWanted\b.*?^end;`).FindString(pawn)
-	if !regexp.MustCompile(`(?s)#ifdef CORE\s*if PawnIOState\(\) <> 'installed' then`).MatchString(wanted) {
-		t.Error("the update installer must only upgrade a PawnIO xOllama installed, never install one unasked")
+	if wanted == "" || strings.Contains(wanted, "CORE") || regexp.MustCompile(`(?s)'declined'.*?exit;`).MatchString(wanted) {
+		t.Error("PawnIOWanted must install a missing driver in both installers, also after a refused prompt")
+	}
+	membw := regexp.MustCompile(`(?ms)^function MemBWWanted\b.*?^end;`).FindString(pawn)
+	if membw == "" || strings.Contains(membw, "CORE") || strings.Contains(membw, "'declined'") ||
+		!regexp.MustCompile(`(?s)MemBWInstalledSHA\(\) = '\{#PKG_MEMBW_SHA256\}' then begin\s*if MemBWServiceHealthy\(\) then begin`).MatchString(membw) {
+		t.Error("MemBWWanted must install the service in both installers and put back one that is not automatic or not running")
+	}
+	healthy := regexp.MustCompile(`(?ms)^function MemBWServiceHealthy\b.*?^end;`).FindString(pawn)
+	if !strings.Contains(healthy, "Pos('AUTO_START', String(S)) > 0) and (Pos('RUNNING', String(S)) > 0)") {
+		t.Error("MemBWServiceHealthy must require AUTO_START and RUNNING")
 	}
 	if !strings.Contains(regexp.MustCompile(`(?ms)^procedure CurUninstallStepChanged\b.*?^end;`).FindString(main), "UninstallPawnIO()") {
 		t.Error("CurUninstallStepChanged does not call UninstallPawnIO")
@@ -174,6 +174,11 @@ func TestTheInstallersOfferPawnIOWithoutBlocking(t *testing.T) {
 	// on the release runner (2026-12-19). No module-loaded hashing, and the
 	// machine's path first.
 	script := read("../xollama-membw.ps1")
+	if !strings.Contains(script, "sc.exe config $ServiceName binPath= $bin start= auto") ||
+		!strings.Contains(script, "sc.exe create $ServiceName binPath= $bin start= auto") ||
+		!strings.Contains(script, "& sc.exe start $ServiceName") {
+		t.Error("xollama-membw.ps1 must set the service to start automatically and start it, new or existing")
+	}
 	if regexp.MustCompile(`(?m)^[^#]*\bGet-FileHash\b`).MatchString(script) {
 		t.Error("xollama-membw.ps1 must hash with .NET (Get-Sha256), not Get-FileHash, which a PowerShell 7 parent's PSModulePath hides")
 	}
@@ -189,10 +194,9 @@ func TestTheInstallersOfferPawnIOWithoutBlocking(t *testing.T) {
 	}
 }
 
-// PawnIO ships with opencoti's RAM-bandwidth service, which the pin does not
-// carry yet (owner, 2026-12-09). PawnIOOffered in xollama.iss holds both back:
-// at 0 the pawnio task is compiled out and InstallPawnIO returns before it
-// asks for anything, in both installers.
+// PawnIO ships with opencoti's RAM-bandwidth service, which the pin must carry
+// (owner, 2026-12-09). PawnIOOffered in xollama.iss holds both back: at 0
+// InstallPawnIO returns before it asks for anything, in both installers.
 func TestPawnIOIsOfferedOnlyWithPawnIOOffered(t *testing.T) {
 	read := func(name string) string {
 		b, err := os.ReadFile(name)
@@ -207,17 +211,14 @@ func TestPawnIOIsOfferedOnlyWithPawnIOOffered(t *testing.T) {
 	if def == nil {
 		t.Fatal("xollama.iss must define PawnIOOffered 0 or 1")
 	}
-	if strings.Index(main, "#define PawnIOOffered") > strings.Index(main, "[Tasks]") {
-		t.Error("PawnIOOffered must be defined before [Tasks]")
-	}
-	if !regexp.MustCompile(`(?m)^#if PawnIOOffered\r?\nName: "pawnio";.*\r?\n#endif$`).MatchString(main) {
-		t.Error(`the pawnio task must be inside "#if PawnIOOffered"`)
+	if strings.Index(main, "#define PawnIOOffered") > strings.Index(main, `#include "xollama-pawnio.iss"`) {
+		t.Error("PawnIOOffered must be defined before xollama-pawnio.iss is included")
 	}
 	install := regexp.MustCompile(`(?ms)^procedure InstallPawnIO\b.*?^end;`).FindString(pawn)
 	if !regexp.MustCompile(`(?s)^procedure InstallPawnIO\(\);.*?\nbegin\r?\n  try\r?\n#if !PawnIOOffered\r?\n[^#]*\bexit;\r?\n#endif\r?\n    WantDriver := `).MatchString(install) {
 		t.Error("InstallPawnIO must return before anything else when PawnIOOffered is 0")
 	}
 	if def[1] != "0" {
-		t.Logf("PawnIOOffered is %s: PawnIO and the bandwidth service are offered", def[1])
+		t.Logf("PawnIOOffered is %s: PawnIO and the bandwidth service are installed", def[1])
 	}
 }

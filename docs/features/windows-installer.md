@@ -344,17 +344,17 @@ a GGUF variant run on opencoti regardless (`opencoti-first`).
   installer with `/MLX=always` and refuses a missing or wrong `MLX_ID`, then
   the update installer over it. Guard `TestBothInstallersFetchThePinnedMLX`.
 
-## PawnIO, ticked by default
+## PawnIO and the bandwidth service, not optional
 
-**Offered since the c14 r31 pin** (owner, 2026-12-19), which carries the
+**Installed since the c14 r31 pin** (owner, 2026-12-19), which carries the
 service as the pin component `membw` (`oc-membw-svc.exe` and its NOTICES,
 staged beside the engine on Windows). `#define PawnIOOffered 1` in
-`app/xollama.iss`; at 0 (2026-12-09 to the r31 pin) the `pawnio` task is
-compiled out and `InstallPawnIO` logs `PawnIO: not offered in this release`
-and returns, in both installers. The release job fails an installer that logs
-that line or was built without the service, and warns when the runner's
-silent install did not end with the service's copy hashed to the payload's.
-Guard `TestPawnIOIsOfferedOnlyWithPawnIOOffered`.
+`app/xollama.iss`; at 0 `InstallPawnIO` logs `PawnIO: not offered in this
+release` and returns, in both installers. The release job fails an installer
+that logs that line or was built without the service, a runner install that
+did not end with the service's copy hashed to the payload's and set to start
+automatically, and an update installer that does not put back a service set
+to Manual and stopped. Guard `TestPawnIOIsOfferedOnlyWithPawnIOOffered`.
 
 opencoti (from c14 r28, 57.105-v2) reads the system's RAM bandwidth to pick its
 CPU thread count and its MoE-cache / KV-window budgets. Windows has no
@@ -364,24 +364,27 @@ uses PawnIO whenever it is installed and openable, and runs without it
 otherwise. It never installs a driver itself; the installer does
 (`app/xollama-pawnio.iss`, `pawnio` hook, owner 2026-12-08).
 
-- **Ticked by default, never blocking.** xOllama installs per user
+- **Not optional, never blocking** (owner, 2026-12-25: "The service should be
+  set auto, it has to work not being optional or harmful"; a ticked task from
+  2026-12-19, opt-in from 2026-12-08). There is no task to untick. Both
+  installers, the silent updater included, run `InstallPawnIO` after their
+  files are in place, after MLX. It installs the driver when it is missing or
+  older than 2.2.0, and the service when it is missing, not the pinned binary,
+  not set to start automatically, or not running (`MemBWServiceHealthy`, an
+  unprivileged `sc.exe qc` and `sc.exe query`), so a service someone set to
+  Manual or stopped is put back. xOllama installs per user
   (`PrivilegesRequired=lowest`) and this is its only step that needs an
-  administrator. The full installer's `pawnio` task is **ticked** by default
-  and its text says Windows will ask for administrator approval and that it
-  can be unticked to install without it (owner, 2026-12-19, with c14 r31 and
-  its bandwidth service; opt-in from 2026-12-08). A user who refuses the
-  prompt finishes the install without it, and the next install starts with
-  the task unticked (`PawnIOTasksPage`). A silent install on a machine that
-  never chose shows the prompt once; refusing it is recorded. Both installers
-  run `InstallPawnIO` after their files are in place, after MLX. Every failure (download, sha256, a refused
-  elevation prompt, a non-zero exit) is logged as `PawnIO: NOT installed: ...`
-  and the install goes on: no message box, no exception.
-- **Choosing it.** Tick the task (or `/TASKS="pawnio"` silently): Inno
-  remembers the choice for every later install and silent update.
-  `/PAWNIO=skip` skips it for one run. A refused UAC prompt is recorded
-  (`HKCU\Software\xOllama`, `PawnIO=declined`), so the silent updater never
-  asks again. The update-only installer has no tasks page: it only upgrades a
-  PawnIO xOllama installed (`PawnIO=installed`), never installs one unasked.
+  administrator. A user who refuses the prompt finishes the install without
+  them, and the next install asks again (`PawnIO=declined` in
+  `HKCU\Software\xOllama` is only logged). Every failure (download, sha256,
+  a refused elevation prompt, a non-zero exit) is logged as `PawnIO: NOT
+  installed: ...` and the install goes on: no message box, no exception.
+- **Skipping it.** `/PAWNIO=skip` skips both for one run, for unattended test
+  and managed deployments; it is not offered to users.
+- **Not harmful.** A release gate: on zns (GTX 1070, Zen 2) the engine with
+  the service running must decode at least as fast as without it, at the same
+  depth and on the same steps. A slowdown is the engine's to fix, never a
+  reason to turn the service off here.
 - **Pinned.** The official `PawnIO_setup.exe` 2.2.0 from
   `namazso/PawnIO.Setup`, by URL and sha256 (`PawnIOSHA256`, equal to GitHub's
   asset digest). `DownloadTemporaryFile` refuses other bytes. It is skipped when

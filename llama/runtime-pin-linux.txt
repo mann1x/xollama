@@ -59,12 +59,12 @@
 # for byte under the new tag (inputs unchanged, so `built` stays d0508358);
 # the gpu rows are upstream v0.40.2's rebuilt archives.
 repo      mann1x/ollama
-tag       v0.40.25-thinkbudget
+tag       v0.40.26-thinkbudget
 asset     ollama-linux-amd64-runtime.tgz
-sha256    f9d4125596ecf1007643a5888017f9f85ae3fec09806791780e0178765763273
-inputs    7fb2a06476bcad2f1742f2d3046e5d3b4994bdacdd6609c6114b0fb8b6ca1669
-built     7b47bd9415d510637d870bb6fa3ee289cfc07afb
+sha256    f4b14e0e2dc26c7057bee4a5a8f84dea92218f3afc6ceae31b9afdb1e0bd3fd1
+inputs    0fc14ee8ea65c830cef7aa95a3bf952ee8136efd660c45fa7b222100d6c3174d
+built     575b17ec536d558f96113551311c966aa99e469d
 
-upstream  v0.40.25
-gpu       ollama-linux-amd64.tar.zst      48dae470e2cf4a5d42d36dcf8a9364facef4bd277bf2a7a5e7518a9991d4ef99
-gpu       ollama-linux-amd64-mlx.tar.zst  315336bf1501f11c7dad5949c214297dc1776c4a78ef1df45244ba32cf1eddc5
+upstream  v0.40.26
+gpu       ollama-linux-amd64.tar.zst      af4d3fd9162092b20626fcf1c28903d45fffe4b32a58a10343121467122a802d
+gpu       ollama-linux-amd64-mlx.tar.zst  a1d32efc21df189ee37894cc28da00815e4e8e9edc8c6739993bb44b63be44a7

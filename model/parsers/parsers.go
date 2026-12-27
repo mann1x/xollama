@@ -28,6 +28,15 @@ type Parser interface {
 	HasThinkingSupport() bool
 }
 
+// CutOffParser is a Parser that needs to know if the token limit ended the
+// response. What it has by then can look like a whole tool call.
+type CutOffParser interface {
+	Parser
+	// CutOff is called before the last Add, which then leaves out an unfinished
+	// call instead of returning an error for it.
+	CutOff()
+}
+
 // ThinkingTagger is implemented by parsers that delimit thinking with literal
 // tags. The tags let a runner cap how many tokens are spent inside a thinking
 // block and force the block closed once the budget is exhausted.
@@ -115,11 +124,6 @@ func Register(name string, constructor ParserConstructor) {
 }
 
 func ParserForName(name string) Parser {
-	return ParserForRenderer(name, "")
-}
-
-// ParserForRenderer selects the wire dialect when renderers share a parser name.
-func ParserForRenderer(name, renderer string) Parser {
 	if parser, ok := registry.constructors[name]; ok {
 		return parser()
 	}
@@ -198,7 +202,7 @@ func ParserForRenderer(name, renderer string) Parser {
 	case "cohere":
 		return &CohereParser{}
 	case "glimmer":
-		return &GlimmerParser{renderer: renderer}
+		return &GlimmerParser{}
 	default:
 		return nil
 	}

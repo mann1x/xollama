@@ -51,22 +51,27 @@ paths:
   the fork (`docs/protocols/FORK-SYNC.md`).
 - **PawnIO is offered: `#define PawnIOOffered 1`** since the c14 r31 pin
   move (owner, 2026-12-19: r31 ships the service on Windows; the pin component
-  `membw`). At 0 (2026-12-09 to the r31 pin) the `pawnio` task is compiled out
-  and `InstallPawnIO` logs `PawnIO: not offered in this release`; the release
-  job now fails on that line or a build without the service, and warns when the
-  runner did not get it. Guard `TestPawnIOIsOfferedOnlyWithPawnIOOffered`.
-- **PawnIO is ticked by default and never blocks the install** (owner,
-  2026-12-19, with c14 r31; opt-in from 2026-12-08): xOllama installs per user,
-  so this is its only UAC prompt; the `pawnio` task says it asks for
-  administrator approval and can be unticked, and after a refused prompt
-  (`PawnIO=declined`) it starts unticked (`PawnIOTasksPage`, called from
-  `CurPageChanged` on `wpSelectTasks`). A silent install on a machine that
-  never chose shows the prompt once; refusing it records `declined`. `app/xollama-pawnio.iss` (`pawnio` hook) fetches the pinned
+  `membw`). At 0 `InstallPawnIO` logs `PawnIO: not offered in this release`
+  and returns. The release job fails on that line, on a build without the
+  service, on a runner install without the service or not `AUTO_START`, and
+  when the update installer does not put back a service set to Manual. Guard
+  `TestPawnIOIsOfferedOnlyWithPawnIOOffered`.
+- **PawnIO and the service are NOT optional, and never block the install**
+  (owner, 2026-12-25: "The service should be set auto, it has to work not
+  being optional or harmful"; a ticked task from 2026-12-19, opt-in from
+  2026-12-08). No `[Tasks]` row, nothing reads one. Both installers, the
+  silent updater included, install the driver when missing or older, and the
+  service when missing, not the pinned binary, or not `AUTO_START` and
+  `RUNNING` (`MemBWServiceHealthy`, an unprivileged `sc.exe qc`/`query`). A
+  refused UAC prompt is logged and recorded (`PawnIO=declined`, log only); the
+  next install asks again. `app/xollama-pawnio.iss` (`pawnio` hook) fetches the pinned
   `PawnIO_setup.exe` (2.2.0, `PawnIOSHA256`) and runs it with `runas`
   (`-install -silent`) after MLX, in both installers. Every failure is only
-  logged (no `MsgBox`, everything in `try`). Chosen by the `pawnio` task
-  (remembered; `/TASKS="pawnio"` silently), skipped by `/PAWNIO=skip`; a refused UAC prompt is never asked again silently
-  (`HKCU\Software\xOllama` `PawnIO=declined`, honoured by silent runs).
+  logged (no `MsgBox`, everything in `try`). `/PAWNIO=skip` skips both for
+  one run (unattended test and managed deployments, not offered to users).
+  "Harmful" is a release gate: the engine with the service running must
+  decode at least as fast as without it on zns (opencoti's to fix, never
+  switched off here).
   Uninstall removes it only when `PawnIO=installed`. Never change the device
   ACL: the engine reads opencoti's SYSTEM service instead (`oc-membw-svc.exe`,
   `Global\opencoti-membw-v1`, owner SYSTEM via `O:SY`). The ONE elevated step
