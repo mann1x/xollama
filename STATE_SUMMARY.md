@@ -5,6 +5,12 @@ release tags, measurements) and what is left. The fixed sections below the
 entries are rewritten in place so they always describe *now*. Plans are
 indexed in [`plans/MASTER_PLAN.md`](plans/MASTER_PLAN.md).
 
+> **2026-12-27 — `v0.40.26-rc.1.xollama` published on opencoti c14 r39 (pre-release; PR #105, merge `88ba0ce80`, release run 52131107097, payload `7fc65cdd`).** Every gate the impact analysis named passed (VALIDATION.md, the release's line and G1 to G12). GitHub had no macOS runner all afternoon (both macOS CI jobs and both hosted release builds cancelled unstarted), so the app was built on the Mac mini with `scripts/release-macos-local.sh 105 --dispatch` for the dry run and again for the merge commit (owner: "use macmini for the builds, like last release"), and G2's macOS tests ran there (66/66 plain and race). Promotion to Latest is the owner's call.
+> - **r39's fixes, through xOllama on the solidPC 3090 (published bytes):** a council on a KVarN window in RAM with PolyKV pools (bug-4627's shape) passes G5 four times, 0 crashes; a refit by reload forced while idle keeps the council's pool ("1 pool(s) kept over the reload, 0 dropped", bug-4637) and the next turns pass; the MoE cache (Qwen3.6-35B-A3B Q3_K_M, 34 of 40 expert layers in RAM) gives 856 MiB back while serving and takes all 856 MiB back after 60 s free (bug-4635), 0 crash lines in 2 rounds; with another program holding all but 65 MiB of the card, one llama3 request gets "Compute error: out of memory on the device (another program may have taken it); the request can be sent again." while the server stays up and answers every other request (86 tok/s), and after the memory is freed; a q8_0 KV cache with flash attention on the Renoir iGPU (no coopmat) answers coherently through the image.
+> - **No speed regression:** G3's single gate run was 2.4 % below r38 with stock lower too (the host was busy with the spool cleanup); r38 and r39 alternating in one sitting: 78.75 / 78.86 vs 78.37 / 78.65 tok/s, 4 slots 729.6 / 730.8 vs 730.1 / 732.3; Vulkan iGPU images alternating 39.5-40.2 vs 39.0-40.2. Windows CUDA 129.7, 9070 XT 104.0, Metal 122.9 / 31.5 / 66.0, arm64 10.9: as on r38.
+> - **Spool disk (owner asked, 2026-12-27):** it was at 99 % (30 GB free). Removed: my leftover `/srv/ml/runners-r2` (52 GB, owner's OK), backup_models' four Qwen4-27B run-8 ternary tags (62 GB, its own, after my check that nothing of ours uses them), `clef-flash`, `nimble` and `mannix/qwen3.6-27b-a3b-coder:Q4_K_M` from the service store and the coder, `gemma3:4b-it-qat` (with its `llamacpp:` child), `gate/ckpt` and an orphan `llamacpp:` tag from the gate store (owner's OK). Now 294 GB free. opencoti asked (mail #3354) to move `pinv2` (156 GB, every cut since r29) to the big array, owner's word: "pins should go to the big array, should not be kept on spool".
+> - **Next:** the owner's call on promotion; then `v0.40.26-xollama` (the short check). Step 9 cleanup: `/srv/ml/gates/run/rc37`, `rc38`, `rc39`, `rc39zns*`, the staged x86 engines, the Mac's `local-release` trees.
+
 > **2026-12-27 — `v0.40.26-rc.1.xollama` on r39: impact analysis (written before any gate; RELEASE.md rule).** Path diff since the r38-gated tree `319b28321`: `llm/engine/pin/` (engine, CUDA 13, CUDA 12, sbsa and Vulkan libraries moved; Metal, media, membw same bytes), `model/parsers/gemma4.go` (+ test, the fork bump), `docs/protocols/CARRIED-PATCHES.md`, records.
 > - **Engine and GPU libraries, every platform:** G3 (compat both engines, slots, overflow; Gemma 4 thinking axis for the parser), G4 (decision, chat paths with Gemma 4, windows), G5 (councils: bug-4627 is the PolyKV crash, bug-4637 pools kept over an idle refit), G6 (the media process is the engine), G7 (Vulkan in the image), G8 (eleven2go CUDA 13, Vulkan 9070 XT, iGPU), G9 (installer, membw service auto and running, no engine slowdown), G10 (amd64 and arm64 images; arm64 takes the new sbsa library), G11 (macOS: engine moved, Metal same bytes).
 > - **Added for the fixes:** on the solidPC 3090, a council turn after a forced idle refit (4637) and a PolyKV pool with part of the KV in RAM (4627); the spill check through xOllama (MoE cache, experts partly on the CPU, memory taken and freed: give-back, take-back, no crash); an NVIDIA OOM reaching the client as "Compute error: out of memory on the device" with the server staying up (Linux); the Vulkan q8_0 KV cache on a card without coopmat (Renoir iGPU, embedder moved to the CPU and reset after).
@@ -3938,14 +3944,11 @@ indexed in [`plans/MASTER_PLAN.md`](plans/MASTER_PLAN.md).
 
 ## Where we are
 
-`v0.40.22-xollama.3` is the latest release (promoted Latest 2026-12-15):
-upstream v0.40.22 with the fork's 33 carried patches, opencoti c14 r30, stock
-llama.cpp b13085, plus bug-410 to bug-414 and xo-56. `dev` equals its tree plus
-records. Next cut: when
-opencoti's r31 lands, its KVarN width in `ps` and the membw pin row. The next
-release name is `v0.40.22-xollama.4` unless the fork moves to a newer upstream
-first (RELEASE.md rule 7). Every release's gates are picked by the impact
-analysis (RELEASE.md rule 8).
+`v0.40.25-xollama.2` is the Latest release (opencoti c14 r35). `v0.40.26-rc.1.xollama`
+(upstream v0.40.26, llama.cpp b13665, opencoti c14 r39) is published as a
+pre-release (2026-12-27), every gate green; promoting it, as `v0.40.26-xollama`
+from the same tree, is the owner's call. `dev` equals its tree plus records.
+Every release's gates are picked by the impact analysis (RELEASE.md rule 8).
 
 ## What exists today
 
