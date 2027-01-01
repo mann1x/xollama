@@ -595,7 +595,7 @@ func (r *mediaRunner) start(gpus []ml.DeviceInfo) error {
 	port := freePort()
 	params := []string{"--port", strconv.Itoa(port), "--host", "127.0.0.1", "--no-webui", "--offline"}
 	params = appendLlamaServerLogArgs(params)
-	params = append(params, r.args...)
+	params = appendMediaHostArgs(append(params, r.args...))
 
 	name, args, opencoti := engine.Launch(exe, params, engineDevices(gpus), ml.LibOllamaPath)
 	if !opencoti {

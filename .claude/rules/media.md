@@ -114,6 +114,16 @@ paths:
   `TestADecisionModelHasItsOwnCap`,
   `TestAStockEngineKeepsDecisionModelsInTheSharedPool`,
   `TestTheDecisionCapChangesNothingAtZero`.
+- **`XOLLAMA_MEDIA_HOSTS` is which private hosts the engine may load a URL from**
+  (owner, 2027-01-01; `llm/engine_media_hosts.go`). Names, `name:port`,
+  addresses, CIDR, comma separated, go out as `--media-allow-hosts`; `*` goes out
+  as `--media-allow-private-urls`; unset sends nothing (c15 then loads public
+  URLs only, and a Linux engine with no GPU loads none). Every opencoti launch
+  (`mediaArgsFor`, the media-only runner), since the engine loads URLs for chat
+  too; only with `media_allow_hosts_v1` / `media_private_urls_v1` in the pin,
+  else Warn and nothing sent. The engine validates entries (a bad one stops
+  its start). Stock never gets it. Guards `TestMediaHostsBecomeTheEnginesFlags`,
+  `TestStockLlamaCppNeverGetsMediaHosts`.
 - **Sound effects are opencoti's route, `POST /v1/audio/generations`**
   (`SoundEffectsHandler`, `server/media_sfx.go`; `media.sfx`, schema v11;
   opencoti `docs/features/media_engines.md`, "Sound effects"). One blob,

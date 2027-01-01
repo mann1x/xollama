@@ -398,6 +398,31 @@ kind with `XOLLAMA_MEDIA_DEFAULTS`: comma-separated `kind=model` pairs.
 - A media request that names no model is served by the default for its route.
   Without one, it's still a 400.
 
+## URLs to hosts on your network
+
+A request can name a URL instead of sending the bytes, for example an image to
+edit. The engine loads that URL itself. Since opencoti c15 it loads only public
+addresses unless you name the private ones. On Linux, an engine on a machine
+without a GPU runs in a sandbox and loads no URL at all until you set this.
+
+Name the private hosts it may load from with `XOLLAMA_MEDIA_HOSTS`, comma
+separated: a name, `name:port`, an address, `address:port`, `[IPv6]:port` or a
+CIDR range. `*` allows every private address. Unset allows none.
+
+```shell
+xollama tweak envs XOLLAMA_MEDIA_HOSTS=nas.lan,192.168.1.0/24
+```
+
+- The engine checks the address it connects to, and checks again on every
+  redirect. It takes no wildcards. A mistyped entry stops the engine from
+  starting, and its log names the entry.
+- A refused URL is a 400: `host is not a public address: HOST (see
+  --media-allow-hosts)`.
+- It applies to every route that loads a URL, chat included, and takes effect
+  at a model's next load.
+- An engine older than c15 ignores the setting: it does not refuse private
+  addresses, and the server log says at Warn that the setting was not applied.
+
 ## The template decides what a client doesn't
 
 Clients such as SurfSense send only a prompt or a text: no size, steps, voice or
