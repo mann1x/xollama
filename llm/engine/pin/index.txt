@@ -15,7 +15,22 @@
 # Moving a component is one line here plus its pin file, on a MEASUREMENT
 # (scripts/phase2-engine-ab.py, as the `ollama` user), never on a changelog.
 #
-# THIS PIN (2026-12-27, opencoti mail #3349; index 95bc7bd1, pins 5b4e6c53,
+# THIS PIN (2027-01-02, opencoti mail #3408; index 16cf2296, pins 2eb310f9,
+# payload 25b56a69): c15, tag llamafile-v0.10.8+opencoti.c15 (llama.cpp
+# b13876), the engine the owner chose for v0.40.26-xollama.1 (2027-01-01:
+# "Wait for c15"). Engine 2701012220001; CUDA 13 2701020024001, CUDA 12 ..002,
+# sbsa ..003, Metal ..005 and Vulkan 2701020904001 rebuilt: the ggml ABI
+# changed (69fcaf17), so engine and GPU libraries move together; media and
+# membw keep r37's bytes (pin files: new rev, BUILD_INFO). File names now
+# start opencoti-llamafile-0.10.8-c15-. New features: cache_disk_v1,
+# kv_live_v1 (--kv-live, auto by default, not on macOS),
+# media_allow_hosts_v1 and media_private_urls_v1 (XOLLAMA_MEDIA_HOSTS),
+# mmproj_idle_free_v1, spec_copy_learn_v1, spec_draft_sample_v1; none
+# removed. Carries r40's fixes (bug-4671, 4677, 4689, 4695, 4699, 4701, 4709,
+# 4653) and c15's (bug-4770: a PolyKV pool on a sliding-window model). Media
+# URLs to private addresses are refused unless allowed.
+#
+# THE c14 r39 PIN (2026-12-27, opencoti mail #3349; index 95bc7bd1, pins 5b4e6c53,
 # payload 2374b5d3): c14 r39, the cut v0.40.26-xollama was held for (owner
 # 2026-12-26 11:43 bug-4627, 15:16 spill recovery). Engine 2612271233001
 # (bare 91917f497252); CUDA 13 2612271318001, CUDA 12 ..002, sbsa ..003 and
@@ -642,12 +657,12 @@
 #
 format   2
 channel  release
-tag      c14
-engine   pin/engine.txt  rev 5b4e6c53a922dbc9ff209fff8911319717a7f354  sha256 fe357bd65f49f21b9858791e9c4d42d6037f54b37d0066803191b09679736f46  version 2612271233001
-cuda     pin/cuda.txt  rev 5b4e6c53a922dbc9ff209fff8911319717a7f354  sha256 81d6e4dce72ef6c2d5c2ddcc822f9a42db7fd8d4c0583f1ddeabad09217f90de  version 2612271318001
-cuda12   pin/cuda12.txt  rev 5b4e6c53a922dbc9ff209fff8911319717a7f354  sha256 4e50c85de5c64009925924f6d17f32bcbdfe1ee47034854391185862d0c71e2e  version 2612271318002
-sbsa     pin/sbsa.txt  rev 5b4e6c53a922dbc9ff209fff8911319717a7f354  sha256 efa8741908a13378ca6a4eda769cd622a06267738f4a1621f8fce1f41ff02b8a  version 2612271318003
-vulkan   pin/vulkan.txt  rev 5b4e6c53a922dbc9ff209fff8911319717a7f354  sha256 f8f5c2fa12256803c65bf9c2fe232d0090970f38324ef7b4f409b0891d204904  version 2612271318004
-macos    pin/macos.txt  rev 5b4e6c53a922dbc9ff209fff8911319717a7f354  sha256 51ec7793f9681ea759be232e2765373838af31e1675b23d610b1a84687a1ff84  version 2612230550005
-media    pin/media.txt  rev 5b4e6c53a922dbc9ff209fff8911319717a7f354  sha256 44374b8e341f82f23d931f372f588e565c09f5cb260e29ad65caa809be5e039f  version 2612251935005
-membw    pin/membw.txt  rev 5b4e6c53a922dbc9ff209fff8911319717a7f354  sha256 bb6751b69c5fc002317cfa0353ebcbd750d7ce14679ff05e5d576e6b0f0123ce  version 2612251935006
+tag      c15
+engine   pin/engine.txt  rev 2eb310f9d8be58e76c7e560766014b2e820da8b9  sha256 4cf99e92831da41aaf0b539571023002a0279d0b8daf485b26d7308665cc770e  version 2701012220001
+cuda     pin/cuda.txt  rev 2eb310f9d8be58e76c7e560766014b2e820da8b9  sha256 ad75f0c9d116b0e2003b3a31cf7c672c309459ef308f48cd6387c261363a979f  version 2701020024001
+cuda12   pin/cuda12.txt  rev 2eb310f9d8be58e76c7e560766014b2e820da8b9  sha256 46a80d98d0624aca17624cd505c15c61dfd4007a8cb9b426efb1365d2604dd14  version 2701020024002
+sbsa     pin/sbsa.txt  rev 2eb310f9d8be58e76c7e560766014b2e820da8b9  sha256 c7ce29aae46cba27288d0bc90c0d0c45b86f3893ed32fa0360112a5e11b45b37  version 2701020024003
+vulkan   pin/vulkan.txt  rev 2eb310f9d8be58e76c7e560766014b2e820da8b9  sha256 ceda6a4e4404914a2adeb8ab9097ae8b7657e1d7a07a4a764a1e982e7f8a13a7  version 2701020904001
+macos    pin/macos.txt  rev 2eb310f9d8be58e76c7e560766014b2e820da8b9  sha256 ed81d4af516b59f9db0a40c7a666da2ec7f1963a8009c1d5f4c8dbaeda3dc16d  version 2701020024005
+media    pin/media.txt  rev 2eb310f9d8be58e76c7e560766014b2e820da8b9  sha256 36c6233225ad906ff27ae5f006db8e652c0484550daa99118e99aed8bb32fa78  version 2612251935005
+membw    pin/membw.txt  rev 2eb310f9d8be58e76c7e560766014b2e820da8b9  sha256 eff6e1f0e6dce843d6e31e3d29a1ada5f68f2aaef1df488a5b8a1b34442b0efc  version 2612251935006

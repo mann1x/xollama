@@ -3,7 +3,7 @@ component  media
 version    2612251935005
 built-from 2612252256001
 repo       ManniX-ITA/opencoti-llamafile
-rev        2374b5d34e7a1485b62374f1025d09f5cee1a83f
+rev        25b56a69d337ba800ff8bf6316cb7995fa155067
 abi        media 494241b8bcba37da080f86523cd90fbdd37aea57d5dec815e7c8ec5c3722fc2d
 abi-source exported
 engine-min 2612252256001
@@ -31,4 +31,4 @@ file  any            licence    components/media/2612251935005/COPYING.espeak-ng
 file  any            licence    components/media/2612251935005/COPYING.LGPLv2.1.ffmpeg  246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30  26517  for codec
 file  any            licence    components/media/2612251935005/COPYING.lame  bfe4a52dc4645385f356a8e83cc54216a293e3b6f1cb4f79f5fc0277abf937fd  25284  for codec
 file  any            licence    components/media/2612251935005/LICENSE.openh264  dd5c1c9668512530fa5a96e4c29ac4033d70a7eeb0eed7a42fddb6dd794ebdbb  1295  for codec
-file  any            build-info components/media/2612251935005/BUILD_INFO.media.md  3c6f9af2142563447403ec45aa8efa70787d596d3e1a1069bd3266fb8b13c6a1  3179
+file  any            build-info components/media/2612251935005/BUILD_INFO.media.md  80ae52aaaf0b1b3888ef5891fe3bf21cafb4dd414c21b4b6c3585e7d5feec895  3267
