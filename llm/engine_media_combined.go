@@ -33,12 +33,13 @@ func CombinedMedia(m *xollama.Media, path func(string) string, size func(string)
 
 // mediaArgsFor adds the model's media to a launch on opencoti. Stock llama.cpp
 // has no such flags; a model that lands there has its media in a process of its
-// own (server/media_combined.go).
+// own (server/media_combined.go). Every opencoti launch also gets the
+// operator's XOLLAMA_MEDIA_HOSTS, since the engine loads URLs for chat too.
 func mediaArgsFor(args []string, cfg LlamaServerConfig, usedOpencoti bool) []string {
 	if !usedOpencoti {
 		return args
 	}
-	return append(args, cfg.MediaArgs...)
+	return appendMediaHostArgs(append(args, cfg.MediaArgs...))
 }
 
 // MediaDo sends one request to the media surface of an engine serving an LLM.

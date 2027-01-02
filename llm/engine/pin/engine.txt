@@ -1,11 +1,11 @@
 format     2
 component  engine
-version    2612271233001
+version    2701012220001
 repo       ManniX-ITA/opencoti-llamafile
-rev        2374b5d34e7a1485b62374f1025d09f5cee1a83f
-abi        ggml 49fb5bbff11aaf2fe278afdcb532117887c837d58c4cac04f1f76b3cb08e9b6d
+rev        25b56a69d337ba800ff8bf6316cb7995fa155067
+abi        ggml 69fcaf177ab6aec3afac40260e6cad5f4e69ad54e1f2878b6ed58dc894714433
 abi        media 494241b8bcba37da080f86523cd90fbdd37aea57d5dec815e7c8ec5c3722fc2d
-abi        loader d6ff34022f1d3fb5af56ca0c80e3f4e552bf09f1bebdf0cb5f314a454bf38dbc
+abi        loader b78924902477057530e820a82ba5779967e8b648a5b56107338dbd26bc85e4c1
 abi-source exported
 feature    lock_v1
 feature    slots_nonblocking_v1
@@ -26,9 +26,14 @@ feature    tool_call_abandon_v1
 feature    type_f8_e4m3_v1
 feature    ple_file_v1
 feature    sinq_gguf_v1
+feature    media_private_urls_v1
+feature    media_allow_hosts_v1
+feature    kv_live_v1
 feature    kv_lowbit_v1
 feature    prompt_cache_reasons_v1
 feature    spec_dm_profit_v1
+feature    spec_copy_learn_v1
+feature    spec_draft_sample_v1
 feature    spec_dm_confidence_v1
 feature    decensor_v1
 feature    spec_draft_ubatch_v1
@@ -128,6 +133,8 @@ feature    moe_cache_fit_alias_v1
 feature    moe_cache_state_v1
 feature    membw_service_v1
 feature    device_pci_v1
+feature    mmproj_idle_free_v1
+feature    cache_disk_v1
 feature    idle_slot_pool_safe_v1
 feature    props_build_id_v1
 feature    reasoning_tags_text_v1
@@ -145,6 +152,6 @@ feature    images_generate_v1 x86_64 win-x86_64 macos-aarch64
 feature    sdcpp_vid_gen_v1 x86_64 win-x86_64 macos-aarch64
 feature    videos_generate_v1 x86_64 win-x86_64 macos-aarch64
 feature    videos_i2v_v1 x86_64 win-x86_64 macos-aarch64
-file  any            bin        components/engine/2612271233001/opencoti-llamafile-0.10.5-c14-bare.llamafile  91917f49725242616d17e21308addb0371f78d349ffc63d6d52ac892a423afe5  152699551
-file  win-x86_64     bin        components/engine/2612271233001/opencoti-llamafile-0.10.5-c14-win-x86_64.llamafile.exe  91917f49725242616d17e21308addb0371f78d349ffc63d6d52ac892a423afe5  152699551
-file  any            build-info components/engine/2612271233001/BUILD_INFO.engine.md  8f376f5e01ec12c2291a38e7f90b42fb0ecc948ff66f7787b45628dec72b2afe  71375
+file  any            bin        components/engine/2701012220001/opencoti-llamafile-0.10.8-c15-bare.llamafile  d97afb3b3f3f8aab9361a82232a113e44e4c27d121af36a80df5623dc6932cb6  161898504
+file  win-x86_64     bin        components/engine/2701012220001/opencoti-llamafile-0.10.8-c15-win-x86_64.llamafile.exe  d97afb3b3f3f8aab9361a82232a113e44e4c27d121af36a80df5623dc6932cb6  161898504
+file  any            build-info components/engine/2701012220001/BUILD_INFO.engine.md  fb826b85ab9ad71c4e0ec2bdcb8e24482e87fad8683cdc4bd6c5739e871a7e30  7148
